@@ -1,0 +1,41 @@
+import { AppError } from "../lib/AppError.js";
+
+export async function verifyGoogleIdToken(idToken, clientId, fetchImpl = fetch) {
+  if (!clientId) {
+    throw new AppError("Google sign-in is not configured", 503, { code: "OAUTH_NOT_CONFIGURED" });
+  }
+
+  let response;
+  try {
+    response = await fetchImpl(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+      { signal: AbortSignal.timeout(5000) },
+    );
+  } catch (error) {
+    throw new AppError("Google sign-in is temporarily unavailable", 503, {
+      code: "OAUTH_PROVIDER_UNAVAILABLE",
+      cause: error,
+    });
+  }
+
+  if (!response.ok) {
+    throw AppError.unauthorized("Invalid Google credential");
+  }
+
+  const profile = await response.json();
+  if (
+    !profile.sub ||
+    !profile.email ||
+    profile.aud !== clientId ||
+    !["accounts.google.com", "https://accounts.google.com"].includes(profile.iss) ||
+    profile.email_verified !== "true"
+  ) {
+    throw AppError.unauthorized("Invalid Google credential");
+  }
+
+  return {
+    googleId: profile.sub,
+    email: String(profile.email).toLowerCase(),
+    name: profile.name || String(profile.email).split("@")[0],
+  };
+}

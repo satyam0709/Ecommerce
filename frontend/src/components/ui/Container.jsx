@@ -1,0 +1,6 @@
+import { cn } from "@/lib/utils/cn";
+export function Container({ children, className }) {
+  return (
+    <div className={cn("mx-auto w-full max-w-content px-6 lg:px-12", className)}>{children}</div>
+  );
+}

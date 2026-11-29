@@ -1,0 +1,224 @@
+"use client";
+import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { ProductGrid } from "@/components/product/ProductGrid";
+import { Container } from "@/components/ui/Container";
+import { apiGet } from "@/lib/api";
+import { useRealtimeSync } from "@/lib/realtime";
+import { EditorialSplit } from "@/sections/home/EditorialSplit";
+import { FeaturedCategories } from "@/sections/home/FeaturedCategories";
+import { Hero } from "@/sections/home/Hero";
+import { NewArrivals } from "@/sections/home/NewArrivals";
+import { Newsletter } from "@/sections/home/Newsletter";
+import { ValuesStrip } from "@/sections/home/ValuesStrip";
+
+const reveal = {
+  hidden: { opacity: 0, y: 20, filter: "blur(4px)" },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { type: "spring", duration: 0.6, bounce: 0 },
+  },
+};
+
+function SectionHeading({ eyebrow, title, href, linkLabel }) {
+  return (
+    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div>
+        <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">{eyebrow}</p>
+        <h2 className="mt-2 text-h2 font-medium tracking-tight">{title}</h2>
+      </div>
+      {href ? (
+        <Link
+          href={href}
+          className="group flex items-center gap-1.5 text-label-md font-medium text-accent hover:text-ink"
+        >
+          {linkLabel}
+          <ArrowRight
+            aria-hidden="true"
+            className="size-4 transition-transform group-hover:translate-x-1"
+          />
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+export default function HomePage() {
+  const [home, setHome] = useState({});
+  const [loaded, setLoaded] = useState(false);
+
+  const fetchHome = useCallback(() => {
+    let cancelled = false;
+    void apiGet("/home")
+      .then((data) => {
+        if (!cancelled) setHome(data);
+      })
+      .catch(() => {
+        // Static fallbacks still render when the API is unavailable.
+      })
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => fetchHome(), [fetchHome]);
+  useRealtimeSync(fetchHome, { intervalMs: 15000 });
+
+  const sections = home.sections ?? {};
+  const visible = (key) => sections[key] !== false;
+  const liveCategories = home.categoryTree?.length ? home.categoryTree : (home.categories ?? []);
+
+  return (
+    <>
+      {visible("showBanners") ? (
+        <Hero
+          banners={home.banners}
+          categories={liveCategories}
+          storyProducts={home.storyProducts}
+        />
+      ) : null}
+      <ValuesStrip />
+      <FeaturedCategories categories={liveCategories} />
+
+      {home.categories?.length ? (
+        <section className="border-b border-line bg-surface py-12">
+          <Container>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="mr-2 text-label-md font-medium text-ink">Shop by category</p>
+              {home.categories.map((category) => (
+                <Link
+                  key={category._id}
+                  href={`/shop?category=${encodeURIComponent(category.slug)}`}
+                  className="rounded-full border border-line px-4 py-2 text-label-sm text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:text-accent"
+                >
+                  {category.name}
+                  {typeof category.productCount === "number" ? (
+                    <span className="ml-1.5 text-subtle">({category.productCount})</span>
+                  ) : null}
+                </Link>
+              ))}
+            </div>
+          </Container>
+        </section>
+      ) : null}
+
+      {visible("showNewArrivals") ? <NewArrivals products={home.newArrivals} /> : null}
+
+      {visible("showFeatured") && loaded && home.featured?.length ? (
+        <motion.section
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          className="border-b border-line bg-surface py-16 lg:py-24"
+        >
+          <Container>
+            <SectionHeading
+              eyebrow="Handpicked for you"
+              title="Featured Pieces"
+              href="/shop?isFeatured=true"
+              linkLabel="Shop all featured"
+            />
+            <div className="mt-10">
+              <ProductGrid products={home.featured} emptyAction={false} />
+            </div>
+          </Container>
+        </motion.section>
+      ) : null}
+
+      {visible("showOffers") && loaded && home.offers?.length ? (
+        <motion.section
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          className="border-b border-line bg-page py-16 lg:py-24"
+        >
+          <Container>
+            <SectionHeading
+              eyebrow="Limited time"
+              title={sections.offerTitle || "Season offers"}
+              href="/shop?discounted=true"
+              linkLabel="Shop all offers"
+            />
+            <p className="mt-2 max-w-2xl text-body text-muted">
+              {sections.offerDescription || "Selected pieces, reduced for a limited time."}
+            </p>
+            <div className="mt-10">
+              <ProductGrid products={home.offers} emptyAction={false} />
+            </div>
+          </Container>
+        </motion.section>
+      ) : null}
+
+      <EditorialSplit />
+
+      {visible("showBestSellers") &&
+      loaded &&
+      (home.bestSellers?.length || home.trending?.length) ? (
+        <motion.section
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          className="border-b border-line bg-page py-16 lg:py-24"
+        >
+          <Container>
+            <SectionHeading
+              eyebrow="Most loved"
+              title="Best Sellers"
+              href="/shop?sort=popular"
+              linkLabel="See what's popular"
+            />
+            <div className="mt-10">
+              <ProductGrid
+                products={home.bestSellers?.length ? home.bestSellers : (home.trending ?? [])}
+                emptyAction={false}
+              />
+            </div>
+          </Container>
+        </motion.section>
+      ) : null}
+
+      {visible("showBrands") && home.brands?.length ? (
+        <motion.section
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          className="border-b border-line bg-surface py-16 lg:py-20"
+        >
+          <Container>
+            <SectionHeading
+              eyebrow="Labels we carry"
+              title="Our Brands"
+              href="/shop"
+              linkLabel="Browse the shop"
+            />
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {home.brands.map((brand) => (
+                <Link
+                  key={brand._id}
+                  href={`/shop?brandId=${encodeURIComponent(brand._id)}`}
+                  className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg border border-line bg-page px-4 py-5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-sm"
+                >
+                  <span className="text-label-md font-medium text-ink">{brand.name}</span>
+                  <span className="text-body-sm text-subtle">Shop {brand.name}</span>
+                </Link>
+              ))}
+            </div>
+          </Container>
+        </motion.section>
+      ) : null}
+
+      <Newsletter />
+    </>
+  );
+}

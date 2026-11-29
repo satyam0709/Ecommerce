@@ -1,0 +1,696 @@
+import { Router } from "express";
+import { z } from "zod";
+import { crudRouter } from "../lib/crud.js";
+import { ok, okList, paginationFrom } from "../lib/http.js";
+import { AppError } from "../lib/AppError.js";
+import { logActivity } from "../lib/activity.js";
+import { storeMany } from "../lib/upload.js";
+import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
+import { validate } from "../middleware/validate.js";
+import { adjustStock, assertStock } from "../services/inventory.js";
+import { computeTotals, evaluateCoupon, resolveLines } from "../services/cart.js";
+import {
+  Cart,
+  Coupon,
+  Order,
+  ReturnRequest,
+  Review,
+  Shipment,
+  ShippingMethod,
+  Wishlist,
+} from "../models/commerce.js";
+import { Product } from "../models/catalog.js";
+import { sendTemplatedMail } from "../lib/mailer.js";
+const admin = [requireAuth, requireAdmin];
+function sessionId(req) {
+  const header = req.get?.("x-session-id");
+  if (header) {
+    return String(header);
+  }
+  if (req.body?.sessionId) {
+    return String(req.body.sessionId);
+  }
+  return "anonymous";
+}
+async function currentCart(req) {
+  const userId = req.user?.id ?? null;
+  const sid = sessionId(req);
+  let cart = await Cart.findOne(userId ? { userId } : { userId: null, sessionId: sid });
+  if (!cart) {
+    cart = await Cart.create({ userId, sessionId: userId ? "" : sid, items: [] });
+  }
+  return cart;
+}
+async function cartSummary(cart) {
+  const lines = await resolveLines(
+    cart.items.map((item) => ({
+      _id: String(item._id),
+      productId: String(item.productId),
+      variantSku: item.variantSku,
+      quantity: item.quantity,
+      size: item.size,
+      color: item.color,
+    })),
+  );
+  const totals = await computeTotals({
+    lines,
+    code: cart.couponCode || undefined,
+    userId: cart.userId ? String(cart.userId) : null,
+  });
+  return { lines, totals };
+}
+/* ---------------------------------- Cart ---------------------------------- */
+export const cartRouter = Router();
+cartRouter.get("/", optionalAuth, async (req, res) => {
+  const cart = await currentCart(req);
+  const { lines, totals } = await cartSummary(cart);
+  ok(res, req, { id: String(cart._id), sessionId: cart.sessionId, items: lines, ...totals });
+});
+cartRouter.post(
+  "/items",
+  optionalAuth,
+  validate({
+    body: z.object({
+      productId: z.string().min(1),
+      variantSku: z.string().default(""),
+      size: z.string().default(""),
+      color: z.string().default(""),
+      quantity: z.number().int().min(1).default(1),
+      sessionId: z.string().optional(),
+    }),
+  }),
+  async (req, res) => {
+    const cart = await currentCart(req);
+    await assertStock(req.body.productId, req.body.variantSku, req.body.quantity);
+    const existing = cart.items.find(
+      (item) =>
+        String(item.productId) === req.body.productId && item.variantSku === req.body.variantSku,
+    );
+    if (existing) {
+      existing.quantity += req.body.quantity;
+      await assertStock(req.body.productId, req.body.variantSku, existing.quantity);
+    } else {
+      cart.items.push({
+        productId: req.body.productId,
+        variantSku: req.body.variantSku,
+        size: req.body.size,
+        color: req.body.color,
+        quantity: req.body.quantity,
+      });
+    }
+    await cart.save();
+    const { lines, totals } = await cartSummary(cart);
+    ok(res, req, { items: lines, ...totals }, "Added to cart", 201);
+  },
+);
+cartRouter.patch(
+  "/items/:itemId",
+  optionalAuth,
+  validate({
+    body: z.object({
+      quantity: z.number().int().min(1).default(1),
+      variantSku: z.string().optional(),
+      size: z.string().optional(),
+      color: z.string().optional(),
+      sessionId: z.string().optional(),
+    }),
+  }),
+  async (req, res) => {
+    const cart = await currentCart(req);
+    const item = cart.items.id(req.params.itemId);
+    if (!item) {
+      throw AppError.notFound("Cart item not found");
+    }
+    const sku = req.body.variantSku ?? item.variantSku;
+    await assertStock(String(item.productId), sku, req.body.quantity);
+    item.quantity = req.body.quantity;
+    if (req.body.variantSku !== undefined) {
+      item.variantSku = req.body.variantSku;
+    }
+    if (req.body.size !== undefined) {
+      item.size = req.body.size;
+    }
+    if (req.body.color !== undefined) {
+      item.color = req.body.color;
+    }
+    await cart.save();
+    const { lines, totals } = await cartSummary(cart);
+    ok(res, req, { items: lines, ...totals }, "Cart updated");
+  },
+);
+cartRouter.delete("/items/:itemId", optionalAuth, async (req, res) => {
+  const cart = await currentCart(req);
+  const item = cart.items.id(req.params.itemId);
+  if (!item) {
+    throw AppError.notFound("Cart item not found");
+  }
+  item.deleteOne();
+  await cart.save();
+  const { lines, totals } = await cartSummary(cart);
+  ok(res, req, { items: lines, ...totals }, "Removed from cart");
+});
+cartRouter.delete("/", optionalAuth, async (req, res) => {
+  const cart = await currentCart(req);
+  cart.items = [];
+  cart.couponCode = "";
+  await cart.save();
+  ok(res, req, { items: [], subtotal: 0, total: 0 }, "Cart cleared");
+});
+cartRouter.post(
+  "/coupon",
+  optionalAuth,
+  validate({ body: z.object({ code: z.string().min(2), sessionId: z.string().optional() }) }),
+  async (req, res) => {
+    const cart = await currentCart(req);
+    const { lines } = await cartSummary(cart);
+    const orderCount = cart.userId ? await Order.countDocuments({ userId: cart.userId }) : 1;
+    await evaluateCoupon(
+      req.body.code,
+      cart.userId ? String(cart.userId) : null,
+      lines.reduce((sum, line) => sum + line.lineTotal, 0),
+      lines,
+      orderCount,
+    );
+    cart.couponCode = req.body.code.toUpperCase();
+    await cart.save();
+    const { totals } = await cartSummary(cart);
+    ok(res, req, totals, "Coupon applied");
+  },
+);
+cartRouter.delete("/coupon", optionalAuth, async (req, res) => {
+  const cart = await currentCart(req);
+  cart.couponCode = "";
+  await cart.save();
+  ok(res, req, { couponCode: "" }, "Coupon removed");
+});
+/* -------------------------------- Wishlist -------------------------------- */
+export const wishlistRouter = Router();
+wishlistRouter.use(requireAuth);
+wishlistRouter.get("/", async (req, res) => {
+  let wishlist = await Wishlist.findOne({ userId: req.user?.id })
+    .populate("items.productId")
+    .lean();
+  if (!wishlist) {
+    wishlist = await Wishlist.create({ userId: req.user?.id, items: [] });
+  }
+  ok(res, req, wishlist.items);
+});
+wishlistRouter.post(
+  "/",
+  validate({
+    body: z.object({ productId: z.string().min(1), variantSku: z.string().default("") }),
+  }),
+  async (req, res) => {
+    let wishlist = await Wishlist.findOne({ userId: req.user?.id });
+    if (!wishlist) {
+      wishlist = await Wishlist.create({ userId: req.user?.id, items: [] });
+    }
+    const exists = wishlist.items.some(
+      (item) =>
+        String(item.productId) === req.body.productId && item.variantSku === req.body.variantSku,
+    );
+    if (!exists) {
+      wishlist.items.push({ productId: req.body.productId, variantSku: req.body.variantSku });
+      await wishlist.save();
+    }
+    ok(res, req, wishlist.items, "Added to wishlist", 201);
+  },
+);
+wishlistRouter.delete("/:productId", async (req, res) => {
+  const wishlist = await Wishlist.findOne({ userId: req.user?.id });
+  if (!wishlist) {
+    throw AppError.notFound("Wishlist not found");
+  }
+  wishlist.items = wishlist.items.filter((item) => String(item.productId) !== req.params.productId);
+  await wishlist.save();
+  ok(res, req, wishlist.items, "Removed from wishlist");
+});
+wishlistRouter.post("/:productId/move-to-cart", async (req, res) => {
+  const product = await Product.findById(req.params.productId);
+  if (!product) {
+    throw AppError.notFound("Product not found");
+  }
+  const cart = await currentCart(req);
+  const exists = cart.items.some((item) => String(item.productId) === req.params.productId);
+  if (!exists) {
+    cart.items.push({ productId: product._id, variantSku: "", quantity: 1 });
+    await cart.save();
+  }
+  const wishlist = await Wishlist.findOne({ userId: req.user?.id });
+  if (wishlist) {
+    wishlist.items = wishlist.items.filter(
+      (item) => String(item.productId) !== req.params.productId,
+    );
+    await wishlist.save();
+  }
+  ok(res, req, { moved: true }, "Moved to cart");
+});
+/* --------------------------------- Coupons -------------------------------- */
+export const couponRouter = Router();
+couponRouter.post(
+  "/validate",
+  optionalAuth,
+  validate({
+    body: z.object({
+      code: z.string().min(2),
+      items: z
+        .array(
+          z.object({
+            productId: z.string(),
+            variantSku: z.string().default(""),
+            quantity: z.number().int().min(1),
+          }),
+        )
+        .min(1),
+    }),
+  }),
+  async (req, res) => {
+    const lines = await resolveLines(req.body.items);
+    const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+    const orderCount = req.user ? await Order.countDocuments({ userId: req.user.id }) : 1;
+    const result = await evaluateCoupon(
+      req.body.code,
+      req.user?.id ?? null,
+      subtotal,
+      lines,
+      orderCount,
+    );
+    ok(res, req, {
+      code: result.coupon.code,
+      discount: result.discount,
+      freeShipping: result.freeShipping,
+    });
+  },
+);
+couponRouter.use(requireAuth, requireAdmin);
+couponRouter.use(
+  "/",
+  crudRouter({
+    model: Coupon,
+    module: "coupons",
+    middleware: [],
+    beforeCreate: (data) => ({ ...data, code: String(data.code).toUpperCase() }),
+    beforeUpdate: (data) => (data.code ? { ...data, code: String(data.code).toUpperCase() } : data),
+    searchFields: ["code", "description"],
+  }),
+);
+/* --------------------------------- Reviews -------------------------------- */
+export const reviewRouter = Router();
+reviewRouter.get("/", async (req, res) => {
+  const query = req.query;
+  const filter = {};
+  if (query.productId) {
+    filter.productId = query.productId;
+  }
+  if (query.status) {
+    filter.status = query.status;
+  } else if (!query.admin) {
+    filter.status = "approved";
+  }
+  const pagination = paginationFrom(req);
+  const [items, total] = await Promise.all([
+    Review.find(filter)
+      .populate("productId", "name images")
+      .sort(pagination.sort)
+      .skip(pagination.skip)
+      .limit(pagination.limit)
+      .lean(),
+    Review.countDocuments(filter),
+  ]);
+  okList(res, req, items, total, pagination);
+});
+reviewRouter.post(
+  "/",
+  optionalAuth,
+  validate({
+    body: z.object({
+      productId: z.string().min(1),
+      name: z.string().min(2),
+      email: z.email().optional(),
+      rating: z.number().int().min(1).max(5),
+      title: z.string().default(""),
+      comment: z.string().min(5),
+      images: z.array(z.string()).default([]),
+    }),
+  }),
+  async (req, res) => {
+    const purchased = req.user
+      ? await Order.exists({ userId: req.user.id, "items.productId": req.body.productId })
+      : null;
+    const item = await Review.create({
+      ...req.body,
+      images: await storeMany(req.body.images, "review"),
+      userId: req.user?.id ?? null,
+      isVerifiedPurchase: Boolean(purchased),
+      status: "pending",
+    });
+    ok(res, req, item, "Review submitted for approval", 201);
+  },
+);
+reviewRouter.patch(
+  "/:id",
+  ...admin,
+  requirePermission("reviews", "update"),
+  validate({
+    body: z.object({ status: z.enum(["approved", "rejected"]), comment: z.string().optional() }),
+  }),
+  async (req, res) => {
+    const review = await Review.findByIdAndUpdate(req.params.id, req.body, {
+      returnDocument: "after",
+    });
+    if (!review) {
+      throw AppError.notFound("Review not found");
+    }
+    await Product.findByIdAndUpdate(review.productId, {
+      ratingAverage: 0,
+    });
+    const approved = await Review.find({ productId: review.productId, status: "approved" }).lean();
+    const average = approved.length
+      ? Math.round((approved.reduce((sum, item) => sum + item.rating, 0) / approved.length) * 10) /
+        10
+      : 0;
+    await Product.findByIdAndUpdate(review.productId, {
+      ratingAverage: average,
+      reviewCount: approved.length,
+    });
+    ok(res, req, review, "Review updated");
+  },
+);
+reviewRouter.delete("/:id", ...admin, requirePermission("reviews", "delete"), async (req, res) => {
+  await Review.findByIdAndDelete(req.params.id);
+  ok(res, req, { id: req.params.id }, "Review deleted");
+});
+/* --------------------------------- Returns -------------------------------- */
+export const returnRouter = Router();
+returnRouter.use(requireAuth);
+returnRouter.get("/", async (req, res) => {
+  const adminView =
+    req.user &&
+    ["admin", "staff", "superadmin"].includes(req.user.role) &&
+    req.query.all === "true";
+  const filter = adminView ? {} : { userId: req.user?.id };
+  if (req.query.status) {
+    filter.status = req.query.status;
+  }
+  const pagination = paginationFrom(req);
+  const [items, total] = await Promise.all([
+    ReturnRequest.find(filter)
+      .populate("orderId", "orderNumber")
+      .populate("productId", "name images")
+      .sort(pagination.sort)
+      .skip(pagination.skip)
+      .limit(pagination.limit)
+      .lean(),
+    ReturnRequest.countDocuments(filter),
+  ]);
+  okList(res, req, items, total, pagination);
+});
+returnRouter.post(
+  "/",
+  validate({
+    body: z.object({
+      orderId: z.string().min(1),
+      orderItemId: z.string().min(1),
+      reason: z.string().min(3),
+      description: z.string().default(""),
+      images: z.array(z.string()).default([]),
+      type: z.enum(["return", "exchange"]).default("return"),
+    }),
+  }),
+  async (req, res) => {
+    const order = await Order.findOne({ _id: req.body.orderId, userId: req.user?.id });
+    if (!order) {
+      throw AppError.notFound("Order not found");
+    }
+    const item = order.items.id(req.body.orderItemId);
+    if (!item) {
+      throw AppError.notFound("Ordered item not found");
+    }
+    if (item.returnStatus) {
+      throw AppError.conflict("A return has already been requested for this item");
+    }
+    const request = await ReturnRequest.create({
+      ...req.body,
+      userId: req.user?.id,
+      productId: item.productId,
+      images: await storeMany(req.body.images, "return"),
+      refundAmount: item.total,
+    });
+    item.returnStatus = "requested";
+    await order.save();
+    await Order.findByIdAndUpdate(order._id, {
+      $addToSet: { timeline: { status: "Return Requested", note: req.body.reason } },
+    });
+    ok(res, req, request, "Return request submitted", 201);
+  },
+);
+returnRouter.patch(
+  "/:id",
+  requirePermission("returns", "update"),
+  validate({
+    body: z.object({
+      status: z.enum(["approved", "rejected", "received", "inspected", "refunded", "replaced"]),
+      refundAmount: z.number().optional(),
+      note: z.string().default(""),
+    }),
+  }),
+  async (req, res) => {
+    const request = await ReturnRequest.findById(req.params.id);
+    if (!request) {
+      throw AppError.notFound("Return request not found");
+    }
+    request.status = req.body.status;
+    if (req.body.refundAmount !== undefined) {
+      request.refundAmount = req.body.refundAmount;
+    }
+    request.reviewedBy = req.user?.name ?? "admin";
+    request.history.push({ status: req.body.status, note: req.body.note, by: req.user?.name });
+    await request.save();
+    const order = await Order.findById(request.orderId);
+    const item = order?.items.id(request.orderItemId);
+    if (order) {
+      if (item) {
+        item.returnStatus = req.body.status;
+      }
+      if (req.body.status === "approved") {
+        order.status = "Return Requested";
+      } else if (req.body.status === "refunded") {
+        order.paymentStatus = "refunded";
+        order.status = "Refunded";
+      }
+      await order.save();
+    }
+    // Restock returned items once the request is accepted, received or inspected.
+    if (
+      ["approved", "received", "inspected", "replaced"].includes(req.body.status) &&
+      request.type === "return" &&
+      !request.restocked
+    ) {
+      await adjustStock({
+        productId: request.productId ?? item?.productId,
+        variantSku: item?.variantSku ?? "",
+        quantity: item?.quantity ?? 1,
+        type: "return",
+        reason: `Return request ${String(request._id)}`,
+        req,
+      });
+      request.restocked = true;
+      await request.save();
+      if (order) {
+        await Order.findByIdAndUpdate(order._id, {
+          $addToSet: {
+            timeline: { status: "Restocked", note: `Return request ${String(request._id)}` },
+          },
+        });
+      }
+    }
+    if (req.body.status === "refunded" && order) {
+      await sendTemplatedMail(
+        "refund",
+        order.customer.email,
+        {
+          name: order.customer.name,
+          orderNumber: order.orderNumber,
+          status: "refunded",
+          total: request.refundAmount,
+        },
+        order.orderNumber,
+      );
+    }
+    await logActivity(req, {
+      action: "return-update",
+      module: "returns",
+      entityId: String(request._id),
+      details: { status: req.body.status },
+    });
+    ok(res, req, request, "Return request updated");
+  },
+);
+/* -------------------------------- Shipping -------------------------------- */
+export const shippingRouter = Router();
+shippingRouter.get("/methods", async (req, res) => {
+  const filter = { isActive: true };
+  const pincode = String(req.query.pincode ?? "");
+  if (pincode) {
+    filter.$or = [
+      { pincodes: [] },
+      { pincodes: { $in: [pincode] } },
+      { locations: { $in: [pincode] } },
+    ];
+  }
+  const items = await ShippingMethod.find(filter).sort({ displayOrder: 1, price: 1 }).lean();
+  ok(res, req, items);
+});
+shippingRouter.use(
+  "/methods",
+  requireAuth,
+  requireAdmin,
+  crudRouter({
+    model: ShippingMethod,
+    module: "shipping",
+    middleware: [],
+    searchFields: ["name", "description"],
+  }),
+);
+shippingRouter.get(
+  "/shipments",
+  ...admin,
+  requirePermission("shipping", "view"),
+  async (req, res) => {
+    const pagination = paginationFrom(req);
+    const [items, total] = await Promise.all([
+      Shipment.find()
+        .populate("orderId", "orderNumber customer")
+        .sort(pagination.sort)
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean(),
+      Shipment.countDocuments(),
+    ]);
+    okList(res, req, items, total, pagination);
+  },
+);
+shippingRouter.post(
+  "/shipments",
+  ...admin,
+  requirePermission("shipping", "create"),
+  validate({
+    body: z.object({
+      orderId: z.string().min(1),
+      shippingMethodId: z.string().optional(),
+      courierName: z.string().default(""),
+      trackingNumber: z.string().default(""),
+      trackingUrl: z.string().default(""),
+      status: z
+        .enum(["ready", "shipped", "in-transit", "out-for-delivery", "delivered", "failed"])
+        .default("ready"),
+    }),
+  }),
+  async (req, res) => {
+    const shipment = await Shipment.create({ ...req.body, events: [{ status: req.body.status }] });
+    await Order.findByIdAndUpdate(req.body.orderId, {
+      courierName: req.body.courierName,
+      trackingNumber: req.body.trackingNumber,
+      trackingUrl: req.body.trackingUrl,
+      status: req.body.status === "delivered" ? "Delivered" : "Shipped",
+      $addToSet: {
+        timeline: { status: "Shipped", note: `${req.body.courierName} ${req.body.trackingNumber}` },
+      },
+    });
+    const order = await Order.findById(req.body.orderId).lean();
+    if (order) {
+      await sendTemplatedMail(
+        "shipping",
+        order.customer.email,
+        {
+          name: order.customer.name,
+          orderNumber: order.orderNumber,
+          courier: req.body.courierName,
+          trackingNumber: req.body.trackingNumber,
+          trackingUrl: req.body.trackingUrl,
+        },
+        order.orderNumber,
+      );
+    }
+    ok(res, req, shipment, "Shipment created", 201);
+  },
+);
+shippingRouter.patch(
+  "/shipments/:id",
+  ...admin,
+  requirePermission("shipping", "update"),
+  validate({
+    body: z.object({
+      status: z
+        .enum(["ready", "shipped", "in-transit", "out-for-delivery", "delivered", "failed"])
+        .optional(),
+      courierName: z.string().optional(),
+      trackingNumber: z.string().optional(),
+      trackingUrl: z.string().optional(),
+      note: z.string().default(""),
+    }),
+  }),
+  async (req, res) => {
+    const shipment = await Shipment.findById(req.params.id);
+    if (!shipment) {
+      throw AppError.notFound("Shipment not found");
+    }
+    if (req.body.status) {
+      shipment.status = req.body.status;
+      shipment.events.push({ status: req.body.status, note: req.body.note });
+    }
+    for (const key of ["courierName", "trackingNumber", "trackingUrl"]) {
+      if (req.body[key] !== undefined) {
+        shipment[key] = req.body[key];
+      }
+    }
+    await shipment.save();
+    if (req.body.status === "delivered") {
+      const storefrontUrl = process.env.APP_URL ?? "http://localhost:3000";
+      const order = await Order.findByIdAndUpdate(
+        shipment.orderId,
+        {
+          status: "Delivered",
+          deliveredAt: new Date(),
+          $addToSet: {
+            timeline: { status: "Delivered", note: `Via ${shipment.courierName || "courier"}` },
+          },
+        },
+        { returnDocument: "after" },
+      ).lean();
+      if (order) {
+        await sendTemplatedMail(
+          "delivery",
+          order.customer.email,
+          {
+            name: order.customer.name,
+            orderNumber: order.orderNumber,
+            reviewUrl: `${storefrontUrl}/account/orders/${String(order._id)}#reviews`,
+          },
+          order.orderNumber,
+        );
+        const firstItem = order.items?.[0];
+        if (firstItem) {
+          await sendTemplatedMail(
+            "review_reminder",
+            order.customer.email,
+            {
+              name: order.customer.name,
+              orderNumber: order.orderNumber,
+              productName: firstItem.name,
+              reviewUrl: `${storefrontUrl}/account/orders/${String(order._id)}#reviews`,
+            },
+            order.orderNumber,
+          );
+        }
+      }
+    }
+    await logActivity(req, {
+      action: "shipment-update",
+      module: "shipping",
+      entityId: String(shipment._id),
+      details: { status: req.body.status },
+    });
+    ok(res, req, shipment, "Shipment updated");
+  },
+);

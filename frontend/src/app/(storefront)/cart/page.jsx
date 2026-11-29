@@ -1,0 +1,291 @@
+"use client";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Tag } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ProductPlaceholder, resolveImage } from "@/components/product/ProductCard";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Container } from "@/components/ui/Container";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
+import { useToast } from "@/components/ui/Toast";
+import { apiGet, errorMessage } from "@/lib/api";
+import { money } from "@/lib/format";
+import { useShop } from "@/lib/shop";
+export default function CartPage() {
+  const { cart, cartCount, updateQuantity, updateCartItem, removeFromCart, applyCoupon } =
+    useShop();
+  const { toast } = useToast();
+  const [coupon, setCoupon] = useState("");
+  const [busyItem, setBusyItem] = useState("");
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [variantsByProduct, setVariantsByProduct] = useState({});
+  const productIds = [...new Set(cart.items.map((item) => item.productId))].join(",");
+  useEffect(() => {
+    let cancelled = false;
+    const ids = productIds ? productIds.split(",") : [];
+    void Promise.all(
+      ids.map(async (id) => {
+        try {
+          const product = await apiGet(`/products/${id}`);
+          return [id, (product.variants ?? []).filter((variant) => variant.isEnabled !== false)];
+        } catch {
+          return [id, []];
+        }
+      }),
+    ).then((entries) => {
+      if (!cancelled) setVariantsByProduct(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [productIds]);
+  const runItemAction = async (id, action) => {
+    setBusyItem(id);
+    try {
+      await action();
+    } catch (cause) {
+      toast({ title: "Could not update cart", description: errorMessage(cause), variant: "error" });
+    } finally {
+      setBusyItem("");
+    }
+  };
+  const handleCoupon = async (event) => {
+    event.preventDefault();
+    if (!coupon.trim()) return;
+    setApplyingCoupon(true);
+    try {
+      await applyCoupon(coupon.trim());
+      setCoupon("");
+    } catch (cause) {
+      toast({ title: "Coupon not applied", description: errorMessage(cause), variant: "error" });
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+  if (!cart.items.length) {
+    return (
+      <Container className="py-16">
+        <h1 className="mb-8 text-h1 font-medium tracking-tight">Your cart</h1>
+        <EmptyState
+          icon={<ShoppingBag aria-hidden="true" className="size-8" />}
+          title="Your cart is empty"
+          description="Discover pieces you will love and add them to your cart to get started."
+          action={<ButtonLink href="/shop">Explore the shop</ButtonLink>}
+        />
+      </Container>
+    );
+  }
+  return (
+    <div className="bg-page py-10 lg:py-14">
+      <Container>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">Your selection</p>
+            <h1 className="mt-2 text-h1 font-medium tracking-tight">Your cart</h1>
+          </div>
+          <p className="text-body text-muted">
+            {cartCount} {cartCount === 1 ? "item" : "items"}
+          </p>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div className="hidden grid-cols-[minmax(0,1fr)_8rem_9rem_3rem] gap-4 border-b border-line px-6 py-4 text-label-sm text-subtle uppercase md:grid">
+              <span>Product</span>
+              <span>Price</span>
+              <span>Quantity</span>
+              <span className="sr-only">Actions</span>
+            </div>
+
+            <ul className="divide-y divide-line">
+              {cart.items.map((item) => {
+                const image = resolveImage(item.image);
+                const lineBusy = busyItem === item.id;
+                return (
+                  <li
+                    key={item.id}
+                    className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_8rem_9rem_3rem] md:items-center md:px-6"
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="relative size-20 shrink-0 overflow-hidden rounded-md border border-line bg-section">
+                        {image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={image} alt={item.name} className="size-full object-cover" />
+                        ) : (
+                          <ProductPlaceholder name={item.name} />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/shop?search=${encodeURIComponent(item.name)}`}
+                          className="line-clamp-2 text-label-md font-medium text-ink hover:text-accent"
+                        >
+                          {item.name}
+                        </Link>
+                        <p className="mt-1 text-body-sm text-subtle">
+                          {[item.size, item.color].filter(Boolean).join(" / ") || "Standard"}
+                        </p>
+                        {(variantsByProduct[item.productId]?.length ?? 0) > 0 ? (
+                          <label className="mt-2 block">
+                            <span className="sr-only">Change size or colour for {item.name}</span>
+                            <select
+                              value={item.variantSku}
+                              disabled={lineBusy}
+                              onChange={(event) => {
+                                const variant = variantsByProduct[item.productId]?.find(
+                                  (entry) => entry.sku === event.target.value,
+                                );
+                                if (!variant) return;
+                                void runItemAction(item.id, () =>
+                                  updateCartItem(
+                                    item.id,
+                                    Math.min(
+                                      item.quantity,
+                                      Number(variant.stock ?? item.quantity) || item.quantity,
+                                    ),
+                                    variant.sku,
+                                    variant.size ?? "",
+                                    variant.color ?? "",
+                                  ),
+                                );
+                              }}
+                              className="max-w-full rounded-md border border-line bg-page px-2 py-1 text-body-sm text-ink"
+                            >
+                              {variantsByProduct[item.productId]?.map((variant) => (
+                                <option key={variant.sku} value={variant.sku}>
+                                  {[variant.size, variant.color].filter(Boolean).join(" / ") ||
+                                    variant.sku}
+                                  {Number(variant.stock ?? 0) <= 0 ? " (out of stock)" : ""}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ) : item.variantSku ? (
+                          <p className="text-body-sm text-subtle">{item.variantSku}</p>
+                        ) : null}
+                        {!item.available ? (
+                          <p className="mt-1 text-body-sm text-danger">Out of stock</p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <p className="text-label-md font-medium text-ink md:text-right">
+                      {money(item.unitPrice)}
+                    </p>
+
+                    <div className="inline-flex w-fit items-center rounded-full border border-line bg-page">
+                      <button
+                        type="button"
+                        aria-label={`Decrease quantity of ${item.name}`}
+                        disabled={lineBusy || item.quantity <= 1}
+                        onClick={() =>
+                          void runItemAction(item.id, () =>
+                            updateQuantity(item.id, item.quantity - 1),
+                          )
+                        }
+                        className="inline-flex size-9 items-center justify-center rounded-full text-ink disabled:opacity-40"
+                      >
+                        <Minus aria-hidden="true" className="size-3.5" />
+                      </button>
+                      <span className="w-8 text-center text-label-sm tabular-nums">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Increase quantity of ${item.name}`}
+                        disabled={lineBusy || (item.stock > 0 && item.quantity >= item.stock)}
+                        onClick={() =>
+                          void runItemAction(item.id, () =>
+                            updateQuantity(item.id, item.quantity + 1),
+                          )
+                        }
+                        className="inline-flex size-9 items-center justify-center rounded-full text-ink disabled:opacity-40"
+                      >
+                        <Plus aria-hidden="true" className="size-3.5" />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.name} from cart`}
+                      disabled={lineBusy}
+                      onClick={() => void runItemAction(item.id, () => removeFromCart(item.id))}
+                      className="inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-40"
+                    >
+                      <Trash2 aria-hidden="true" className="size-4" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <Card padding="md" className="h-fit lg:sticky lg:top-24">
+            <h2 className="text-h3">Order summary</h2>
+
+            <form onSubmit={(event) => void handleCoupon(event)} className="mt-5 flex gap-2">
+              <Input
+                aria-label="Coupon code"
+                placeholder="Coupon code"
+                value={coupon}
+                onChange={(event) => setCoupon(event.target.value)}
+                className="h-10 rounded-full px-4 text-body-sm"
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="sm"
+                disabled={applyingCoupon || !coupon.trim()}
+              >
+                <Tag aria-hidden="true" className="size-4" />
+                Apply
+              </Button>
+            </form>
+            {cart.couponCode ? (
+              <p className="mt-2 text-body-sm text-success">Coupon {cart.couponCode} applied.</p>
+            ) : null}
+
+            <dl className="mt-6 space-y-3 border-t border-line pt-5 text-body">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Subtotal</dt>
+                <dd className="tabular-nums text-ink">{money(cart.subtotal)}</dd>
+              </div>
+              {Number(cart.discount) > 0 ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Discount</dt>
+                  <dd className="tabular-nums text-success">−{money(cart.discount)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Shipping</dt>
+                <dd className="tabular-nums text-ink">
+                  {Number(cart.shippingCharges) > 0 ? money(cart.shippingCharges) : "Free"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Tax</dt>
+                <dd className="tabular-nums text-ink">{money(cart.tax?.total ?? 0)}</dd>
+              </div>
+              <div className="flex justify-between gap-4 border-t border-line pt-4 text-label-lg font-medium">
+                <dt>Total</dt>
+                <dd className="tabular-nums">{money(cart.total)}</dd>
+              </div>
+            </dl>
+
+            <ButtonLink href="/checkout" size="lg" className="mt-6 w-full">
+              Proceed to checkout
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </ButtonLink>
+            <Link
+              href="/shop"
+              className="mt-4 block text-center text-body-sm text-muted underline underline-offset-4 hover:text-accent"
+            >
+              Continue shopping
+            </Link>
+          </Card>
+        </div>
+      </Container>
+    </div>
+  );
+}

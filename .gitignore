@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+**/.next/
+**/dist/
+**/out/
+**/coverage/
+
+# Environment files (examples are committed)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Logs
+*.log
+logs/
+
+# Uploaded files
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Local certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.REDME.md
+.requriment.txt
+runway.html

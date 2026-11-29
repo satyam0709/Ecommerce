@@ -1,0 +1,510 @@
+Clothing E-commerce Website – Module-wise Requirements
+Node.js + Express.js
+React.js / Next.js
+MongoDB
+CodeCanyon Product
+Module 1: Authentication & User Management
+1.1 Customer Registration
+Register using name, email, mobile number and password.
+Email verification through OTP or verification link.
+Mobile number verification (optional).
+Social login (Google).
+Password encryption.
+1.2 Customer Login
+Login using email/mobile and password.
+Remember me.
+Forgot password.
+Reset password through email OTP/link.
+Logout from all devices.
+1.3 Admin & Staff Login
+Separate admin login.
+Role-based access control.
+Create multiple staff accounts.
+Assign permissions module-wise.
+Activate/deactivate users.
+Module 2: Admin Dashboard
+Total sales.
+Total orders.
+Total customers.
+Total products.
+Total revenue.
+Pending orders.
+Completed orders.
+Cancelled orders.
+Low-stock products.
+Recent orders.
+Top-selling products.
+Monthly/yearly sales graph.
+Sales filter by date range.
+Module 3: Category Management
+3.1 Main Category
+Add category.
+Edit category.
+Delete category.
+Category name and description.
+Category image.
+Category banner.
+Active/inactive status.
+Display order.
+3.2 Subcategory
+Create subcategories under main categories.
+Edit and delete subcategories.
+Assign products to subcategories.
+Manage category hierarchy.
+Example:
+Clothing Categories
+Buy MCS Mens Greg Shirt Light Blue Stripe
+Men
+T-Shirts, Shirts, Jeans, Trousers, Jackets
+Ladies Cotton Kurti at 250.00 INR at Best Price in Delhi, Delhi | Ram Swaroop
+Women
+Dresses, Kurtis, Tops, Sarees, Jeans
+Kids Fashion - Shop Stylish Children's Clothing | Modella
+Kids
+Boys, Girls, Baby Clothing
+Women's Accessories — Bags, Jewelry & More | Monarch Threads & More
+Accessories
+Bags, Belts, Caps, Accessories
+Module 4: Brand Management
+Add new brand.
+Edit brand details.
+Upload brand logo.
+Brand description.
+Assign products to brands.
+Active/inactive status.
+Brand-wise product listing.
+Module 5: Product Management
+5.1 Add Product
+Product information fields:
+Product name.
+Product SKU.
+Product slug.
+Category.
+Subcategory.
+Brand.
+Short description.
+Detailed description.
+Regular price.
+Discounted price.
+Product images.
+Product video (optional).
+Product tags.
+SEO title and description.
+Featured product.
+New arrival.
+Best seller.
+Product status (active/inactive).
+5.2 Product Images
+Upload multiple images.
+Set primary image.
+Image gallery.
+Image sorting.
+Delete images.
+Image optimization.
+5.3 Product Variations
+Creative - Theme settings - Display custom swatches - Safe As Milk Help Center
+support.safeasmilk.co
+Create size variations (XS, S, M, L, XL, XXL).
+Create color variations.
+Assign separate SKU to each variation.
+Separate stock quantity.
+Separate price if required.
+Variation-wise images.
+Enable/disable specific combinations.
+Example:
+Size
+Color
+SKU
+Stock
+S
+Black
+TS001-S-B
+20
+M
+Black
+TS001-M-B
+15
+L
+Black
+TS001-L-B
+10
+S
+White
+TS001-S-W
+12
+
+Module 6: Size Chart Management
+Create size charts.
+Add size chart title.
+Add measurement units (CM/Inches).
+Configure size-wise measurements.
+Assign size chart to category or product.
+Edit/delete size charts.
+Display size chart on product details page.
+Module 7: Inventory & Stock Management
+Manage overall product stock.
+Manage variant-wise stock.
+Add stock manually.
+Stock adjustment.
+Stock-in and stock-out records.
+Low-stock notification.
+Out-of-stock product status.
+Prevent orders beyond available stock.
+Stock movement history.
+Automatic stock deduction after successful order placement/payment according to order workflow.
+Restore stock after eligible cancellation/refund.
+Module 8: Customer Website / Frontend
+8.1 Home Page
+Header and navigation menu.
+Logo and search bar.
+Promotional banners.
+Main slider.
+Featured categories.
+New arrivals.
+Trending products.
+Best-selling products.
+Special offers.
+Discount sections.
+Brand section.
+Newsletter subscription.
+Footer with important links and social media.
+8.2 Shop / Product Listing Page
+Category-wise products.
+Subcategory-wise products.
+Brand filter.
+Price range filter.
+Size filter.
+Color filter.
+Availability filter.
+Sorting by price, popularity, latest and rating.
+Pagination or load more.
+Grid/list view.
+8.3 Product Details Page
+Product image gallery.
+Image zoom.
+Product name and SKU.
+Price and discount.
+Size selection.
+Color selection.
+Size chart.
+Quantity selector.
+Stock availability.
+Add to cart.
+Buy now.
+Add to wishlist.
+Product description.
+Product specifications.
+Customer reviews.
+Related products.
+Recently viewed products.
+Module 9: Search Management
+Search by product name.
+Search by SKU.
+Search by category.
+Search by brand.
+Search suggestions.
+Recent searches.
+No-result suggestions.
+Search result filters.
+Module 10: Shopping Cart
+Add products to cart.
+Update product quantity.
+Remove products.
+Change size/color before checkout.
+Display product price.
+Calculate subtotal.
+Calculate discount.
+Calculate shipping charges.
+Calculate taxes.
+Apply coupon code.
+Cart total.
+Save cart for logged-in customers.
+Guest cart support.
+Module 11: Wishlist Management
+Add products to wishlist.
+Remove products from wishlist.
+Display wishlist products.
+Move wishlist products to cart.
+Check product availability.
+Customer-wise wishlist management.
+Module 12: Checkout Management
+Guest checkout.
+Customer login during checkout.
+Select saved address.
+Add new shipping address.
+Billing address.
+Shipping address.
+Select shipping method.
+Apply coupon.
+GST/tax calculation.
+Order summary.
+Select payment method.
+Place order.
+Order confirmation page.
+Module 13: Payment Management
+Payment methods:
+Razorpay.
+Stripe.
+PayPal.
+Cash on Delivery.
+Bank Transfer (optional).
+Admin functionalities:
+Enable/disable payment gateways.
+Configure API keys.
+Test/live mode.
+Payment transaction history.
+Payment status management.
+Failed payment handling.
+Refund transaction tracking.
+Payment confirmation through verified gateway webhooks.
+Module 14: Order Management
+View all orders.
+Search orders by order ID.
+Filter orders by date.
+Filter by customer.
+Filter by payment status.
+View order details.
+View ordered products and variants.
+Update order status.
+Generate invoice.
+Download invoice PDF.
+Print invoice.
+Add internal order notes.
+Cancel order.
+Track payment status.
+Order status workflow:
+Order Placed
+Order Confirmed
+Processing
+Packed
+Shipped
+Out for Delivery
+Delivered
+Cancelled
+Return Requested
+Refunded
+Module 15: Shipping Management
+Add shipping methods.
+Configure shipping charges.
+Free shipping configuration.
+Minimum order value for free shipping.
+Location-wise shipping charges.
+Pincode availability.
+Shipping provider configuration.
+Add tracking number.
+Add courier name.
+Shipment status.
+Tracking URL.
+Customer shipping notifications.
+Third-party courier API integration (optional).
+Module 16: Return & Refund Management
+Customer can request a product return.
+Select return reason.
+Upload return images.
+Return request date.
+Admin approval/rejection.
+Return status management.
+Exchange request (optional).
+Refund amount calculation.
+Refund status tracking.
+Return history.
+Restock returned products after inspection and approval.
+Module 17: Coupon & Discount Management
+Create coupon codes.
+Fixed amount discount.
+Percentage discount.
+Product-wise coupon.
+Category-wise coupon.
+Minimum cart amount.
+Maximum discount limit.
+Coupon expiry date.
+Usage limit.
+Customer-specific coupons.
+First-order coupon.
+Free shipping coupon.
+Enable/disable coupon.
+Module 18: Customer Management
+View all customers.
+Customer name, email and mobile.
+Customer registration date.
+Customer order history.
+Total purchase amount.
+Customer addresses.
+Block/unblock customers.
+Customer status.
+Search and filter customers.
+Module 19: Reviews & Ratings Management
+Customers can submit product reviews.
+Star ratings (1–5).
+Written feedback.
+Review image upload (optional).
+Admin approval.
+Approve/reject reviews.
+Delete inappropriate reviews.
+Display approved reviews on product pages.
+Module 20: Banner & Homepage Management
+Add homepage banners.
+Upload desktop and mobile images.
+Banner heading and description.
+Button text and link.
+Schedule banner start/end dates.
+Enable/disable banners.
+Manage banner order.
+Manage homepage sections.
+Select featured products.
+Select featured categories.
+Module 21: CMS / Static Page Management
+About Us.
+Contact Us.
+Privacy Policy.
+Terms & Conditions.
+Shipping Policy.
+Return & Refund Policy.
+FAQ.
+Size Guide.
+Custom pages.
+Page SEO settings.
+Module 22: Notification & Email Management
+Registration confirmation email.
+Email verification.
+Password reset email.
+Order confirmation email.
+Payment confirmation.
+Order status update.
+Shipping notification.
+Delivery notification.
+Cancellation notification.
+Return/refund updates.
+Admin new-order notification.
+SMTP configuration.
+Email templates management.
+Optional:
+SMS notifications.
+WhatsApp notifications.
+Browser push notifications.
+Module 23: Reports & Analytics
+Daily sales report.
+Monthly sales report.
+Yearly sales report.
+Product-wise sales.
+Category-wise sales.
+Brand-wise sales.
+Customer-wise sales.
+Order status report.
+Payment report.
+Return/refund report.
+Inventory report.
+Low-stock report.
+Export reports to Excel/PDF.
+Module 24: Tax & GST Management
+Configure GST rates.
+Product/category-wise tax configuration.
+Inclusive/exclusive tax.
+GST calculation.
+CGST, SGST and IGST handling for applicable Indian transactions.
+Tax details in invoices.
+HSN/SAC code support where applicable.
+Tax report.
+Module 25: SEO Management
+Product SEO title.
+Product meta description.
+Category SEO.
+Custom URL slug.
+Canonical URL.
+XML sitemap.
+Robots.txt.
+Open Graph metadata.
+Image alt tags.
+Schema markup.
+Redirect management.
+Module 26: Website Settings
+Website name.
+Logo and favicon.
+Contact details.
+Email and phone.
+Address.
+Currency selection.
+Currency symbol and formatting.
+Timezone.
+Date format.
+Language selection.
+Social media links.
+SMTP settings.
+Payment settings.
+Shipping settings.
+Tax settings.
+Maintenance mode.
+Module 27: Role & Permission Management
+Create admin roles.
+Create staff accounts.
+Module-wise permissions.
+View permission.
+Add permission.
+Edit permission.
+Delete permission.
+Export permission.
+Restrict sensitive settings.
+Activity log.
+Module 28: Installation Wizard & CodeCanyon Configuration
+Important for commercial selling
+Welcome and installation screen.
+Server requirement check.
+Node.js version check.
+Database connection configuration.
+Environment variable setup.
+Admin account creation.
+Application URL configuration.
+SMTP configuration.
+Demo data import.
+Installation completion.
+Installation lock after successful setup.
+License/purchase code verification where applicable.
+Update and upgrade documentation.
+Module 29: Security & System Management
+Password hashing.
+JWT authentication.
+Refresh token handling.
+Role-based authorization.
+API validation.
+Rate limiting.
+CSRF protection where applicable.
+XSS protection.
+MongoDB query sanitization.
+Secure file uploads.
+Payment webhook verification.
+Error logging.
+Database backup and restore.
+Activity logs.
+Secure API responses.
+Final Development Deliverables
+Deliverable
+Description
+Frontend
+Complete responsive shopping website
+Admin Panel
+All 29 modules
+Backend
+Node.js REST APIs
+Database
+MongoDB collections and relationships
+Integrations
+Payment, email and shipping
+Documentation
+Installation and user guide
+Demo
+Demo products and admin credentials
+Source Code
+Complete organized source code
+Testing
+Functional, security and responsive testing
+
+Important development guidelines
+Every module should have proper CRUD operations wherever applicable.
+All important website content must be manageable from the admin panel.
+Product variations and inventory must be interconnected.
+Orders, payments, shipping and returns must follow a proper workflow.
+The website must be fully responsive.
+The code must be modular and easy for CodeCanyon buyers to customize.
+Avoid hardcoding website name, currency, colors, payment credentials or business details.
+Maintain proper API documentation and installation instructions.
+

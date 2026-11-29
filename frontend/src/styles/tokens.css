@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light;
+
+  /* Brand palette: change these six values to re-theme the entire product. */
+  --palette-cream: #f5f1e8;
+  --palette-sand: #d8cbb8;
+  --palette-olive: #66705a;
+  --palette-charcoal: #242420;
+  --palette-tan: #a67c52;
+  --palette-white: #ffffff;
+
+  /* Semantic surfaces */
+  --bg-page: var(--palette-cream);
+  --bg-section: var(--palette-sand);
+  --bg-surface: var(--palette-white);
+  --bg-elevated: var(--palette-white);
+  --bg-inverse: var(--palette-charcoal);
+  --overlay: rgb(36 36 32 / 0.45);
+
+  /* Semantic text */
+  --text-primary: var(--palette-charcoal);
+  --text-secondary: #5f5b52;
+  --text-muted: #6b665c;
+  --text-inverse: var(--palette-cream);
+
+  /* Semantic accents */
+  --accent: var(--palette-olive);
+  --accent-hover: #57614c;
+  --accent-soft: #e8ebe2;
+  --accent-contrast: var(--palette-white);
+  --highlight: #8a6238;
+  --highlight-surface: var(--palette-tan);
+  --highlight-soft: #efe4d8;
+
+  /* Semantic borders and states */
+  --border: #e3dccd;
+  --border-strong: #c9bea9;
+  --success: #3f6a4d;
+  --error: #b04a43;
+  --warning: #8a5f1f;
+  --focus-ring: #4f5a45;
+
+  --shadow-overlay: 0 24px 48px -32px rgb(36 36 32 / 0.35);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

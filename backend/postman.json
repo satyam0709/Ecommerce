@@ -1,0 +1,1597 @@
+{
+  "info": {
+    "_postman_id": "4b6518c1-8ea4-4cae-859d-4108a8b7b08a",
+    "name": "Loom & Line Backend API",
+    "description": "Postman collection for the Express API. Set baseUrl to the API root. Register a customer, read the verification OTP from configured email, verify the email, then log in. Admin requests require an account with the matching role and permissions. Replace the ID variables with IDs returned by your API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "apiOrigin", "value": "http://localhost:5000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "sessionId", "value": "postman-guest-session" },
+    { "key": "email", "value": "customer@example.com" },
+    { "key": "password", "value": "ChangeMe123!" },
+    { "key": "otp", "value": "123456" },
+    { "key": "productId", "value": "REPLACE_WITH_PRODUCT_ID" },
+    { "key": "categoryId", "value": "REPLACE_WITH_CATEGORY_ID" },
+    { "key": "brandId", "value": "REPLACE_WITH_BRAND_ID" },
+    { "key": "sizeChartId", "value": "REPLACE_WITH_SIZE_CHART_ID" },
+    { "key": "cartItemId", "value": "REPLACE_WITH_CART_ITEM_ID" },
+    { "key": "addressId", "value": "REPLACE_WITH_ADDRESS_ID" },
+    { "key": "orderId", "value": "REPLACE_WITH_ORDER_ID" },
+    { "key": "orderNumber", "value": "REPLACE_WITH_ORDER_NUMBER" },
+    { "key": "providerOrderId", "value": "REPLACE_WITH_PROVIDER_ORDER_ID" },
+    { "key": "returnId", "value": "REPLACE_WITH_RETURN_ID" },
+    { "key": "shipmentId", "value": "REPLACE_WITH_SHIPMENT_ID" },
+    { "key": "resourceId", "value": "REPLACE_WITH_RESOURCE_ID" },
+    { "key": "couponId", "value": "REPLACE_WITH_COUPON_ID" },
+    { "key": "reviewId", "value": "REPLACE_WITH_REVIEW_ID" },
+    { "key": "customerId", "value": "REPLACE_WITH_CUSTOMER_ID" },
+    { "key": "staffId", "value": "REPLACE_WITH_STAFF_ID" },
+    { "key": "roleId", "value": "REPLACE_WITH_ROLE_ID" },
+    { "key": "bannerId", "value": "REPLACE_WITH_BANNER_ID" },
+    { "key": "pageSlug", "value": "about-us" },
+    { "key": "key", "value": "site" },
+    { "key": "provider", "value": "razorpay" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API root information",
+          "request": { "method": "GET", "url": "{{apiOrigin}}/" }
+        },
+        {
+          "name": "Health status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "Readiness (MongoDB required)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" }
+        }
+      ]
+    },
+    {
+      "name": "Authentication & Account",
+      "item": [
+        {
+          "name": "Register customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"{{email}}\",\n  \"mobile\": \"+919876543210\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Registration sends an email OTP. Read it from your configured email provider before verifying."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 400) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify email OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/verify-email"
+          }
+        },
+        {
+          "name": "Resend verification or reset OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"purpose\": \"verify\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/resend-otp"
+          }
+        },
+        {
+          "name": "Login (email or mobile)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"rememberMe\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 400) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh access token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/refresh"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 400) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Google login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"REPLACE_WITH_GOOGLE_ID_TOKEN\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/google"
+          }
+        },
+        {
+          "name": "Request password reset OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\",\n  \"newPassword\": \"ChangeMe456!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/reset-password"
+          }
+        },
+        {
+          "name": "Logout current refresh token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Logout all devices (authenticated)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout-all" }
+        },
+        {
+          "name": "Get current user",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Update current user",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Customer\",\n  \"mobile\": \"+919876543210\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Add address",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"fullName\": \"Test Customer\",\n  \"phone\": \"+919876543210\",\n  \"line1\": \"12 Example Road\",\n  \"city\": \"New Delhi\",\n  \"state\": \"Delhi\",\n  \"postalCode\": \"110001\",\n  \"country\": \"India\",\n  \"isDefault\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/addresses"
+          }
+        },
+        {
+          "name": "Update address",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Work\",\n  \"city\": \"New Delhi\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/addresses/{{addressId}}"
+          }
+        },
+        {
+          "name": "Delete address",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/auth/addresses/{{addressId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Catalog & Inventory",
+      "item": [
+        {
+          "name": "List categories",
+          "request": { "method": "GET", "url": "{{baseUrl}}/categories?all=true" }
+        },
+        {
+          "name": "Category tree",
+          "request": { "method": "GET", "url": "{{baseUrl}}/categories/tree" }
+        },
+        {
+          "name": "Category details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/categories/{{categoryId}}" }
+        },
+        {
+          "name": "Products in category",
+          "request": { "method": "GET", "url": "{{baseUrl}}/categories/{{categoryId}}/products" }
+        },
+        {
+          "name": "Create category (permission: categories:create)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Men\",\n  \"description\": \"Menswear\",\n  \"parentId\": null,\n  \"isActive\": true,\n  \"displayOrder\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "Update category (permission: categories:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated category description\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Delete category (permission: categories:delete)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/categories/{{categoryId}}" }
+        },
+        {
+          "name": "List brands",
+          "request": { "method": "GET", "url": "{{baseUrl}}/brands?isActive=true" }
+        },
+        {
+          "name": "Brand details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/brands/{{brandId}}" }
+        },
+        {
+          "name": "Create brand (permission: brands:create)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example Brand\",\n  \"description\": \"Brand description\",\n  \"isActive\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/brands"
+          }
+        },
+        {
+          "name": "Update brand (permission: brands:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated description\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/brands/{{brandId}}"
+          }
+        },
+        {
+          "name": "Delete brand (permission: brands:delete)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/brands/{{brandId}}" }
+        },
+        {
+          "name": "List products with filters",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products?categoryId={{categoryId}}&brandId={{brandId}}&sort=latest&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Product details by ID or slug",
+          "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productId}}" }
+        },
+        {
+          "name": "Record product view",
+          "request": { "method": "POST", "url": "{{baseUrl}}/products/{{productId}}/view" }
+        },
+        {
+          "name": "Create product (permission: products:create)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Linen Shirt\",\n  \"sku\": \"TEST-LINEN-001\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"regularPrice\": 2499,\n  \"discountedPrice\": 0,\n  \"images\": [],\n  \"tags\": [\"linen\", \"shirt\"],\n  \"isActive\": true,\n  \"status\": \"published\",\n  \"hasVariants\": false,\n  \"stock\": 20,\n  \"lowStockThreshold\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/products"
+          }
+        },
+        {
+          "name": "Update product (permission: products:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"regularPrice\": 2599,\n  \"isActive\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Delete product (permission: products:delete)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/products/{{productId}}" }
+        },
+        {
+          "name": "Upload product images (permission: products:update)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"images\": [\"data:image/png;base64,REPLACE_WITH_BASE64_IMAGE\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/products/{{productId}}/images"
+          }
+        },
+        {
+          "name": "Save product image order (permission: products:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"images\": [\"/uploads/product-image.png\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/products/{{productId}}/images"
+          }
+        },
+        {
+          "name": "Remove product image (permission: products:delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"image\": \"/uploads/product-image.png\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/products/{{productId}}/images"
+          }
+        },
+        {
+          "name": "Check stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variantSku\": \"\",\n  \"quantity\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/products/{{productId}}/stock/check"
+          }
+        },
+        {
+          "name": "List size charts",
+          "request": { "method": "GET", "url": "{{baseUrl}}/size-charts" }
+        },
+        {
+          "name": "Size chart details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/size-charts/{{sizeChartId}}" }
+        },
+        {
+          "name": "Create size chart (permission: sizeCharts:create)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Shirt size guide\",\n  \"unit\": \"CM\",\n  \"measurements\": [{ \"size\": \"M\", \"values\": { \"Chest\": \"96\", \"Length\": \"72\" } }],\n  \"categoryId\": \"{{categoryId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/size-charts"
+          }
+        },
+        {
+          "name": "Update size chart (permission: sizeCharts:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated shirt size guide\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/size-charts/{{sizeChartId}}"
+          }
+        },
+        {
+          "name": "Delete size chart (permission: sizeCharts:delete)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/size-charts/{{sizeChartId}}" }
+        },
+        {
+          "name": "Inventory movements (permission: inventory:view)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/inventory?page=1&limit=20" }
+        },
+        {
+          "name": "Low stock (permission: inventory:view)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/inventory/low-stock" }
+        },
+        {
+          "name": "Adjust inventory (permission: inventory:update)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"variantSku\": \"\",\n  \"quantity\": 5,\n  \"type\": \"stock-in\",\n  \"reason\": \"Postman stock test\",\n  \"reference\": \"POSTMAN-TEST\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/inventory/adjust"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cart, Wishlist, Coupons & Reviews",
+      "item": [
+        {
+          "name": "Get cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-session-id", "value": "{{sessionId}}" }],
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "Add cart item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-session-id", "value": "{{sessionId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"variantSku\": \"\",\n  \"size\": \"M\",\n  \"color\": \"Olive\",\n  \"quantity\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/cart/items"
+          }
+        },
+        {
+          "name": "Update cart item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-session-id", "value": "{{sessionId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2,\n  \"size\": \"L\",\n  \"color\": \"Olive\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/cart/items/{{cartItemId}}"
+          }
+        },
+        {
+          "name": "Remove cart item",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "x-session-id", "value": "{{sessionId}}" }],
+            "url": "{{baseUrl}}/cart/items/{{cartItemId}}"
+          }
+        },
+        {
+          "name": "Clear cart",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "x-session-id", "value": "{{sessionId}}" }],
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "Apply coupon to cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-session-id", "value": "{{sessionId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WELCOME10\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/cart/coupon"
+          }
+        },
+        {
+          "name": "Remove cart coupon",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "x-session-id", "value": "{{sessionId}}" }],
+            "url": "{{baseUrl}}/cart/coupon"
+          }
+        },
+        {
+          "name": "Get wishlist (authenticated)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/wishlist" }
+        },
+        {
+          "name": "Add wishlist item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"variantSku\": \"\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/wishlist"
+          }
+        },
+        {
+          "name": "Remove wishlist item",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/wishlist/{{productId}}" }
+        },
+        {
+          "name": "Move wishlist item to cart",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/wishlist/{{productId}}/move-to-cart"
+          }
+        },
+        {
+          "name": "Validate coupon",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WELCOME10\",\n  \"items\": [{ \"productId\": \"{{productId}}\", \"variantSku\": \"\", \"quantity\": 1 }]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/coupons/validate"
+          }
+        },
+        {
+          "name": "Manage coupons - list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/coupons?page=1&limit=20" }
+        },
+        {
+          "name": "Manage coupons - create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WELCOME10\",\n  \"type\": \"percent\",\n  \"value\": 10,\n  \"isActive\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/coupons"
+          }
+        },
+        {
+          "name": "Manage coupons - details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/coupons/{{couponId}}" }
+        },
+        {
+          "name": "Manage coupons - update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/coupons/{{couponId}}"
+          }
+        },
+        {
+          "name": "Manage coupons - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/coupons/{{couponId}}" }
+        },
+        {
+          "name": "List approved reviews",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reviews?productId={{productId}}" }
+        },
+        {
+          "name": "Submit review",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"name\": \"Test Customer\",\n  \"email\": \"{{email}}\",\n  \"rating\": 5,\n  \"title\": \"Great quality\",\n  \"comment\": \"The fit and fabric are excellent.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/reviews"
+          }
+        },
+        {
+          "name": "Moderate review (permission: reviews:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/reviews/{{reviewId}}"
+          }
+        },
+        {
+          "name": "Delete review (permission: reviews:delete)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/reviews/{{reviewId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Returns, Shipping & Orders",
+      "item": [
+        {
+          "name": "List my returns",
+          "request": { "method": "GET", "url": "{{baseUrl}}/returns" }
+        },
+        {
+          "name": "Request return or exchange",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"orderItemId\": \"REPLACE_WITH_ORDER_ITEM_ID\",\n  \"reason\": \"Incorrect size\",\n  \"description\": \"Please arrange an exchange.\",\n  \"type\": \"exchange\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/returns"
+          }
+        },
+        {
+          "name": "Review return request (permission: returns:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\",\n  \"note\": \"Approved for inspection\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/returns/{{returnId}}"
+          }
+        },
+        {
+          "name": "List available shipping methods",
+          "request": { "method": "GET", "url": "{{baseUrl}}/shipping/methods?pincode=110001" }
+        },
+        {
+          "name": "Manage shipping methods - list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/shipping/methods?page=1&limit=20" }
+        },
+        {
+          "name": "Manage shipping methods - create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Standard delivery\",\n  \"price\": 49,\n  \"freeAbove\": 999,\n  \"estimatedDays\": \"3-5 days\",\n  \"isActive\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/shipping/methods"
+          }
+        },
+        {
+          "name": "Manage shipping methods - details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/shipping/methods/{{resourceId}}" }
+        },
+        {
+          "name": "Manage shipping methods - update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 59\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/shipping/methods/{{resourceId}}"
+          }
+        },
+        {
+          "name": "Manage shipping methods - delete",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/shipping/methods/{{resourceId}}"
+          }
+        },
+        {
+          "name": "List shipments (permission: shipping:view)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/shipping/shipments" }
+        },
+        {
+          "name": "Create shipment (permission: shipping:create)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"courierName\": \"Test Courier\",\n  \"trackingNumber\": \"TEST123456\",\n  \"trackingUrl\": \"https://example.com/track/TEST123456\",\n  \"status\": \"shipped\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/shipping/shipments"
+          }
+        },
+        {
+          "name": "Update shipment (permission: shipping:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in-transit\",\n  \"note\": \"Package in transit\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/shipping/shipments/{{shipmentId}}"
+          }
+        },
+        {
+          "name": "Checkout (guest or authenticated)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-session-id", "value": "{{sessionId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"fullName\": \"Test Customer\",\n    \"email\": \"{{email}}\",\n    \"phone\": \"+919876543210\",\n    \"line1\": \"12 Example Road\",\n    \"city\": \"New Delhi\",\n    \"state\": \"Delhi\",\n    \"postalCode\": \"110001\",\n    \"country\": \"India\"\n  },\n  \"paymentMethod\": \"cod\",\n  \"sessionId\": \"{{sessionId}}\",\n  \"saveAddress\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders/checkout",
+            "description": "Add an item to the cart first. For online payments, verify using the gateway response or a signed webhook."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 400) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data.order?._id) pm.collectionVariables.set('orderId', data.order._id);",
+                  "  if (data.order?.orderNumber) pm.collectionVariables.set('orderNumber', data.order.orderNumber);",
+                  "  if (data.payment?.providerOrderId) pm.collectionVariables.set('providerOrderId', data.payment.providerOrderId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List my orders / admin all orders",
+          "request": { "method": "GET", "url": "{{baseUrl}}/orders?all=true&page=1&limit=20" }
+        },
+        {
+          "name": "Order details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/orders/{{orderId}}" }
+        },
+        {
+          "name": "Download order invoice PDF",
+          "request": { "method": "GET", "url": "{{baseUrl}}/orders/{{orderId}}/invoice.pdf" }
+        },
+        {
+          "name": "Email invoice (permission: orders:update)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/orders/{{orderId}}/invoice/email" }
+        },
+        {
+          "name": "Update order status (permission: orders:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Processing\",\n  \"note\": \"Order processing started\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/status"
+          }
+        },
+        {
+          "name": "Add internal order note (permission: orders:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Customer contacted support\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/notes"
+          }
+        },
+        {
+          "name": "Cancel my order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Changed my mind\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "List configured gateways (admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/payments/gateways" }
+        },
+        {
+          "name": "Update gateway (permission: payments:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"mode\": \"test\",\n  \"displayName\": \"Razorpay Test\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/payments/gateways/{{provider}}"
+          }
+        },
+        {
+          "name": "List transactions (permission: payments:view)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/payments/transactions?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Verify online payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"{{provider}}\",\n  \"orderNumber\": \"{{orderNumber}}\",\n  \"providerOrderId\": \"{{providerOrderId}}\",\n  \"providerPaymentId\": \"REPLACE_WITH_PROVIDER_PAYMENT_ID\",\n  \"signature\": \"REPLACE_WITH_GATEWAY_SIGNATURE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/payments/verify"
+          }
+        },
+        {
+          "name": "Payment webhook (requires a valid provider signature)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-razorpay-signature", "value": "REPLACE_WITH_VALID_WEBHOOK_SIGNATURE" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"payment.captured\",\n  \"payload\": { \"payment\": { \"entity\": { \"id\": \"pay_example\", \"order_id\": \"{{providerOrderId}}\", \"amount\": 10000, \"currency\": \"INR\" } } }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/payments/webhook/{{provider}}",
+            "description": "A placeholder signature is rejected. Generate a real signature using the configured provider webhook secret and the exact raw request body."
+          }
+        },
+        {
+          "name": "Refund payment (permission: payments:update)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"reason\": \"Customer refund request\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/payments/refund"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Content, Settings & Search",
+      "item": [
+        {
+          "name": "List active banners",
+          "request": { "method": "GET", "url": "{{baseUrl}}/banners" }
+        },
+        {
+          "name": "Manage banners - list (admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/banners?page=1&limit=20" }
+        },
+        {
+          "name": "Manage banners - create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"New season\",\n  \"description\": \"Explore the collection\",\n  \"desktopImage\": \"https://example.com/banner.jpg\",\n  \"mobileImage\": \"https://example.com/banner-mobile.jpg\",\n  \"buttonText\": \"Shop now\",\n  \"buttonLink\": \"/shop\",\n  \"isActive\": true,\n  \"displayOrder\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/banners"
+          }
+        },
+        {
+          "name": "Manage banners - details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/banners/{{bannerId}}" }
+        },
+        {
+          "name": "Manage banners - update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/banners/{{bannerId}}"
+          }
+        },
+        {
+          "name": "Manage banners - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/banners/{{bannerId}}" }
+        },
+        {
+          "name": "List active CMS pages",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pages?isActive=true" }
+        },
+        {
+          "name": "Get CMS page by slug",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pages/{{pageSlug}}" }
+        },
+        {
+          "name": "Manage CMS pages - list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pages?page=1&limit=20" }
+        },
+        {
+          "name": "Manage CMS pages - create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"About us\",\n  \"slug\": \"about-us\",\n  \"content\": \"Page content\",\n  \"isActive\": true,\n  \"seo\": { \"title\": \"About us\", \"description\": \"About our store\" }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pages"
+          }
+        },
+        {
+          "name": "Manage CMS pages - update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated page content\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pages/{{pageId}}"
+          }
+        },
+        {
+          "name": "Manage CMS pages - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/pages/{{pageId}}" }
+        },
+        {
+          "name": "Subscribe to newsletter",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/newsletter/subscribe"
+          }
+        },
+        {
+          "name": "Manage newsletter subscribers - list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/newsletter?page=1&limit=20" }
+        },
+        {
+          "name": "Manage newsletter subscribers - create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"subscriber@example.com\",\n  \"status\": \"subscribed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/newsletter"
+          }
+        },
+        {
+          "name": "Manage newsletter subscribers - details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/newsletter/{{resourceId}}" }
+        },
+        {
+          "name": "Manage newsletter subscribers - update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"unsubscribed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/newsletter/{{resourceId}}"
+          }
+        },
+        {
+          "name": "Manage newsletter subscribers - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/newsletter/{{resourceId}}" }
+        },
+        {
+          "name": "Submit contact message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"{{email}}\",\n  \"subject\": \"Order question\",\n  \"message\": \"I have a question about my order.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/contact"
+          }
+        },
+        {
+          "name": "List contact messages (admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/contact?page=1&limit=20" }
+        },
+        {
+          "name": "Update contact message status (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"read\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/contact/{{resourceId}}"
+          }
+        },
+        {
+          "name": "Delete contact message (admin)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/contact/{{resourceId}}" }
+        },
+        {
+          "name": "Search products, categories and brands",
+          "request": { "method": "GET", "url": "{{baseUrl}}/search?q=shirt" }
+        },
+        {
+          "name": "Search suggestions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/search?q=shirt&suggest=true" }
+        },
+        {
+          "name": "Get public settings",
+          "request": { "method": "GET", "url": "{{baseUrl}}/settings" }
+        },
+        {
+          "name": "Update settings group (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": { \"name\": \"Loom & Line\", \"currency\": \"INR\" },\n  \"group\": \"site\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/settings/{{key}}"
+          }
+        },
+        {
+          "name": "Reset settings group (admin)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/settings/reset/{{key}}" }
+        },
+        {
+          "name": "Manage tax rates - list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/tax?page=1&limit=20" }
+        },
+        {
+          "name": "Manage tax rates - create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"GST 5%\",\n  \"rate\": 5,\n  \"isActive\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/tax"
+          }
+        },
+        {
+          "name": "Manage tax rates - details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/tax/{{resourceId}}" }
+        },
+        {
+          "name": "Manage tax rates - update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate\": 12\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/tax/{{resourceId}}"
+          }
+        },
+        {
+          "name": "Manage tax rates - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/tax/{{resourceId}}" }
+        },
+        {
+          "name": "Resolve SEO redirect",
+          "request": { "method": "GET", "url": "{{baseUrl}}/redirects/lookup/old-page" }
+        },
+        {
+          "name": "Manage redirects - list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/redirects?page=1&limit=20" }
+        },
+        {
+          "name": "Manage redirects - create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"/old-page\",\n  \"to\": \"/new-page\",\n  \"code\": 301,\n  \"isActive\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/redirects"
+          }
+        },
+        {
+          "name": "Manage redirects - details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/redirects/{{resourceId}}" }
+        },
+        {
+          "name": "Manage redirects - update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"/shop\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/redirects/{{resourceId}}"
+          }
+        },
+        {
+          "name": "Manage redirects - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/redirects/{{resourceId}}" }
+        },
+        {
+          "name": "List email templates (admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/email-templates?page=1&limit=20" }
+        },
+        {
+          "name": "Create email template (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"custom_notice\",\n  \"subject\": \"A message from Loom & Line\",\n  \"body\": \"Hello {{name}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/email-templates"
+          }
+        },
+        {
+          "name": "Get email template (admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/email-templates/{{resourceId}}" }
+        },
+        {
+          "name": "Update email template (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Updated subject\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/email-templates/{{resourceId}}"
+          }
+        },
+        {
+          "name": "Delete email template (admin)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/email-templates/{{resourceId}}" }
+        },
+        {
+          "name": "Preview email template (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"values\": { \"orderNumber\": \"ORD-TEST\", \"total\": 999 }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/email-templates/preview/order_confirmation"
+          }
+        },
+        {
+          "name": "List notifications (admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/notifications?page=1&limit=20" }
+        },
+        {
+          "name": "Send test email (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{email}}\",\n  \"type\": \"verification\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/notifications/test"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin, Reports, Installation & SEO",
+      "item": [
+        {
+          "name": "Admin dashboard",
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard?from=2026-01-01&to=2026-12-31" }
+        },
+        {
+          "name": "Sales report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/sales?groupBy=month" }
+        },
+        {
+          "name": "Sales report - CSV export",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/sales?groupBy=month&export=csv"
+          }
+        },
+        {
+          "name": "Sales report - PDF export",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/sales?groupBy=month&export=pdf"
+          }
+        },
+        {
+          "name": "Product sales report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/products" }
+        },
+        {
+          "name": "Category and brand sales report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/categories" }
+        },
+        {
+          "name": "Customer sales report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/customers" }
+        },
+        {
+          "name": "Order status report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/orders" }
+        },
+        {
+          "name": "Payment report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/payments" }
+        },
+        {
+          "name": "Returns report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/returns" }
+        },
+        {
+          "name": "Tax report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/tax" }
+        },
+        {
+          "name": "Inventory report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/inventory" }
+        },
+        {
+          "name": "Low stock report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/low-stock" }
+        },
+        {
+          "name": "Activity log",
+          "request": { "method": "GET", "url": "{{baseUrl}}/activity?page=1&limit=50" }
+        },
+        {
+          "name": "Homepage content",
+          "request": { "method": "GET", "url": "{{baseUrl}}/home" }
+        },
+        {
+          "name": "Update homepage sections (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"featuredProductIds\": [\"{{productId}}\"],\n  \"featuredCategoryIds\": [\"{{categoryId}}\"],\n  \"showBanners\": true,\n  \"showNewArrivals\": true,\n  \"showFeatured\": true,\n  \"showBestSellers\": true,\n  \"showOffers\": true,\n  \"showBrands\": true,\n  \"offerTitle\": \"Season offers\",\n  \"offerDescription\": \"Selected pieces for a limited time.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/home"
+          }
+        },
+        {
+          "name": "Get customer list (permission: customers:view)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/customers?page=1&limit=20" }
+        },
+        {
+          "name": "Get customer details (permission: customers:view)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/customers/{{customerId}}" }
+        },
+        {
+          "name": "Update customer (permission: customers:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"blocked\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/customers/{{customerId}}"
+          }
+        },
+        {
+          "name": "List staff (permission: roles:view)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/staff?page=1&limit=20" }
+        },
+        {
+          "name": "Create staff (superadmin, roles:create)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Store Staff\",\n  \"email\": \"staff@example.com\",\n  \"password\": \"ChangeMe123!\",\n  \"role\": \"staff\",\n  \"permissions\": [\"orders:view\", \"orders:update\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/staff"
+          }
+        },
+        {
+          "name": "Update staff permissions (superadmin, roles:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": [\"orders:view\", \"orders:update\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/staff/{{staffId}}"
+          }
+        },
+        {
+          "name": "Change staff password (superadmin, roles:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"NewStaffPassword123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/staff/{{staffId}}/password"
+          }
+        },
+        {
+          "name": "Delete staff (superadmin, roles:delete)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/users/staff/{{staffId}}" }
+        },
+        {
+          "name": "List permission modules (superadmin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/permissions" }
+        },
+        {
+          "name": "Manage roles - list (superadmin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/roles?page=1&limit=20" }
+        },
+        {
+          "name": "Manage roles - create (superadmin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Order Manager\",\n  \"slug\": \"order-manager\",\n  \"permissions\": [\"orders:view\", \"orders:update\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/roles"
+          }
+        },
+        {
+          "name": "Manage roles - details (superadmin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/roles/{{roleId}}" }
+        },
+        {
+          "name": "Manage roles - update (superadmin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": [\"orders:view\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/roles/{{roleId}}"
+          }
+        },
+        {
+          "name": "Manage roles - delete (superadmin)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/users/roles/{{roleId}}" }
+        },
+        {
+          "name": "Installation status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/installation/status" }
+        },
+        {
+          "name": "Run first-time installation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"siteName\": \"Loom & Line\",\n  \"adminName\": \"Store Admin\",\n  \"adminEmail\": \"admin@example.com\",\n  \"adminPassword\": \"ChangeMe123!\",\n  \"currency\": \"INR\",\n  \"timezone\": \"Asia/Kolkata\",\n  \"demoData\": true,\n  \"licenseKey\": \"\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/installation/install",
+            "description": "Only succeeds before an admin exists and the installation has been locked."
+          }
+        },
+        {
+          "name": "Upload image or video (authenticated)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataUrl\": \"data:image/png;base64,REPLACE_WITH_BASE64_IMAGE\",\n  \"prefix\": \"postman-test\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/upload"
+          }
+        },
+        {
+          "name": "Delete uploaded file (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"/uploads/REPLACE_WITH_UPLOADED_FILENAME.png\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/upload"
+          }
+        },
+        {
+          "name": "Robots.txt",
+          "request": { "method": "GET", "url": "{{baseUrl}}/seo/robots.txt" }
+        },
+        {
+          "name": "Sitemap XML",
+          "request": { "method": "GET", "url": "{{baseUrl}}/seo/sitemap.xml" }
+        }
+      ]
+    }
+  ]
+}
