@@ -4,7 +4,7 @@ import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { storeMany } from "../lib/upload.js";
-import { requireAuth, requireAdmin, optionalAuth } from "../middleware/auth.js";
+import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { renderTemplate, sendTemplatedMail } from "../lib/mailer.js";
 import { encryptSecret, isEncryptedSecret } from "../lib/secrets.js";
@@ -182,7 +182,7 @@ contactRouter.post(
     ok(res, req, { id: message._id }, "Message received", 201);
   },
 );
-contactRouter.get("/", ...admin, async (req, res) => {
+contactRouter.get("/", ...admin, requirePermission("contact", "view"), async (req, res) => {
   const filter = {};
   if (req.query.status && req.query.status !== "all") {
     filter.status = req.query.status;
@@ -213,6 +213,7 @@ contactRouter.get("/", ...admin, async (req, res) => {
 contactRouter.patch(
   "/:id",
   ...admin,
+  requirePermission("contact", "update"),
   validate({
     body: z.object({
       status: z.enum(["new", "read", "replied", "archived"]),
@@ -230,7 +231,7 @@ contactRouter.patch(
     ok(res, req, message, "Message updated");
   },
 );
-contactRouter.delete("/:id", ...admin, async (req, res) => {
+contactRouter.delete("/:id", ...admin, requirePermission("contact", "delete"), async (req, res) => {
   await ContactMessage.findByIdAndDelete(req.params.id);
   ok(res, req, { id: req.params.id }, "Message deleted");
 });
@@ -285,6 +286,45 @@ searchRouter.get("/", optionalAuth, async (req, res) => {
 /* --------------------------------- Settings ------------------------------- */
 export const settingsRouter = Router();
 settingsRouter.get("/", async (req, res) => {
+  const publicFields = {
+    site: [
+      "name",
+      "tagline",
+      "description",
+      "announcement",
+      "logo",
+      "favicon",
+      "email",
+      "phone",
+      "address",
+      "currency",
+      "currencySymbol",
+      "timezone",
+      "dateFormat",
+      "language",
+      "facebook",
+      "instagram",
+      "twitter",
+      "youtube",
+    ],
+    shipping: ["freeShippingThreshold", "defaultCharge"],
+    seo: ["title", "description", "canonical"],
+  };
+  const records = await Setting.find({ key: { $in: Object.keys(publicFields) } }).lean();
+  const result = {};
+  for (const record of records) {
+    const allowed = publicFields[record.key];
+    if (record.value && typeof record.value === "object") {
+      result[record.key] = Object.fromEntries(
+        allowed
+          .filter((key) => Object.hasOwn(record.value, key))
+          .map((key) => [key, record.value[key]]),
+      );
+    }
+  }
+  ok(res, req, result);
+});
+settingsRouter.get("/admin", ...admin, requirePermission("settings", "view"), async (req, res) => {
   const records = await Setting.find().lean();
   const result = {};
   for (const record of records) {
@@ -297,15 +337,12 @@ settingsRouter.get("/", async (req, res) => {
       password: "",
     };
   }
-  if (!req.user || !["admin", "staff", "superadmin"].includes(req.user.role)) {
-    delete result.smtp;
-    delete result.adminEmail;
-  }
   ok(res, req, result);
 });
 settingsRouter.patch(
   "/:key",
   ...admin,
+  requirePermission("settings", "update"),
   validate({ body: z.object({ value: z.unknown(), group: z.string().optional() }) }),
   async (req, res) => {
     let value = req.body.value;
@@ -333,17 +370,24 @@ settingsRouter.patch(
     ok(res, req, result, "Settings saved");
   },
 );
-settingsRouter.post("/reset/:key", ...admin, async (req, res) => {
-  const defaults = DEFAULT_SETTINGS[String(req.params.key)];
-  if (!defaults) {
-    throw AppError.notFound("Unknown settings group");
-  }
-  await Setting.findOneAndUpdate({ key: req.params.key }, { value: defaults }, { upsert: true });
-  ok(res, req, defaults, "Settings reset to defaults");
-});
+settingsRouter.post(
+  "/reset/:key",
+  ...admin,
+  requirePermission("settings", "update"),
+  async (req, res) => {
+    const defaults = DEFAULT_SETTINGS[String(req.params.key)];
+    if (!defaults) {
+      throw AppError.notFound("Unknown settings group");
+    }
+    await Setting.findOneAndUpdate({ key: req.params.key }, { value: defaults }, { upsert: true });
+    ok(res, req, defaults, "Settings reset to defaults");
+  },
+);
 /* ----------------------------------- Tax ---------------------------------- */
 export const taxRouter = Router();
-taxRouter.get("/", ...admin, (req, res) => listCrud(req, res, TaxRate, ["name", "hsnCodes"]));
+taxRouter.get("/", ...admin, requirePermission("taxes", "view"), (req, res) =>
+  listCrud(req, res, TaxRate, ["name", "hsnCodes"]),
+);
 async function listCrud(req, res, model, searchFields) {
   const pagination = paginationFrom(req);
   const filter = {};
@@ -394,6 +438,7 @@ emailTemplateRouter.use(
 emailTemplateRouter.post(
   "/preview/:key",
   ...admin,
+  requirePermission("notifications", "view"),
   validate({ body: z.object({ values: z.record(z.string(), z.unknown()).default({}) }) }),
   async (req, res) => {
     const rendered = await renderTemplate(String(req.params.key), {
@@ -405,25 +450,31 @@ emailTemplateRouter.post(
 );
 /* ------------------------------- Notifications ---------------------------- */
 export const notificationRouter = Router();
-notificationRouter.get("/", ...admin, async (req, res) => {
-  const pagination = paginationFrom(req);
-  const filter = {};
-  if (req.query.type && req.query.type !== "all") {
-    filter.type = req.query.type;
-  }
-  const [items, total] = await Promise.all([
-    Notification.find(filter)
-      .sort(pagination.sort)
-      .skip(pagination.skip)
-      .limit(pagination.limit)
-      .lean(),
-    Notification.countDocuments(filter),
-  ]);
-  okList(res, req, items, total, pagination);
-});
+notificationRouter.get(
+  "/",
+  ...admin,
+  requirePermission("notifications", "view"),
+  async (req, res) => {
+    const pagination = paginationFrom(req);
+    const filter = {};
+    if (req.query.type && req.query.type !== "all") {
+      filter.type = req.query.type;
+    }
+    const [items, total] = await Promise.all([
+      Notification.find(filter)
+        .sort(pagination.sort)
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean(),
+      Notification.countDocuments(filter),
+    ]);
+    okList(res, req, items, total, pagination);
+  },
+);
 notificationRouter.post(
   "/test",
   ...admin,
+  requirePermission("notifications", "create"),
   validate({ body: z.object({ to: z.email(), type: z.string().default("verification") }) }),
   async (req, res) => {
     await sendTemplatedMail(

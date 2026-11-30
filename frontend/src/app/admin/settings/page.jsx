@@ -149,7 +149,7 @@ export default function AdminSettingsPage() {
     await Promise.resolve();
     setLoading(true);
     try {
-      applySettings(await apiGet("/settings"));
+      applySettings(await apiGet("/settings/admin"));
     } catch (error) {
       toast({
         title: "Could not load settings",

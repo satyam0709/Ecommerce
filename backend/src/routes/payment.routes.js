@@ -34,9 +34,14 @@ function publicGateway(gateway) {
   }
   return result;
 }
-paymentRouter.get("/gateways", ...admin, async (req, res) => {
-  ok(res, req, (await enabledGateways()).map(publicGateway));
-});
+paymentRouter.get(
+  "/gateways",
+  ...admin,
+  requirePermission("payments", "view"),
+  async (req, res) => {
+    ok(res, req, (await enabledGateways()).map(publicGateway));
+  },
+);
 paymentRouter.patch(
   "/gateways/:provider",
   ...admin,

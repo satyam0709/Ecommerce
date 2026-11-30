@@ -30,8 +30,8 @@ const categorySchema = z
     seo: z.object({ title: z.string().optional(), description: z.string().optional() }).optional(),
   })
   .passthrough();
-categoryRouter.get("/", async (req, res) => {
-  const parent = String(req.query.parentId ?? "root");
+categoryRouter.get("/", optionalAuth, async (req, res) => {
+  const parent = req.query.parentId ?? "root";
   const filter = {};
   if (req.query.all === "true") {
     // no parent filter
@@ -40,8 +40,11 @@ categoryRouter.get("/", async (req, res) => {
   } else {
     filter.parentId = parent;
   }
-  if (req.query.isActive !== undefined) {
+  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  if (isAdmin && req.query.isActive !== undefined) {
     filter.isActive = String(req.query.isActive) === "true";
+  } else if (!isAdmin) {
+    filter.isActive = true;
   }
   const items = await Category.find(filter).sort({ displayOrder: 1, name: 1 }).lean();
   okList(res, req, items, items.length, paginationFrom(req, { displayOrder: 1 }));
@@ -151,10 +154,13 @@ const brandSchema = z
     seo: z.object({ title: z.string().optional(), description: z.string().optional() }).optional(),
   })
   .passthrough();
-brandRouter.get("/", async (req, res) => {
+brandRouter.get("/", optionalAuth, async (req, res) => {
   const filter = {};
-  if (req.query.isActive !== undefined) {
+  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  if (isAdmin && req.query.isActive !== undefined) {
     filter.isActive = String(req.query.isActive) === "true";
+  } else if (!isAdmin) {
+    filter.isActive = true;
   }
   const pagination = paginationFrom(req, { displayOrder: 1 });
   const [items, total] = await Promise.all([
@@ -254,13 +260,15 @@ const productSchema = z
     lowStockThreshold: z.number().optional(),
   })
   .passthrough();
-productRouter.get("/", async (req, res) => {
+productRouter.get("/", optionalAuth, async (req, res) => {
   const query = req.query;
   const filter = {};
-  if (query.isActive === undefined || query.isActive === "true") {
+  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  if (isAdmin) {
+    if (query.isActive === "true") filter.isActive = true;
+    else if (query.isActive === "false") filter.isActive = false;
+  } else {
     filter.isActive = true;
-  } else if (query.isActive === "false") {
-    filter.isActive = false;
   }
   for (const key of ["categoryId", "subcategoryId", "brandId", "sizeChartId"]) {
     if (query[key] && query[key] !== "all") {

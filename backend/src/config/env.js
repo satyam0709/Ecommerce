@@ -81,6 +81,7 @@ const envSchema = z
     APP_URL: z.url().default("http://localhost:3000"),
     // Installation
     INSTALL_LOCK_FILE: z.string().default(".installed"),
+    INSTALLATION_SETUP_TOKEN: optionalValue(z.string().min(32)),
   })
   .superRefine((value, context) => {
     if (
@@ -98,6 +99,13 @@ const envSchema = z
         code: "custom",
         path: ["SETTINGS_ENCRYPTION_KEY"],
         message: "SETTINGS_ENCRYPTION_KEY is required in production",
+      });
+    }
+    if (value.NODE_ENV === "production" && !value.INSTALLATION_SETUP_TOKEN) {
+      context.addIssue({
+        code: "custom",
+        path: ["INSTALLATION_SETUP_TOKEN"],
+        message: "INSTALLATION_SETUP_TOKEN is required in production",
       });
     }
     if (

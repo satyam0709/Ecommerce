@@ -7,19 +7,29 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { apiList, apiPatch, errorMessage } from "@/lib/api";
 import { money, shortDate } from "@/lib/format";
-const returnStatuses = [
+const returnTransitions = {
+  requested: ["requested", "approved", "rejected"],
+  approved: ["approved", "received", "rejected"],
+  received: ["received", "inspected", "rejected"],
+  inspected: ["inspected", "refunded", "replaced"],
+  "refund-pending": ["refund-pending"],
+  refunded: ["refunded"],
+  rejected: ["rejected"],
+  replaced: ["replaced"],
+};
+const returnStatusFilters = [
   "requested",
   "approved",
   "rejected",
   "received",
   "inspected",
+  "refund-pending",
   "refunded",
   "replaced",
 ];
@@ -45,6 +55,9 @@ function statusVariant(status) {
   if (["approved", "received", "inspected", "refunded", "replaced"].includes(status ?? "")) {
     return "success";
   }
+  if (status === "refund-pending") {
+    return "warning";
+  }
   if (["rejected"].includes(status ?? "")) {
     return "danger";
   }
@@ -61,7 +74,6 @@ export default function AdminReturnsPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [selected, setSelected] = useState(null);
   const [newStatus, setNewStatus] = useState("approved");
-  const [refundAmount, setRefundAmount] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const load = useCallback(async () => {
@@ -90,10 +102,7 @@ export default function AdminReturnsPage() {
   }, [load, refreshKey]);
   const openReturn = (record) => {
     setSelected(record);
-    setNewStatus(
-      record.status && returnStatuses.includes(record.status) ? record.status : "approved",
-    );
-    setRefundAmount(String(record.refundAmount ?? 0));
+    setNewStatus(record.status ?? "requested");
     setNote("");
   };
   const saveReturn = async () => {
@@ -104,7 +113,6 @@ export default function AdminReturnsPage() {
     try {
       await apiPatch(`/returns/${selected._id}`, {
         status: newStatus,
-        refundAmount: Number(refundAmount) || 0,
         note,
       });
       toast({ title: "Return request updated", variant: "success" });
@@ -120,6 +128,9 @@ export default function AdminReturnsPage() {
       setSaving(false);
     }
   };
+  const availableStatuses = returnTransitions[selected?.status] ?? [
+    selected?.status ?? "requested",
+  ];
   return (
     <div className="space-y-6">
       <PageHeader
@@ -145,7 +156,7 @@ export default function AdminReturnsPage() {
             className="min-w-52"
           >
             <option value="">All statuses</option>
-            {returnStatuses.map((option) => (
+            {returnStatusFilters.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
@@ -246,7 +257,10 @@ export default function AdminReturnsPage() {
             <Button variant="secondary" onClick={() => setSelected(null)}>
               Cancel
             </Button>
-            <Button disabled={saving} onClick={() => void saveReturn()}>
+            <Button
+              disabled={saving || availableStatuses.length === 1}
+              onClick={() => void saveReturn()}
+            >
               {saving ? "Saving…" : "Save decision"}
             </Button>
           </>
@@ -310,27 +324,19 @@ export default function AdminReturnsPage() {
                 <Select
                   id="return-status"
                   value={newStatus}
+                  disabled={availableStatuses.length === 1}
                   onChange={(event) => setNewStatus(event.target.value)}
                 >
-                  {returnStatuses.map((option) => (
+                  {availableStatuses.map((option) => (
                     <option key={option} value={option}>
                       {option}
                     </option>
                   ))}
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="return-refund" className="block text-label-md text-ink">
-                  Refund amount
-                </label>
-                <Input
-                  id="return-refund"
-                  type="number"
-                  min="0"
-                  value={refundAmount}
-                  onChange={(event) => setRefundAmount(event.target.value)}
-                />
-              </div>
+              <p className="text-body-sm text-muted">
+                Refund amounts are calculated from the inspected order item and verified payment.
+              </p>
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="return-note" className="block text-label-md text-ink">
                   Note

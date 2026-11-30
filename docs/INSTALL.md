@@ -47,6 +47,7 @@ Important environment variables:
 | `STRIPE_SECRET_KEY`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` | Other gateway credentials (can also be set in Admin → Payments)                                 | unset                                          |
 | `GOOGLE_CLIENT_ID`                                                                   | Backend audience allowed for Google ID tokens                                                   | unset                                          |
 | `APP_URL`                                                                            | Storefront origin used in payment return URLs                                                   | `http://localhost:3000`                        |
+| `INSTALLATION_SETUP_TOKEN`                                                           | One-time secret required to initialize the first administrator                                  | required for installation                      |
 
 Generate a production encryption key with:
 
@@ -55,6 +56,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 
 Set the same `SETTINGS_ENCRYPTION_KEY` on every API instance and keep a protected backup. Rotating or losing it makes stored gateway and SMTP credentials unreadable. Set the same Google OAuth client ID as `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in the frontend.
+
+Generate `INSTALLATION_SETUP_TOKEN` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Enter it in the first-run installation wizard over HTTPS. The API accepts installation only with this token and atomically locks the one-time setup; do not put it in frontend environment variables or source control.
 
 ### Seeding
 
@@ -70,7 +73,7 @@ npm run seed
 
 Both `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` are required to create an administrator; values are never hardcoded. Without them, seeding loads demo content but creates no administrator.
 
-Alternatively, if no super admin exists, open `http://localhost:3000/admin/installation` and use the setup wizard. The wizard creates the super admin, seeds demo content, and locks itself.
+Alternatively, if no super admin exists, open `http://localhost:3000/admin/installation` and use the setup wizard with the configured one-time token. The wizard creates the super admin, seeds demo content, and locks itself.
 
 ## 3. Frontend
 

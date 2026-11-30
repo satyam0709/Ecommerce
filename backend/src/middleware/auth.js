@@ -79,7 +79,7 @@ export const requireAdmin = (req, _res, next) => {
     next(AppError.unauthorized());
     return;
   }
-  if (!["admin", "staff", "superadmin"].includes(req.user.role)) {
+  if (!["admin", "staff", "manager", "superadmin"].includes(req.user.role)) {
     next(AppError.forbidden("Admin access required"));
     return;
   }
@@ -92,16 +92,19 @@ export const requireSuperadmin = (req, _res, next) => {
   }
   next();
 };
+export function hasPermission(user, module, action) {
+  return (
+    user?.role === "superadmin" ||
+    user?.permissions?.includes(permissionKey(module, action)) === true
+  );
+}
 export function requirePermission(module, action) {
   return (req, _res, next) => {
     if (!req.user) {
       next(AppError.unauthorized());
       return;
     }
-    if (
-      req.user.role === "superadmin" ||
-      req.user.permissions.includes(permissionKey(module, action))
-    ) {
+    if (hasPermission(req.user, module, action)) {
       next();
       return;
     }

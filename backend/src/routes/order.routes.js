@@ -7,7 +7,13 @@ import { createTextPdf } from "../lib/pdf.js";
 import { logActivity } from "../lib/activity.js";
 import { sendTemplatedMail, sendMail } from "../lib/mailer.js";
 import { generateOrderNumber, roundMoney } from "../lib/utils.js";
-import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
+import {
+  requireAuth,
+  requireAdmin,
+  requirePermission,
+  optionalAuth,
+  hasPermission,
+} from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { adjustStock } from "../services/inventory.js";
 import { resolveLines, computeTotals } from "../services/cart.js";
@@ -195,6 +201,7 @@ orderRouter.post(
     const totals = await computeTotals({
       lines,
       shippingMethodId: req.body.shippingMethodId ?? null,
+      shippingPostalCode: req.body.shippingAddress.postalCode,
       shippingState: req.body.shippingAddress.state,
       code: req.body.code ?? cart.couponCode ?? undefined,
       userId: req.user?.id ?? null,
@@ -330,9 +337,14 @@ orderRouter.post(
   },
 );
 orderRouter.get("/", requireAuth, async (req, res) => {
-  const isAdmin = ["admin", "staff", "superadmin"].includes(req.user?.role ?? "");
   const query = req.query;
-  const filter = query.all === "true" && isAdmin ? {} : { userId: req.user?.id };
+  if (query.all === "true" && !hasPermission(req.user, "orders", "view")) {
+    throw AppError.forbidden("Missing orders:view permission");
+  }
+  if (query.export === "csv" && !hasPermission(req.user, "orders", "export")) {
+    throw AppError.forbidden("Missing orders:export permission");
+  }
+  const filter = query.all === "true" ? {} : { userId: req.user?.id };
   if (query.status && query.status !== "all") {
     filter.status = query.status;
   }
@@ -371,12 +383,15 @@ orderRouter.get("/", requireAuth, async (req, res) => {
   }
   okList(res, req, items, total, pagination);
 });
+function buildOrderAccessQuery(req) {
+  const canViewAll =
+    req.user?.role === "superadmin" ||
+    (Array.isArray(req.user?.permissions) && req.user.permissions.includes("orders:view"));
+  return canViewAll ? { _id: req.params.id } : { _id: req.params.id, userId: req.user?.id };
+}
+
 orderRouter.get("/:id", requireAuth, async (req, res) => {
-  const query = { _id: req.params.id };
-  if (!["admin", "staff", "superadmin"].includes(req.user?.role ?? "")) {
-    query.userId = req.user?.id;
-  }
-  const order = await Order.findOne(query).lean();
+  const order = await Order.findOne(buildOrderAccessQuery(req)).lean();
   if (!order) {
     throw AppError.notFound("Order not found");
   }
@@ -384,7 +399,7 @@ orderRouter.get("/:id", requireAuth, async (req, res) => {
   ok(res, req, { ...order, payments });
 });
 orderRouter.get("/:id/invoice.pdf", requireAuth, async (req, res) => {
-  const order = await Order.findOne({ _id: req.params.id }).lean();
+  const order = await Order.findOne(buildOrderAccessQuery(req)).lean();
   if (!order) {
     throw AppError.notFound("Order not found");
   }

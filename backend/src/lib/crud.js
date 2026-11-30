@@ -2,6 +2,7 @@ import { Router } from "express";
 import { AppError } from "./AppError.js";
 import { ok, okList, paginationFrom } from "./http.js";
 import { logActivity } from "./activity.js";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth.js";
 function cleanQuery(req, options) {
   const filter = { ...(options.filter?.(req) ?? {}) };
   const query = req.query;
@@ -24,9 +25,17 @@ function cleanQuery(req, options) {
 }
 /** Generates consistent list/read/create/update/delete endpoints for simple resources. */
 export function crudRouter(options) {
+  if (!options?.module) {
+    throw new Error("crudRouter requires a module name");
+  }
   const router = Router();
-  const guard = options.middleware ?? [];
-  router.get("/", ...guard, async (req, res) => {
+  const readGuard = options.publicRead
+    ? []
+    : [requireAuth, requireAdmin, requirePermission(options.module, "view")];
+  const createGuard = [requireAuth, requireAdmin, requirePermission(options.module, "create")];
+  const updateGuard = [requireAuth, requireAdmin, requirePermission(options.module, "update")];
+  const deleteGuard = [requireAuth, requireAdmin, requirePermission(options.module, "delete")];
+  router.get("/", ...readGuard, async (req, res) => {
     const pagination = paginationFrom(req, options.defaultSort);
     const filter = cleanQuery(req, options);
     let query = options.model
@@ -43,14 +52,14 @@ export function crudRouter(options) {
     ]);
     okList(res, req, items, total, pagination);
   });
-  router.get("/:id", ...guard, async (req, res) => {
+  router.get("/:id", ...readGuard, async (req, res) => {
     const item = await options.model.findById(req.params.id).exec();
     if (!item) {
       throw AppError.notFound("Resource not found");
     }
     ok(res, req, item);
   });
-  router.post("/", ...guard, async (req, res) => {
+  router.post("/", ...createGuard, async (req, res) => {
     const data = options.createSchema ? options.createSchema.parse(req.body) : req.body;
     const prepared = options.beforeCreate ? await options.beforeCreate(data, req) : data;
     const item = await options.model.create(prepared);
@@ -63,7 +72,7 @@ export function crudRouter(options) {
     await options.afterChange?.("create", item, req);
     ok(res, req, item, "Created successfully", 201);
   });
-  router.patch("/:id", ...guard, async (req, res) => {
+  router.patch("/:id", ...updateGuard, async (req, res) => {
     const data = options.updateSchema ? options.updateSchema.parse(req.body) : req.body;
     const prepared = options.beforeUpdate ? await options.beforeUpdate(data, req) : data;
     const item = await options.model
@@ -83,7 +92,7 @@ export function crudRouter(options) {
     await options.afterChange?.("update", item, req);
     ok(res, req, item, "Updated successfully");
   });
-  router.delete("/:id", ...guard, async (req, res) => {
+  router.delete("/:id", ...deleteGuard, async (req, res) => {
     const item = await options.model.findByIdAndDelete(req.params.id).exec();
     if (!item) {
       throw AppError.notFound("Resource not found");

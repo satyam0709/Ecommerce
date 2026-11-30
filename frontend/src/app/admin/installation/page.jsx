@@ -28,6 +28,7 @@ export default function AdminInstallationPage() {
   const { toast } = useToast();
   const [status, setStatus] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [setupToken, setSetupToken] = useState("");
   const [loading, setLoading] = useState(true);
   const [installing, setInstalling] = useState(false);
   const load = useCallback(async () => {
@@ -54,18 +55,23 @@ export default function AdminInstallationPage() {
   const install = async () => {
     setInstalling(true);
     try {
-      await apiPost("/installation/install", {
-        siteName: form.siteName,
-        adminName: form.adminName,
-        adminEmail: form.adminEmail,
-        adminPassword: form.adminPassword,
-        currency: form.currency,
-        timezone: form.timezone,
-        demoData: form.demoData,
-        licenseKey: form.licenseKey,
-      });
+      await apiPost(
+        "/installation/install",
+        {
+          siteName: form.siteName,
+          adminName: form.adminName,
+          adminEmail: form.adminEmail,
+          adminPassword: form.adminPassword,
+          currency: form.currency,
+          timezone: form.timezone,
+          demoData: form.demoData,
+          licenseKey: form.licenseKey,
+        },
+        { headers: { "x-installation-token": setupToken } },
+      );
       toast({ title: "Installation complete", variant: "success" });
       setForm(emptyForm);
+      setSetupToken("");
       await load();
     } catch (error) {
       toast({ title: "Installation failed", description: errorMessage(error), variant: "error" });
@@ -172,8 +178,8 @@ export default function AdminInstallationPage() {
               <code className="mx-1 rounded-sm bg-surface px-1.5 py-0.5 text-body-sm">
                 POST /installation/install
               </code>
-              and only accepts requests while no administrator exists. Use Settings for ongoing
-              configuration.
+              and requires the one-time setup token plus an empty administrator table. Use Settings
+              for ongoing configuration.
             </p>
           </div>
         </Card>
@@ -186,6 +192,22 @@ export default function AdminInstallationPage() {
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="install-token" className="block text-label-md text-ink">
+                One-time setup token <span className="text-danger">*</span>
+              </label>
+              <Input
+                id="install-token"
+                type="password"
+                autoComplete="off"
+                value={setupToken}
+                onChange={(event) => setSetupToken(event.target.value)}
+                placeholder="Provided by the server operator"
+              />
+              <p className="text-body-sm text-subtle">
+                Enter the INSTALLATION_SETUP_TOKEN configured on the API server.
+              </p>
+            </div>
             <div className="space-y-1.5">
               <label htmlFor="install-site" className="block text-label-md text-ink">
                 Site name <span className="text-danger">*</span>
@@ -276,6 +298,7 @@ export default function AdminInstallationPage() {
             <Button
               disabled={
                 installing ||
+                setupToken.length < 32 ||
                 form.siteName.trim().length < 2 ||
                 form.adminName.trim().length < 2 ||
                 !form.adminEmail.includes("@") ||

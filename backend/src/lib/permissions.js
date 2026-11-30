@@ -22,6 +22,8 @@ export const MODULES = [
   "roles",
   "activity",
   "notifications",
+  "contact",
+  "uploads",
 ];
 export const PERMISSION_ACTIONS = ["view", "create", "update", "delete", "export"];
 export function permissionKey(module, action) {
@@ -34,6 +36,7 @@ export function allPermissions() {
 }
 export const SYSTEM_ROLES = {
   superadmin: allPermissions(),
+  admin: allPermissions(),
   manager: MODULES.flatMap((module) =>
     PERMISSION_ACTIONS.filter((action) => action !== "delete" || module !== "settings").map(
       (action) => permissionKey(module, action),

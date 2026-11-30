@@ -1,7 +1,9 @@
 import { AppError } from "../lib/AppError.js";
 import { roundMoney } from "../lib/utils.js";
+import { isValidObjectId } from "mongoose";
 import { Product } from "../models/catalog.js";
 import { Coupon, ShippingMethod } from "../models/commerce.js";
+import { Setting } from "../models/system.js";
 import { calculateTax } from "./tax.js";
 export async function resolveLines(inputs) {
   const ids = [...new Set(inputs.map((input) => input.productId))];
@@ -99,11 +101,40 @@ export async function computeTotals(input) {
         input.orderCount ?? 1,
       )
     : null;
-  const shippingMethod = input.shippingMethodId
-    ? await ShippingMethod.findById(input.shippingMethodId).lean()
-    : null;
-  let shippingCharges = shippingMethod?.price ?? 0;
+  const shippingSettings = await Setting.findOne({ key: "shipping" }).lean();
+  const shippingConfig = shippingSettings?.value ?? {};
+  const defaultCharge = Number(shippingConfig.defaultCharge ?? 49);
+  const freeShippingThreshold = Number(shippingConfig.freeShippingThreshold ?? 999);
+  let shippingMethod = null;
+  if (input.shippingMethodId) {
+    if (!isValidObjectId(input.shippingMethodId)) {
+      throw AppError.badRequest("Selected shipping method is unavailable");
+    }
+    shippingMethod = await ShippingMethod.findOne({
+      _id: input.shippingMethodId,
+      isActive: true,
+    }).lean();
+    if (!shippingMethod) {
+      throw AppError.badRequest("Selected shipping method is unavailable");
+    }
+    const postalCode = String(input.shippingPostalCode ?? "").trim();
+    const state = String(input.shippingState ?? "")
+      .trim()
+      .toLowerCase();
+    const pincodes = shippingMethod.pincodes ?? [];
+    const locations = shippingMethod.locations ?? [];
+    const hasCoverage = pincodes.length > 0 || locations.length > 0;
+    const servesPostalCode = postalCode && pincodes.includes(postalCode);
+    const servesState =
+      state && locations.some((location) => String(location).trim().toLowerCase() === state);
+    if (hasCoverage && !servesPostalCode && !servesState) {
+      throw AppError.badRequest("Selected shipping method does not serve this address");
+    }
+  }
+  let shippingCharges = shippingMethod?.price ?? defaultCharge;
   if (shippingMethod && shippingMethod.freeAbove > 0 && subtotal >= shippingMethod.freeAbove) {
+    shippingCharges = 0;
+  } else if (!shippingMethod && freeShippingThreshold > 0 && subtotal >= freeShippingThreshold) {
     shippingCharges = 0;
   }
   if (evaluation?.freeShipping) {

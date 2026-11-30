@@ -84,7 +84,9 @@ const redirectSchema = new Schema(
 export const Redirect = model("Redirect", redirectSchema);
 const installationSchema = new Schema(
   {
+    singletonKey: { type: String, default: "primary", unique: true },
     locked: { type: Boolean, default: false },
+    installing: { type: Boolean, default: false },
     completedAt: { type: Date, default: null },
     version: { type: String, default: "1.0.0" },
     licenseKey: { type: String, default: "" },

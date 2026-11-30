@@ -1352,7 +1352,10 @@
       "item": [
         {
           "name": "Admin dashboard",
-          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard?from=2026-01-01&to=2026-12-31" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard?from=2026-01-01&to=2026-12-31"
+          }
         },
         {
           "name": "Sales report",

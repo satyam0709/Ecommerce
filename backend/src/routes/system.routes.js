@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
@@ -8,7 +9,7 @@ import { Brand, Category, Product } from "../models/catalog.js";
 import { Order, Payment, ReturnRequest } from "../models/commerce.js";
 import { Banner, Page } from "../models/content.js";
 import { User } from "../models/identity.js";
-import { requireAuth, requireAdmin } from "../middleware/auth.js";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { storeDataUrl, removeUpload } from "../lib/upload.js";
 import { reportResponse } from "../lib/export.js";
@@ -17,7 +18,7 @@ import { roundMoney } from "../lib/utils.js";
 const admin = [requireAuth, requireAdmin];
 export const systemRouter = Router();
 /* ------------------------------- Dashboard -------------------------------- */
-systemRouter.get("/", ...admin, async (req, res) => {
+systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (req, res) => {
   const query = req.query;
   const dateFilter = {};
   if (query.from) {
@@ -97,7 +98,13 @@ systemRouter.get("/", ...admin, async (req, res) => {
 });
 /* --------------------------------- Reports -------------------------------- */
 export const reportRouter = Router();
-reportRouter.use(...admin);
+reportRouter.use(...admin, requirePermission("reports", "view"), (req, res, next) => {
+  if (req.query.export === "csv" || req.query.export === "pdf") {
+    requirePermission("reports", "export")(req, res, next);
+    return;
+  }
+  next();
+});
 reportRouter.get("/sales", async (req, res) => {
   const groupBy = String(req.query.groupBy ?? "day");
   const orders = await Order.find().lean();
@@ -330,7 +337,7 @@ reportRouter.get("/low-stock", async (req, res) => {
 });
 /* -------------------------------- Activity -------------------------------- */
 export const activityRouter = Router();
-activityRouter.get("/", ...admin, async (req, res) => {
+activityRouter.get("/", ...admin, requirePermission("activity", "view"), async (req, res) => {
   const query = req.query;
   const filter = {};
   if (query.module && query.module !== "all") {
@@ -358,12 +365,62 @@ activityRouter.get("/", ...admin, async (req, res) => {
 });
 /* ------------------------------- Installation ----------------------------- */
 export const installationRouter = Router();
+function setupTokenMatches(candidate) {
+  const expected = Buffer.from(env.INSTALLATION_SETUP_TOKEN ?? "", "utf8");
+  const actual = Buffer.from(typeof candidate === "string" ? candidate : "", "utf8");
+  return (
+    expected.length >= 32 && actual.length === expected.length && timingSafeEqual(actual, expected)
+  );
+}
+async function acquireInstallationLock() {
+  await Installation.init();
+  const legacy = await Installation.findOne({ singletonKey: { $exists: false } })
+    .sort({ createdAt: 1 })
+    .exec();
+  if (legacy) {
+    await Installation.updateOne(
+      { _id: legacy._id, singletonKey: { $exists: false } },
+      { $set: { singletonKey: "primary" } },
+    );
+  }
+  const existing = await Installation.findOne({ singletonKey: "primary" }).lean();
+  if (existing?.locked) {
+    throw AppError.conflict("Installation is already locked");
+  }
+  if (await User.exists({ role: { $in: ["admin", "superadmin"] } })) {
+    throw AppError.conflict("An administrator already exists");
+  }
+  let installation;
+  try {
+    installation = await Installation.findOneAndUpdate(
+      {
+        singletonKey: "primary",
+        locked: { $ne: true },
+        installing: { $ne: true },
+      },
+      {
+        $set: { installing: true },
+        $setOnInsert: { singletonKey: "primary" },
+      },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+    ).exec();
+  } catch (error) {
+    if (error?.code === 11000) {
+      throw AppError.conflict("Installation is already in progress or locked");
+    }
+    throw error;
+  }
+  if (!installation) {
+    throw AppError.conflict("Installation is already in progress or locked");
+  }
+  return installation;
+}
 installationRouter.get("/status", async (req, res) => {
   const record = await Installation.findOne().lean();
   const adminCount = await User.countDocuments({ role: { $in: ["admin", "superadmin"] } });
   ok(res, req, {
     installed: Boolean(record?.locked) || adminCount > 0,
-    locked: Boolean(record?.locked),
+    locked: Boolean(record?.locked) || adminCount > 0,
     completedAt: record?.completedAt ?? null,
     version: record?.version ?? "1.0.0",
     nodeVersion: process.version,
@@ -385,40 +442,54 @@ installationRouter.post(
     }),
   }),
   async (req, res) => {
-    const status = await Installation.findOne().lean();
-    if (status?.locked) {
-      throw AppError.conflict("Installation is already locked");
+    if (!env.INSTALLATION_SETUP_TOKEN) {
+      throw new AppError("Installation setup token is not configured", 503, {
+        code: "INSTALLATION_NOT_CONFIGURED",
+      });
     }
-    if (await User.findOne({ role: "superadmin" })) {
-      throw AppError.conflict("An administrator already exists");
+    if (!setupTokenMatches(req.get("x-installation-token"))) {
+      throw AppError.unauthorized("A valid one-time installation setup token is required");
     }
-    await seedEmailTemplates();
-    await seedDemoData(req.body.adminEmail, req.body.adminPassword);
-    await Setting.updateOne(
-      { key: "site" },
-      {
-        $set: {
-          "value.name": req.body.siteName,
-          "value.currency": req.body.currency,
-          "value.timezone": req.body.timezone,
-          "value.adminEmail": req.body.adminEmail,
+    const installation = await acquireInstallationLock();
+    try {
+      if (await User.exists({ role: { $in: ["admin", "superadmin"] } })) {
+        throw AppError.conflict("An administrator already exists");
+      }
+      await seedEmailTemplates();
+      await seedDemoData(req.body.adminEmail, req.body.adminPassword);
+      await Setting.updateOne(
+        { key: "site" },
+        {
+          $set: {
+            "value.name": req.body.siteName,
+            "value.currency": req.body.currency,
+            "value.timezone": req.body.timezone,
+            "value.adminEmail": req.body.adminEmail,
+          },
         },
-      },
-    );
-    await Installation.findOneAndUpdate(
-      {},
-      {
-        $set: {
-          locked: true,
-          completedAt: new Date(),
-          version: "1.0.0",
-          licenseKey: req.body.licenseKey,
-          adminEmail: req.body.adminEmail,
+      );
+      await Installation.findOneAndUpdate(
+        { _id: installation._id, installing: true, locked: false },
+        {
+          $set: {
+            locked: true,
+            installing: false,
+            completedAt: new Date(),
+            version: "1.0.0",
+            licenseKey: req.body.licenseKey,
+            adminEmail: req.body.adminEmail,
+          },
         },
-      },
-      { upsert: true },
-    );
-    ok(res, req, { installed: true, adminEmail: req.body.adminEmail }, "Installation complete");
+        { returnDocument: "after" },
+      );
+      ok(res, req, { installed: true, adminEmail: req.body.adminEmail }, "Installation complete");
+    } catch (error) {
+      await Installation.updateOne(
+        { _id: installation._id, locked: false },
+        { $set: { installing: false } },
+      );
+      throw error;
+    }
   },
 );
 /* --------------------------------- Uploads -------------------------------- */
@@ -435,6 +506,7 @@ uploadRouter.post(
 uploadRouter.delete(
   "/",
   ...admin,
+  requirePermission("uploads", "delete"),
   validate({ body: z.object({ url: z.string() }) }),
   async (req, res) => {
     await removeUpload(req.body.url);
@@ -533,13 +605,28 @@ homepageRouter.get("/", async (req, res) => {
 
   const [menProducts, womenProducts, kidsProducts] = await Promise.all([
     menCatIds.length
-      ? Product.find({ isActive: true, $or: [{ categoryId: { $in: menCatIds } }, { subcategoryId: { $in: menCatIds } }] }).limit(3).lean()
+      ? Product.find({
+          isActive: true,
+          $or: [{ categoryId: { $in: menCatIds } }, { subcategoryId: { $in: menCatIds } }],
+        })
+          .limit(3)
+          .lean()
       : Promise.resolve([]),
     womenCatIds.length
-      ? Product.find({ isActive: true, $or: [{ categoryId: { $in: womenCatIds } }, { subcategoryId: { $in: womenCatIds } }] }).limit(3).lean()
+      ? Product.find({
+          isActive: true,
+          $or: [{ categoryId: { $in: womenCatIds } }, { subcategoryId: { $in: womenCatIds } }],
+        })
+          .limit(3)
+          .lean()
       : Promise.resolve([]),
     kidsCatIds.length
-      ? Product.find({ isActive: true, $or: [{ categoryId: { $in: kidsCatIds } }, { subcategoryId: { $in: kidsCatIds } }] }).limit(3).lean()
+      ? Product.find({
+          isActive: true,
+          $or: [{ categoryId: { $in: kidsCatIds } }, { subcategoryId: { $in: kidsCatIds } }],
+        })
+          .limit(3)
+          .lean()
       : Promise.resolve([]),
   ]);
 
@@ -572,8 +659,20 @@ const saveHomepage = async (req, res) => {
   );
   ok(res, req, value, "Homepage settings saved");
 };
-homepageRouter.put("/", ...admin, validate({ body: homepageSchema }), saveHomepage);
-homepageRouter.patch("/", ...admin, validate({ body: homepageSchema }), saveHomepage);
+homepageRouter.put(
+  "/",
+  ...admin,
+  requirePermission("banners", "update"),
+  validate({ body: homepageSchema }),
+  saveHomepage,
+);
+homepageRouter.patch(
+  "/",
+  ...admin,
+  requirePermission("banners", "update"),
+  validate({ body: homepageSchema }),
+  saveHomepage,
+);
 /* ------------------------------------ SEO --------------------------------- */
 export const seoRouter = Router();
 seoRouter.get("/robots.txt", (_req, res) => {

@@ -341,7 +341,7 @@ export async function verifyProviderPayment({
 
   throw AppError.badRequest("Unsupported payment provider");
 }
-export async function issueProviderRefund(payment, amount, reason) {
+export async function issueProviderRefund(payment, amount, reason, options = {}) {
   const provider = payment.provider;
   const gateway = (await enabledGateways()).find((item) => item.provider === provider);
   if (provider === "cod" || provider === "bank-transfer") {
@@ -394,6 +394,7 @@ export async function issueProviderRefund(payment, amount, reason) {
       headers: {
         authorization: `Bearer ${secret}`,
         "content-type": "application/x-www-form-urlencoded",
+        ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
       },
       body,
       signal: AbortSignal.timeout(10_000),
@@ -444,6 +445,7 @@ export async function issueProviderRefund(payment, amount, reason) {
         headers: {
           authorization: `Bearer ${token.access_token ?? ""}`,
           "content-type": "application/json",
+          ...(options.idempotencyKey ? { "PayPal-Request-Id": options.idempotencyKey } : {}),
         },
         body: JSON.stringify({
           amount: { value: amount.toFixed(2), currency_code: payment.currency ?? "INR" },
