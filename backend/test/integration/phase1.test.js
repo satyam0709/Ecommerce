@@ -5,7 +5,7 @@
 import "../setup/env.js";
 
 import assert from "node:assert/strict";
-import { before, after, describe, it } from "node:test";
+import { afterEach, before, after, describe, it } from "node:test";
 import { startDatabase, stopDatabase } from "../setup/db.js";
 import { api, seedTestUsers, authHeader } from "../setup/harness.js";
 import {
@@ -267,6 +267,10 @@ describe("Phase 1.6: Server-side shipping", () => {
     },
   ];
 
+  afterEach(async () => {
+    await ShippingMethod.deleteMany({});
+  });
+
   it("rejects inactive shipping methods", async () => {
     const method = await ShippingMethod.create({
       name: "Inactive",
@@ -292,22 +296,23 @@ describe("Phase 1.6: Server-side shipping", () => {
       isActive: true,
     });
 
-    it("rejects unknown shipping method IDs", async () => {
-      await assert.rejects(
-        computeTotals({
-          lines,
-          shippingMethodId: "000000000000000000000099",
-          shippingPostalCode: "400001",
-          shippingState: "Maharashtra",
-        }),
-      );
-    });
     await assert.rejects(
       computeTotals({
         lines,
         shippingMethodId: String(method._id),
         shippingPostalCode: "110001",
         shippingState: "Delhi",
+      }),
+    );
+  });
+
+  it("rejects unknown shipping method IDs", async () => {
+    await assert.rejects(
+      computeTotals({
+        lines,
+        shippingMethodId: "000000000000000000000099",
+        shippingPostalCode: "400001",
+        shippingState: "Maharashtra",
       }),
     );
   });
