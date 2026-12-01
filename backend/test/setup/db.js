@@ -12,6 +12,8 @@
  */
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { OtpRateLimit, Session } from "../../src/models/identity.js";
+import { CouponRedemption, PaymentWebhookEvent } from "../../src/models/commerce.js";
 
 /** @type {MongoMemoryReplSet | null} */
 let replSet = null;
@@ -30,6 +32,12 @@ export async function startDatabase() {
     serverSelectionTimeoutMS: 10_000,
     maxPoolSize: 5,
   });
+  await Promise.all([
+    Session.createIndexes(),
+    OtpRateLimit.createIndexes(),
+    CouponRedemption.createIndexes(),
+    PaymentWebhookEvent.createIndexes(),
+  ]);
 }
 
 /**

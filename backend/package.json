@@ -10,9 +10,9 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test test/**/*.test.js",
-    "test:unit": "node --test test/secrets.test.js test/google-auth.test.js test/email-delivery.test.js test/payment-webhooks.test.js",
-    "test:integration": "node --test test/integration/**/*.test.js",
+    "test": "node --import ./test/setup/env.js --test --test-concurrency=1 test/**/*.test.js",
+    "test:unit": "node --import ./test/setup/env.js --test --test-concurrency=1 test/secrets.test.js test/google-auth.test.js test/email-delivery.test.js test/payment-webhooks.test.js",
+    "test:integration": "node --import ./test/setup/env.js --test --test-concurrency=1 test/integration/**/*.test.js",
     "seed": "node src/scripts/seed.js",
     "db:backup": "node src/scripts/database.js backup",
     "db:restore": "node src/scripts/database.js restore",
@@ -31,6 +31,7 @@
     "nodemailer": "10.6.1",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
+    "socket.io": "^4.8.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -41,6 +42,7 @@
     "mongodb-memory-server": "^11.4.0",
     "pino-pretty": "13.2.0",
     "prettier": "3.10.1",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2"
   }
 }

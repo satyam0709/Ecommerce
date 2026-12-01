@@ -4,6 +4,7 @@ import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { logActivity } from "../lib/activity.js";
+import { emitToPermission } from "../lib/realtime.js";
 import { storeMany } from "../lib/upload.js";
 import {
   requireAuth,
@@ -29,6 +30,8 @@ import {
 import { Product } from "../models/catalog.js";
 import { sendTemplatedMail } from "../lib/mailer.js";
 import { issueProviderRefund } from "../services/payment.js";
+import { inTransaction } from "../services/transaction.js";
+import { assertOrderTransition } from "../services/order-lifecycle.js";
 const admin = [requireAuth, requireAdmin];
 function sessionId(req) {
   const header = req.get?.("x-session-id");
@@ -49,7 +52,7 @@ async function currentCart(req) {
   }
   return cart;
 }
-async function cartSummary(cart) {
+async function cartSummary(cart, req) {
   const lines = await resolveLines(
     cart.items.map((item) => ({
       _id: String(item._id),
@@ -64,6 +67,7 @@ async function cartSummary(cart) {
     lines,
     code: cart.couponCode || undefined,
     userId: cart.userId ? String(cart.userId) : null,
+    customerEmail: req.user?.email ?? "",
   });
   return { lines, totals };
 }
@@ -71,7 +75,7 @@ async function cartSummary(cart) {
 export const cartRouter = Router();
 cartRouter.get("/", optionalAuth, async (req, res) => {
   const cart = await currentCart(req);
-  const { lines, totals } = await cartSummary(cart);
+  const { lines, totals } = await cartSummary(cart, req);
   ok(res, req, { id: String(cart._id), sessionId: cart.sessionId, items: lines, ...totals });
 });
 cartRouter.post(
@@ -107,7 +111,7 @@ cartRouter.post(
       });
     }
     await cart.save();
-    const { lines, totals } = await cartSummary(cart);
+    const { lines, totals } = await cartSummary(cart, req);
     ok(res, req, { items: lines, ...totals }, "Added to cart", 201);
   },
 );
@@ -142,7 +146,7 @@ cartRouter.patch(
       item.color = req.body.color;
     }
     await cart.save();
-    const { lines, totals } = await cartSummary(cart);
+    const { lines, totals } = await cartSummary(cart, req);
     ok(res, req, { items: lines, ...totals }, "Cart updated");
   },
 );
@@ -154,7 +158,7 @@ cartRouter.delete("/items/:itemId", optionalAuth, async (req, res) => {
   }
   item.deleteOne();
   await cart.save();
-  const { lines, totals } = await cartSummary(cart);
+  const { lines, totals } = await cartSummary(cart, req);
   ok(res, req, { items: lines, ...totals }, "Removed from cart");
 });
 cartRouter.delete("/", optionalAuth, async (req, res) => {
@@ -170,7 +174,7 @@ cartRouter.post(
   validate({ body: z.object({ code: z.string().min(2), sessionId: z.string().optional() }) }),
   async (req, res) => {
     const cart = await currentCart(req);
-    const { lines } = await cartSummary(cart);
+    const { lines } = await cartSummary(cart, req);
     const orderCount = cart.userId ? await Order.countDocuments({ userId: cart.userId }) : 1;
     await evaluateCoupon(
       req.body.code,
@@ -181,7 +185,7 @@ cartRouter.post(
     );
     cart.couponCode = req.body.code.toUpperCase();
     await cart.save();
-    const { totals } = await cartSummary(cart);
+    const { totals } = await cartSummary(cart, req);
     ok(res, req, totals, "Coupon applied");
   },
 );
@@ -275,13 +279,22 @@ couponRouter.post(
   async (req, res) => {
     const lines = await resolveLines(req.body.items);
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-    const orderCount = req.user ? await Order.countDocuments({ userId: req.user.id }) : 1;
+    const customerEmail = req.user?.email ?? "";
+    const orderCount = customerEmail
+      ? await Order.countDocuments({
+          status: { $ne: "Cancelled" },
+          ...(req.user
+            ? { $or: [{ userId: req.user.id }, { "customer.email": customerEmail }] }
+            : { "customer.email": customerEmail }),
+        })
+      : 1;
     const result = await evaluateCoupon(
       req.body.code,
       req.user?.id ?? null,
       subtotal,
       lines,
       orderCount,
+      { customerEmail },
     );
     ok(res, req, {
       code: result.coupon.code,
@@ -353,6 +366,12 @@ reviewRouter.post(
       isVerifiedPurchase: Boolean(purchased),
       status: "pending",
     });
+    emitToPermission("reviews:view", "review:created", {
+      reviewId: String(item._id),
+      productId: String(item.productId),
+      rating: item.rating,
+      status: item.status,
+    });
     ok(res, req, item, "Review submitted for approval", 201);
   },
 );
@@ -392,6 +411,13 @@ reviewRouter.delete("/:id", ...admin, requirePermission("reviews", "delete"), as
 /* --------------------------------- Returns -------------------------------- */
 export const returnRouter = Router();
 returnRouter.use(requireAuth);
+function withinReturnWindow(order) {
+  return Boolean(
+    order.deliveredAt &&
+    ["Delivered", "Return Requested"].includes(order.status) &&
+    Date.now() <= new Date(order.deliveredAt).getTime() + 7 * 24 * 60 * 60 * 1000,
+  );
+}
 returnRouter.get("/", async (req, res) => {
   if (req.query.all === "true" && !hasPermission(req.user, "returns", "view")) {
     throw AppError.forbidden("Missing returns:view permission");
@@ -427,28 +453,74 @@ returnRouter.post(
     }),
   }),
   async (req, res) => {
-    const order = await Order.findOne({ _id: req.body.orderId, userId: req.user?.id });
-    if (!order) {
+    const preview = await Order.findOne({
+      _id: req.body.orderId,
+      userId: req.user?.id,
+    })
+      .select("status deliveredAt items")
+      .lean();
+    if (!preview) {
       throw AppError.notFound("Order not found");
     }
-    const item = order.items.id(req.body.orderItemId);
-    if (!item) {
+    if (!withinReturnWindow(preview)) {
+      throw AppError.conflict("This order is outside the 7-day return window");
+    }
+    const previewItem = preview.items.find((item) => String(item._id) === req.body.orderItemId);
+    if (!previewItem) {
       throw AppError.notFound("Ordered item not found");
     }
-    if (item.returnStatus) {
+    if (previewItem.returnStatus) {
       throw AppError.conflict("A return has already been requested for this item");
     }
-    const request = await ReturnRequest.create({
-      ...req.body,
-      userId: req.user?.id,
-      productId: item.productId,
-      images: await storeMany(req.body.images, "return"),
-      refundAmount: item.total,
+    const images = await storeMany(req.body.images, "return");
+    const request = await inTransaction(async (session) => {
+      const order = await Order.findOne({
+        _id: req.body.orderId,
+        userId: req.user?.id,
+      }).session(session);
+      if (!order) {
+        throw AppError.notFound("Order not found");
+      }
+      if (!withinReturnWindow(order)) {
+        throw AppError.conflict("This order is outside the 7-day return window");
+      }
+      const item = order.items.id(req.body.orderItemId);
+      if (!item) {
+        throw AppError.notFound("Ordered item not found");
+      }
+      if (item.returnStatus) {
+        throw AppError.conflict("A return has already been requested for this item");
+      }
+      assertOrderTransition(order.status, "Return Requested");
+      item.returnStatus = "requested";
+      if (order.status === "Delivered") {
+        order.status = "Return Requested";
+      }
+      order.timeline.push({
+        status: "Return Requested",
+        note: req.body.reason,
+        by: req.user?.name,
+      });
+      const [created] = await ReturnRequest.create(
+        [
+          {
+            ...req.body,
+            userId: req.user?.id,
+            productId: item.productId,
+            images,
+            refundAmount: item.total,
+          },
+        ],
+        { session },
+      );
+      await order.save({ session });
+      return created;
     });
-    item.returnStatus = "requested";
-    await order.save();
-    await Order.findByIdAndUpdate(order._id, {
-      $addToSet: { timeline: { status: "Return Requested", note: req.body.reason } },
+    emitToPermission("returns:view", "return:created", {
+      returnId: String(request._id),
+      orderId: String(request.orderId),
+      orderNumber: request.orderNumber,
+      status: request.status,
     });
     ok(res, req, request, "Return request submitted", 201);
   },
@@ -463,127 +535,133 @@ returnRouter.patch(
     }),
   }),
   async (req, res) => {
-    const request = await ReturnRequest.findById(req.params.id);
-    if (!request) {
-      throw AppError.notFound("Return request not found");
-    }
-    const order = await Order.findById(request.orderId);
-    const item = order?.items.id(request.orderItemId);
-    if (!order || !item) {
-      throw AppError.notFound("Return order item not found");
-    }
     const transitions = {
       requested: ["approved", "rejected"],
       approved: ["received", "rejected"],
       received: ["inspected", "rejected"],
       inspected: ["refunded", "replaced"],
     };
-    if (request.status === req.body.status) {
-      ok(res, req, request, "Return request unchanged");
-      return;
-    }
-    if (!transitions[request.status]?.includes(req.body.status)) {
-      throw AppError.conflict("Return status transition is not allowed");
-    }
     if (req.body.status === "refunded") {
-      if (request.status !== "inspected" || request.type !== "return") {
-        throw AppError.conflict("Only inspected return requests can be refunded");
-      }
-      const payment = await Payment.findOne({ orderId: order._id }).sort({ createdAt: -1 });
-      if (!payment) {
-        throw AppError.notFound("Payment transaction not found");
-      }
-      const manualPayment = ["cod", "bank-transfer"].includes(payment.provider);
-      if (
-        (!manualPayment && payment.status !== "captured") ||
-        (manualPayment && order.status !== "Delivered")
-      ) {
-        throw AppError.conflict("Only captured payments or delivered cash orders can be refunded");
-      }
-      const amount = Number(item.total);
-      const reservedRefunds = payment.refunds
-        .filter((refund) => refund.status !== "failed")
-        .reduce((sum, refund) => sum + Number(refund.amount), 0);
-      if (
-        !Number.isFinite(amount) ||
-        amount <= 0 ||
-        amount > Number(payment.amount) - reservedRefunds
-      ) {
-        throw AppError.badRequest("Return refund exceeds the remaining captured amount");
-      }
-      const previousAttempts = payment.refunds.filter(
-        (refund) => String(refund.returnRequestId ?? "") === String(request._id),
-      );
-      if (previousAttempts.length && previousAttempts.at(-1).status !== "failed") {
-        throw AppError.conflict("A refund attempt already exists for this return");
-      }
-      const claimed = await ReturnRequest.findOneAndUpdate(
-        { _id: request._id, status: "inspected" },
-        {
-          $set: { status: "refund-pending", refundAmount: amount, reviewedBy: req.user?.name },
-          $inc: { refundAttempts: 1 },
-          $push: {
-            history: {
-              status: "refund-pending",
-              note: req.body.note,
-              by: req.user?.name,
-            },
-          },
-        },
-        { returnDocument: "after" },
-      );
-      if (!claimed) {
-        throw AppError.conflict("This return refund is already being processed");
-      }
-      const idempotencyKey = `return-${String(request._id)}-${claimed.refundAttempts}`;
-      payment.refunds.push({
-        amount,
-        reason: request.reason,
-        status: "pending",
-        returnRequestId: String(request._id),
-        attempt: claimed.refundAttempts,
-        idempotencyKey,
-      });
-      await payment.save();
-      const providerRefund = await issueProviderRefund(payment, amount, request.reason, {
-        idempotencyKey,
-      });
-      const refund = payment.refunds.find(
-        (entry) =>
-          String(entry.returnRequestId ?? "") === String(request._id) &&
-          entry.attempt === claimed.refundAttempts,
-      );
-      refund.status = providerRefund.status;
-      refund.reference = providerRefund.reference;
-      const processedRefunds = payment.refunds
-        .filter((entry) => entry.status === "processed")
-        .reduce((sum, entry) => sum + Number(entry.amount), 0);
-      if (processedRefunds >= Number(payment.amount) - 0.001) {
-        payment.status = "refunded";
-        order.paymentStatus = "refunded";
-        order.status = "Refunded";
-        order.timeline.push({
-          status: "Refunded",
-          note: request.reason,
+      const prepared = await inTransaction(async (session) => {
+        const request = await ReturnRequest.findById(req.params.id).session(session);
+        if (!request) {
+          throw AppError.notFound("Return request not found");
+        }
+        if (request.status !== "inspected" || request.type !== "return") {
+          throw AppError.conflict("Only inspected return requests can be refunded");
+        }
+        const order = await Order.findById(request.orderId).session(session);
+        const item = order?.items.id(request.orderItemId);
+        if (!order || !item) {
+          throw AppError.notFound("Return order item not found");
+        }
+        const payment = await Payment.findOne({ orderId: order._id })
+          .sort({ createdAt: -1 })
+          .session(session);
+        if (!payment) {
+          throw AppError.notFound("Payment transaction not found");
+        }
+        const manualPayment = ["cod", "bank-transfer"].includes(payment.provider);
+        if (
+          (!manualPayment && payment.status !== "captured") ||
+          (manualPayment && order.status !== "Delivered" && order.status !== "Return Requested")
+        ) {
+          throw AppError.conflict(
+            "Only captured payments or delivered cash orders can be refunded",
+          );
+        }
+        const amount = Number(item.total);
+        const reservedRefunds = payment.refunds
+          .filter((refund) => refund.status !== "failed")
+          .reduce((sum, refund) => sum + Number(refund.amount), 0);
+        if (
+          !Number.isFinite(amount) ||
+          amount <= 0 ||
+          amount > Number(payment.amount) - reservedRefunds + 0.001
+        ) {
+          throw AppError.badRequest("Return refund exceeds the remaining captured amount");
+        }
+        const attempt = request.refundAttempts + 1;
+        const idempotencyKey = `return-${String(request._id)}-${attempt}`;
+        payment.refunds.push({
+          amount,
+          reason: request.reason,
+          status: "pending",
+          returnRequestId: String(request._id),
+          attempt,
+          idempotencyKey,
+        });
+        request.status = "refund-pending";
+        request.refundAmount = amount;
+        request.refundAttempts = attempt;
+        request.reviewedBy = req.user?.name ?? "admin";
+        request.history.push({
+          status: "refund-pending",
+          note: req.body.note,
           by: req.user?.name,
         });
-      } else if (processedRefunds > 0) {
-        order.paymentStatus = "partially-refunded";
-      }
-      claimed.status =
-        providerRefund.status === "processed"
-          ? "refunded"
-          : providerRefund.status === "pending"
-            ? "refund-pending"
-            : "inspected";
-      item.returnStatus = claimed.status;
-      claimed.history.push({
-        status: claimed.status,
-        note:
-          providerRefund.status === "failed" ? `Refund failed: ${req.body.note}` : req.body.note,
-        by: req.user?.name,
+        item.returnStatus = "refund-pending";
+        await Promise.all([
+          payment.save({ session }),
+          request.save({ session }),
+          order.save({ session }),
+        ]);
+        return { request, order, payment, amount, attempt, idempotencyKey };
       });
-      await Promise.all([payment.save(), claimed.save(), order.save()]);
+      const providerRefund = await issueProviderRefund(
+        prepared.payment,
+        prepared.amount,
+        prepared.request.reason,
+        { idempotencyKey: prepared.idempotencyKey },
+      );
+      const completed = await inTransaction(async (session) => {
+        const request = await ReturnRequest.findById(prepared.request._id).session(session);
+        const order = await Order.findById(prepared.order._id).session(session);
+        const item = order?.items.id(prepared.request.orderItemId);
+        const payment = await Payment.findById(prepared.payment._id).session(session);
+        if (!request || !order || !item || !payment) {
+          throw AppError.conflict("Return refund could not be reconciled");
+        }
+        const refund = payment.refunds.find(
+          (entry) => entry.idempotencyKey === prepared.idempotencyKey,
+        );
+        if (!refund) {
+          throw AppError.conflict("Return refund could not be reconciled");
+        }
+        refund.status = providerRefund.status;
+        refund.reference = providerRefund.reference;
+        request.status =
+          providerRefund.status === "processed"
+            ? "refunded"
+            : providerRefund.status === "pending"
+              ? "refund-pending"
+              : "inspected";
+        item.returnStatus = request.status;
+        request.history.push({
+          status: request.status,
+          note:
+            providerRefund.status === "failed" ? `Refund failed: ${req.body.note}` : req.body.note,
+          by: req.user?.name,
+        });
+        const processedRefunds = payment.refunds
+          .filter((entry) => entry.status === "processed")
+          .reduce((sum, entry) => sum + Number(entry.amount), 0);
+        if (processedRefunds >= Number(payment.amount) - 0.001) {
+          payment.status = "refunded";
+          order.paymentStatus = "refunded";
+          assertOrderTransition(order.status, "Refunded");
+          order.status = "Refunded";
+          order.timeline.push({ status: "Refunded", note: request.reason, by: req.user?.name });
+        } else if (processedRefunds > 0) {
+          order.paymentStatus = "partially-refunded";
+        }
+        await Promise.all([
+          payment.save({ session }),
+          request.save({ session }),
+          order.save({ session }),
+        ]);
+        return { request, order, refund };
+      });
       if (providerRefund.status === "failed") {
         throw new AppError("Payment provider did not process the refund", 502, {
           code: "REFUND_PROVIDER_FAILED",
@@ -592,80 +670,116 @@ returnRouter.patch(
       if (providerRefund.status === "processed") {
         await sendTemplatedMail(
           "refund",
-          order.customer.email,
+          completed.order.customer.email,
           {
-            name: order.customer.name,
-            orderNumber: order.orderNumber,
+            name: completed.order.customer.name,
+            orderNumber: completed.order.orderNumber,
             status: "refunded",
-            total: amount,
+            total: prepared.amount,
           },
-          order.orderNumber,
+          completed.order.orderNumber,
         );
       }
       await logActivity(req, {
         action: "return-refund",
         module: "returns",
-        entityId: String(request._id),
-        details: { amount, status: providerRefund.status },
+        entityId: String(prepared.request._id),
+        details: { amount: prepared.amount, status: providerRefund.status },
       });
-      ok(res, req, claimed, "Return refund processed");
+      ok(res, req, completed.request, "Return refund processed");
       return;
     }
-    if (["refund-pending", "refunded"].includes(request.status)) {
-      throw AppError.conflict("This return request is already in a final or pending refund state");
-    }
-    request.status = req.body.status;
-    request.reviewedBy = req.user?.name ?? "admin";
-    request.history.push({ status: req.body.status, note: req.body.note, by: req.user?.name });
-    item.returnStatus = req.body.status;
-    if (req.body.status === "approved") {
-      order.status = "Return Requested";
-    }
-    await Promise.all([request.save(), order.save()]);
-    // Restock returned items once the request is accepted, received or inspected.
-    if (
-      ["inspected", "replaced"].includes(req.body.status) &&
-      request.type === "return" &&
-      !request.restocked
-    ) {
-      await adjustStock({
-        productId: request.productId ?? item?.productId,
-        variantSku: item?.variantSku ?? "",
-        quantity: item?.quantity ?? 1,
-        type: "return",
-        reason: `Return request ${String(request._id)}`,
-        req,
-      });
-      request.restocked = true;
-      await request.save();
-      await Order.findByIdAndUpdate(order._id, {
-        $addToSet: {
-          timeline: { status: "Restocked", note: `Return request ${String(request._id)}` },
-        },
-      });
+    const updated = await inTransaction(async (session) => {
+      const request = await ReturnRequest.findById(req.params.id).session(session);
+      if (!request) {
+        throw AppError.notFound("Return request not found");
+      }
+      if (request.status === req.body.status) {
+        return { request, unchanged: true };
+      }
+      if (!transitions[request.status]?.includes(req.body.status)) {
+        throw AppError.conflict("Return status transition is not allowed");
+      }
+      const order = await Order.findById(request.orderId).session(session);
+      const item = order?.items.id(request.orderItemId);
+      if (!order || !item) {
+        throw AppError.notFound("Return order item not found");
+      }
+      request.status = req.body.status;
+      request.reviewedBy = req.user?.name ?? "admin";
+      request.history.push({ status: req.body.status, note: req.body.note, by: req.user?.name });
+      item.returnStatus = req.body.status;
+      if (
+        ["inspected", "replaced"].includes(req.body.status) &&
+        request.type === "return" &&
+        !request.restocked
+      ) {
+        await adjustStock({
+          productId: request.productId ?? item.productId,
+          variantSku: item.variantSku ?? "",
+          quantity: item.quantity,
+          type: "return",
+          reason: `Return request ${String(request._id)}`,
+          req,
+          session,
+        });
+        const salesUpdate = await Product.updateOne(
+          { _id: item.productId, soldCount: { $gte: item.quantity } },
+          { $inc: { soldCount: -item.quantity } },
+          { session },
+        );
+        if (salesUpdate.modifiedCount !== 1) {
+          throw AppError.conflict(
+            "Returned product sales count could not be restored consistently",
+          );
+        }
+        request.restocked = true;
+        order.timeline.push({
+          status: "Restocked",
+          note: `Return request ${String(request._id)}`,
+          by: req.user?.name,
+        });
+      }
+      await Promise.all([request.save({ session }), order.save({ session })]);
+      return { request, unchanged: false };
+    });
+    if (updated.unchanged) {
+      ok(res, req, updated.request, "Return request unchanged");
+      return;
     }
     await logActivity(req, {
       action: "return-update",
       module: "returns",
-      entityId: String(request._id),
+      entityId: String(updated.request._id),
       details: { status: req.body.status },
     });
-    ok(res, req, request, "Return request updated");
+    ok(res, req, updated.request, "Return request updated");
   },
 );
 /* -------------------------------- Shipping -------------------------------- */
 export const shippingRouter = Router();
 shippingRouter.get("/methods", async (req, res) => {
-  const filter = { isActive: true };
-  const pincode = String(req.query.pincode ?? "");
-  if (pincode) {
-    filter.$or = [
-      { pincodes: [] },
-      { pincodes: { $in: [pincode] } },
-      { locations: { $in: [pincode] } },
-    ];
-  }
-  const items = await ShippingMethod.find(filter).sort({ displayOrder: 1, price: 1 }).lean();
+  const pincode = String(req.query.pincode ?? "").trim();
+  const state = String(req.query.state ?? "")
+    .trim()
+    .toLowerCase();
+  const methods = await ShippingMethod.find({ isActive: true })
+    .sort({ displayOrder: 1, price: 1 })
+    .lean();
+  const items =
+    pincode || state
+      ? methods.filter((method) => {
+          const pincodes = method.pincodes ?? [];
+          const locations = method.locations ?? [];
+          if (pincodes.length === 0 && locations.length === 0) {
+            return true;
+          }
+          return (
+            (pincode && pincodes.includes(pincode)) ||
+            (state && locations.some((location) => String(location).trim().toLowerCase() === state))
+          );
+        })
+      : methods;
   ok(res, req, items);
 });
 shippingRouter.use(
@@ -714,32 +828,56 @@ shippingRouter.post(
     }),
   }),
   async (req, res) => {
-    const shipment = await Shipment.create({ ...req.body, events: [{ status: req.body.status }] });
-    await Order.findByIdAndUpdate(req.body.orderId, {
-      courierName: req.body.courierName,
-      trackingNumber: req.body.trackingNumber,
-      trackingUrl: req.body.trackingUrl,
-      status: req.body.status === "delivered" ? "Delivered" : "Shipped",
-      $addToSet: {
-        timeline: { status: "Shipped", note: `${req.body.courierName} ${req.body.trackingNumber}` },
-      },
+    const prepared = await inTransaction(async (session) => {
+      const order = await Order.findById(req.body.orderId).session(session);
+      if (!order) {
+        throw AppError.notFound("Order not found");
+      }
+      const nextStatus = {
+        shipped: "Shipped",
+        "in-transit": "Shipped",
+        "out-for-delivery": "Out for Delivery",
+        delivered: "Delivered",
+      }[req.body.status];
+      if (nextStatus) {
+        assertOrderTransition(order.status, nextStatus);
+        if (order.status !== nextStatus) {
+          order.status = nextStatus;
+          order.timeline.push({
+            status: nextStatus,
+            note: `${req.body.courierName} ${req.body.trackingNumber}`.trim(),
+            by: req.user?.name,
+          });
+        }
+        if (nextStatus === "Delivered") {
+          order.deliveredAt ??= new Date();
+        }
+      }
+      order.courierName = req.body.courierName;
+      order.trackingNumber = req.body.trackingNumber;
+      order.trackingUrl = req.body.trackingUrl;
+      const [shipment] = await Shipment.create(
+        [{ ...req.body, events: [{ status: req.body.status }] }],
+        { session },
+      );
+      await order.save({ session });
+      return { shipment, order };
     });
-    const order = await Order.findById(req.body.orderId).lean();
-    if (order) {
+    if (["shipped", "in-transit"].includes(req.body.status)) {
       await sendTemplatedMail(
         "shipping",
-        order.customer.email,
+        prepared.order.customer.email,
         {
-          name: order.customer.name,
-          orderNumber: order.orderNumber,
+          name: prepared.order.customer.name,
+          orderNumber: prepared.order.orderNumber,
           courier: req.body.courierName,
           trackingNumber: req.body.trackingNumber,
           trackingUrl: req.body.trackingUrl,
         },
-        order.orderNumber,
+        prepared.order.orderNumber,
       );
     }
-    ok(res, req, shipment, "Shipment created", 201);
+    ok(res, req, prepared.shipment, "Shipment created", 201);
   },
 );
 shippingRouter.patch(
@@ -758,33 +896,51 @@ shippingRouter.patch(
     }),
   }),
   async (req, res) => {
-    const shipment = await Shipment.findById(req.params.id);
-    if (!shipment) {
-      throw AppError.notFound("Shipment not found");
-    }
-    if (req.body.status) {
-      shipment.status = req.body.status;
-      shipment.events.push({ status: req.body.status, note: req.body.note });
-    }
-    for (const key of ["courierName", "trackingNumber", "trackingUrl"]) {
-      if (req.body[key] !== undefined) {
-        shipment[key] = req.body[key];
+    const prepared = await inTransaction(async (session) => {
+      const shipment = await Shipment.findById(req.params.id).session(session);
+      if (!shipment) {
+        throw AppError.notFound("Shipment not found");
       }
-    }
-    await shipment.save();
+      const order = await Order.findById(shipment.orderId).session(session);
+      if (!order) {
+        throw AppError.notFound("Order not found");
+      }
+      if (req.body.status) {
+        shipment.status = req.body.status;
+        shipment.events.push({ status: req.body.status, note: req.body.note });
+        const nextStatus = {
+          shipped: "Shipped",
+          "in-transit": "Shipped",
+          "out-for-delivery": "Out for Delivery",
+          delivered: "Delivered",
+        }[req.body.status];
+        if (nextStatus) {
+          assertOrderTransition(order.status, nextStatus);
+          if (order.status !== nextStatus) {
+            order.status = nextStatus;
+            order.timeline.push({
+              status: nextStatus,
+              note: req.body.note || `Via ${shipment.courierName || "courier"}`,
+              by: req.user?.name,
+            });
+          }
+          if (nextStatus === "Delivered") {
+            order.deliveredAt ??= new Date();
+          }
+        }
+      }
+      for (const key of ["courierName", "trackingNumber", "trackingUrl"]) {
+        if (req.body[key] !== undefined) {
+          shipment[key] = req.body[key];
+          order[key] = req.body[key];
+        }
+      }
+      await Promise.all([shipment.save({ session }), order.save({ session })]);
+      return { shipment, order };
+    });
+    const { shipment, order } = prepared;
     if (req.body.status === "delivered") {
       const storefrontUrl = process.env.APP_URL ?? "http://localhost:3000";
-      const order = await Order.findByIdAndUpdate(
-        shipment.orderId,
-        {
-          status: "Delivered",
-          deliveredAt: new Date(),
-          $addToSet: {
-            timeline: { status: "Delivered", note: `Via ${shipment.courierName || "courier"}` },
-          },
-        },
-        { returnDocument: "after" },
-      ).lean();
       if (order) {
         await sendTemplatedMail(
           "delivery",

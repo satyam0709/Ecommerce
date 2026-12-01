@@ -11,6 +11,10 @@ const DEFAULT_TEMPLATES = {
   },
   verification: { subject: "Verify your email", body: "Your verification code is {{otp}}." },
   password_reset: { subject: "Reset your password", body: "Your password reset code is {{otp}}." },
+  security_login_lockout: {
+    subject: "Security alert: sign-in temporarily locked",
+    body: "Hello {{name}}, repeated unsuccessful sign-in attempts temporarily locked your account until {{lockedUntil}}. If this was not you, reset your password.",
+  },
   order_confirmation: {
     subject: "Order {{orderNumber}} confirmed",
     body: "Thank you {{name}}. Your order {{orderNumber}} for {{total}} has been placed.",

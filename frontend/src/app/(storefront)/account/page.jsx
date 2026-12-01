@@ -10,7 +10,7 @@ import { Container } from "@/components/ui/Container";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
-import { apiList, apiPatch, errorMessage } from "@/lib/api";
+import { apiDelete, apiGet, apiList, apiPatch, apiPost, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useShop } from "@/lib/shop";
 const ACCOUNT_LINKS = [
@@ -36,13 +36,25 @@ const ACCOUNT_LINKS = [
 ];
 export default function AccountPage() {
   const router = useRouter();
-  const { user, ready, refresh, logout } = useAuth();
+  const { user, ready, refresh, logout, logoutAll } = useAuth();
   const { wishlist } = useShop();
   const { toast } = useToast();
   const [orderCount, setOrderCount] = useState(0);
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [saving, setSaving] = useState(false);
+  const [signingOutAll, setSigningOutAll] = useState(false);
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [revokingSessionId, setRevokingSessionId] = useState("");
+  const [totpEnabled, setTotpEnabled] = useState(false);
+  const [totpLoading, setTotpLoading] = useState(false);
+  const [totpBusy, setTotpBusy] = useState(false);
+  const [totpPassword, setTotpPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [totpSetup, setTotpSetup] = useState(null);
+  const [recoveryCodes, setRecoveryCodes] = useState([]);
+  const isAdminAccount = ["staff", "admin", "superadmin"].includes(user?.role);
   useEffect(() => {
     if (ready && !user) router.replace("/login?next=/account");
   }, [ready, user, router]);
@@ -72,6 +84,54 @@ export default function AccountPage() {
       cancelled = true;
     };
   }, [ready, user]);
+  useEffect(() => {
+    if (!ready || !user) return;
+    let active = true;
+    setSessionsLoading(true);
+    void apiList("/auth/sessions")
+      .then(({ items }) => {
+        if (active) setSessions(items);
+      })
+      .catch((cause) => {
+        if (active) {
+          toast({
+            title: "Could not load active sessions",
+            description: errorMessage(cause),
+            variant: "error",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setSessionsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready, user, toast]);
+  useEffect(() => {
+    if (!ready || !isAdminAccount) return;
+    let active = true;
+    setTotpLoading(true);
+    void apiGet("/auth/totp")
+      .then((result) => {
+        if (active) setTotpEnabled(result.enabled);
+      })
+      .catch((cause) => {
+        if (active) {
+          toast({
+            title: "Could not load two-factor status",
+            description: errorMessage(cause),
+            variant: "error",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setTotpLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready, isAdminAccount, toast]);
   if (!ready) {
     return (
       <Container className="py-20 text-center text-body text-muted">
@@ -101,6 +161,117 @@ export default function AccountPage() {
     await logout();
     router.push("/");
   };
+  const handleLogoutAll = async () => {
+    setSigningOutAll(true);
+    try {
+      await logoutAll();
+      router.replace("/");
+    } catch (cause) {
+      toast({
+        title: "Could not sign out all devices",
+        description: errorMessage(cause),
+        variant: "error",
+      });
+    } finally {
+      setSigningOutAll(false);
+    }
+  };
+  const handleRevokeSession = async (session) => {
+    setRevokingSessionId(session.id);
+    try {
+      await apiDelete(`/auth/sessions/${session.id}`);
+      setSessions((current) => current.filter((item) => item.id !== session.id));
+      if (session.current) {
+        await logout();
+        router.replace("/");
+        return;
+      }
+      toast({ title: "Device signed out", variant: "success" });
+    } catch (cause) {
+      toast({
+        title: "Could not sign out this device",
+        description: errorMessage(cause),
+        variant: "error",
+      });
+    } finally {
+      setRevokingSessionId("");
+    }
+  };
+  const handleStartTotpSetup = async () => {
+    setTotpBusy(true);
+    try {
+      const setup = await apiPost("/auth/totp/setup", { password: totpPassword });
+      setTotpSetup(setup);
+      setTotpPassword("");
+      setTotpCode("");
+    } catch (cause) {
+      toast({
+        title: "Could not start two-factor setup",
+        description: errorMessage(cause),
+        variant: "error",
+      });
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+  const handleEnableTotp = async () => {
+    setTotpBusy(true);
+    try {
+      const result = await apiPost("/auth/totp/enable", { code: totpCode });
+      setTotpEnabled(true);
+      setTotpSetup(null);
+      setRecoveryCodes(result.recoveryCodes);
+      setTotpCode("");
+      toast({
+        title: "Two-factor authentication enabled",
+        description: "Save your recovery codes now. They will only be shown once.",
+        variant: "success",
+      });
+    } catch (cause) {
+      toast({
+        title: "Could not enable two-factor authentication",
+        description: errorMessage(cause),
+        variant: "error",
+      });
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+  const handleDisableTotp = async () => {
+    setTotpBusy(true);
+    try {
+      await apiPost("/auth/totp/disable", { password: totpPassword, code: totpCode });
+      setTotpEnabled(false);
+      setRecoveryCodes([]);
+      setTotpPassword("");
+      setTotpCode("");
+      toast({ title: "Two-factor authentication disabled", variant: "success" });
+    } catch (cause) {
+      toast({
+        title: "Could not disable two-factor authentication",
+        description: errorMessage(cause),
+        variant: "error",
+      });
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+  const handleCopyRecoveryCodes = async () => {
+    try {
+      if (!navigator.clipboard) {
+        throw new Error("Clipboard access is unavailable in this browser");
+      }
+      await navigator.clipboard.writeText(recoveryCodes.join("\n"));
+      setRecoveryCodes([]);
+      toast({ title: "Recovery codes copied", variant: "success" });
+    } catch (cause) {
+      toast({
+        title: "Could not copy recovery codes",
+        description: errorMessage(cause),
+        variant: "error",
+      });
+    }
+  };
   return (
     <div className="bg-page py-10 lg:py-14">
       <Container>
@@ -110,7 +281,7 @@ export default function AccountPage() {
             <h1 className="mt-2 text-h1 font-medium tracking-tight">Hello, {user.name}</h1>
             <p className="mt-2 text-body text-muted">{user.email}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {user.isVerified ? (
               <Badge variant="success">Verified</Badge>
             ) : (
@@ -119,6 +290,15 @@ export default function AccountPage() {
             <Button variant="secondary" size="sm" onClick={() => void handleLogout()}>
               <LogOut aria-hidden="true" className="size-4" />
               Sign out
+            </Button>
+            <Button
+              variant="tertiary"
+              size="sm"
+              disabled={signingOutAll}
+              onClick={() => void handleLogoutAll()}
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+              {signingOutAll ? "Signing out…" : "Sign out all devices"}
             </Button>
           </div>
         </div>
@@ -217,6 +397,182 @@ export default function AccountPage() {
             </ButtonLink>
           </Card>
         </div>
+
+        <Card padding="md" className="mt-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-h3">Active devices</h2>
+              <p className="mt-1 text-body-sm text-muted">
+                Review devices signed in to your account and end sessions you no longer use.
+              </p>
+            </div>
+            {sessionsLoading ? <span className="text-body-sm text-muted">Loading…</span> : null}
+          </div>
+          <ul className="mt-4 divide-y divide-line">
+            {sessions.map((session) => (
+              <li
+                key={session.id}
+                className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="break-all text-label-md text-ink">
+                    {session.userAgent || "Unknown device"}
+                    {session.current ? (
+                      <span className="ml-2 text-label-sm text-accent">Current device</span>
+                    ) : null}
+                  </p>
+                  <p className="mt-1 text-body-sm text-muted">
+                    IP {session.ip || "Unavailable"} · Last active{" "}
+                    {`${new Date(session.lastUsedAt).toISOString().replace("T", " ").slice(0, 19)} UTC`}
+                  </p>
+                </div>
+                <Button
+                  variant="tertiary"
+                  size="sm"
+                  disabled={revokingSessionId === session.id}
+                  onClick={() => void handleRevokeSession(session)}
+                >
+                  <LogOut aria-hidden="true" className="size-4" />
+                  {revokingSessionId === session.id ? "Signing out…" : "Sign out"}
+                </Button>
+              </li>
+            ))}
+            {!sessionsLoading && sessions.length === 0 ? (
+              <li className="py-4 text-body-sm text-muted">No active devices found.</li>
+            ) : null}
+          </ul>
+        </Card>
+        {isAdminAccount ? (
+          <Card padding="md" className="mt-6">
+            <h2 className="text-h3">Admin two-factor authentication</h2>
+            <p className="mt-2 text-body-sm text-muted">
+              Protect admin sign-in with a time-based authenticator code. Save recovery codes
+              somewhere secure; each code works once.
+            </p>
+            {totpLoading ? (
+              <p className="mt-4 text-body-sm text-muted">Checking two-factor status…</p>
+            ) : totpSetup ? (
+              <div className="mt-5 space-y-4">
+                <p className="text-body-sm text-muted">
+                  Add this key to your authenticator app, then enter its current six-digit code.
+                  Setup expires at {new Date(totpSetup.expiresAt).toLocaleTimeString()}.
+                </p>
+                <code className="block break-all rounded-md bg-page p-3 text-body-sm text-ink">
+                  {totpSetup.secret}
+                </code>
+                <FormField id="totp-enable-code" label="Authenticator code">
+                  {(field) => (
+                    <Input
+                      {...field}
+                      value={totpCode}
+                      onChange={(event) => setTotpCode(event.target.value)}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                    />
+                  )}
+                </FormField>
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    disabled={totpBusy || totpCode.length !== 6}
+                    onClick={() => void handleEnableTotp()}
+                  >
+                    {totpBusy ? "Enabling…" : "Confirm and enable"}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={totpBusy}
+                    onClick={() => {
+                      void apiDelete("/auth/totp/setup")
+                        .then(() => setTotpSetup(null))
+                        .catch((cause) =>
+                          toast({
+                            title: "Could not cancel setup",
+                            description: errorMessage(cause),
+                            variant: "error",
+                          }),
+                        );
+                    }}
+                  >
+                    Cancel setup
+                  </Button>
+                </div>
+              </div>
+            ) : totpEnabled ? (
+              <div className="mt-5 space-y-4">
+                <Badge variant="success">Enabled</Badge>
+                {recoveryCodes.length ? (
+                  <div className="rounded-md border border-warning/40 bg-warning/5 p-4">
+                    <p className="text-label-md text-ink">
+                      Save these recovery codes now. They will not be shown again.
+                    </p>
+                    <pre className="mt-3 grid grid-cols-2 gap-2 whitespace-pre-wrap font-mono text-body-sm text-ink">
+                      {recoveryCodes.join("\n")}
+                    </pre>
+                    <Button
+                      className="mt-3"
+                      variant="secondary"
+                      onClick={() => void handleCopyRecoveryCodes()}
+                    >
+                      Copy and hide recovery codes
+                    </Button>
+                  </div>
+                ) : null}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField id="totp-disable-password" label="Current password">
+                    {(field) => (
+                      <Input
+                        {...field}
+                        type="password"
+                        autoComplete="current-password"
+                        value={totpPassword}
+                        onChange={(event) => setTotpPassword(event.target.value)}
+                      />
+                    )}
+                  </FormField>
+                  <FormField id="totp-disable-code" label="Authenticator or recovery code">
+                    {(field) => (
+                      <Input
+                        {...field}
+                        value={totpCode}
+                        onChange={(event) => setTotpCode(event.target.value)}
+                        autoComplete="one-time-code"
+                        autoCapitalize="characters"
+                      />
+                    )}
+                  </FormField>
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={totpBusy || !totpPassword || !totpCode}
+                  onClick={() => void handleDisableTotp()}
+                >
+                  {totpBusy ? "Disabling…" : "Disable two-factor authentication"}
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-5 flex flex-wrap items-end gap-3">
+                <FormField id="totp-setup-password" label="Confirm current password">
+                  {(field) => (
+                    <Input
+                      {...field}
+                      type="password"
+                      autoComplete="current-password"
+                      value={totpPassword}
+                      onChange={(event) => setTotpPassword(event.target.value)}
+                    />
+                  )}
+                </FormField>
+                <Button
+                  disabled={totpBusy || !totpPassword}
+                  onClick={() => void handleStartTotpSetup()}
+                >
+                  {totpBusy ? "Starting…" : "Set up authenticator"}
+                </Button>
+              </div>
+            )}
+          </Card>
+        ) : null}
       </Container>
     </div>
   );

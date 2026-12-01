@@ -29,10 +29,23 @@ function SuccessContent() {
     mode === "demo" && VERIFIABLE_PROVIDERS.has(provider) && Boolean(orderId);
   const [order, setOrder] = useState(null);
   const [verifying, setVerifying] = useState(false);
+  const [lookupToken, setLookupToken] = useState("");
   useEffect(() => {
-    if (!orderId || !ready || !user) return;
+    if (orderNumber) {
+      setLookupToken(window.sessionStorage.getItem(`loom-line:order-lookup:${orderNumber}`) ?? "");
+    }
+  }, [orderNumber]);
+  useEffect(() => {
+    if (!ready || !orderNumber || (!user && !lookupToken)) return;
     let cancelled = false;
-    void apiGet(`/orders/${encodeURIComponent(orderId)}`)
+    const path =
+      user && orderId
+        ? `/orders/${encodeURIComponent(orderId)}`
+        : `/orders/guest/${encodeURIComponent(orderNumber)}`;
+    const options = lookupToken
+      ? { auth: false, headers: { "X-Order-Lookup-Token": lookupToken } }
+      : undefined;
+    void apiGet(path, options)
       .then((data) => {
         if (!cancelled) setOrder(data);
       })
@@ -42,19 +55,21 @@ function SuccessContent() {
     return () => {
       cancelled = true;
     };
-  }, [orderId, ready, user]);
+  }, [lookupToken, orderId, orderNumber, ready, user]);
   useEffect(() => {
     if (
       !providerOrderId ||
       !orderNumber ||
       !["stripe", "paypal"].includes(provider) ||
-      mode === "demo"
+      mode === "demo" ||
+      (!user && !lookupToken)
     ) {
       return;
     }
     let cancelled = false;
     setVerifying(true);
-    void apiPost("/payments/verify", { provider, providerOrderId, orderNumber })
+    const options = lookupToken ? { headers: { "X-Order-Lookup-Token": lookupToken } } : undefined;
+    void apiPost("/payments/verify", { provider, providerOrderId, orderNumber }, options)
       .then((result) => {
         if (!cancelled) setOrder(result.order);
       })
@@ -73,16 +88,20 @@ function SuccessContent() {
     return () => {
       cancelled = true;
     };
-  }, [providerOrderId, orderNumber, provider, mode, toast]);
+  }, [providerOrderId, orderNumber, provider, mode, lookupToken, user, toast]);
   const simulatePayment = async () => {
     setVerifying(true);
     try {
-      const result = await apiPost("/payments/verify", {
-        orderId,
-        provider,
-        providerPaymentId: "demo",
-        demo: true,
-      });
+      const result = await apiPost(
+        "/payments/verify",
+        {
+          orderId,
+          provider,
+          providerPaymentId: "demo",
+          demo: true,
+        },
+        lookupToken ? { headers: { "X-Order-Lookup-Token": lookupToken } } : undefined,
+      );
       setOrder(result.order);
       toast({
         title: "Demo payment verified",

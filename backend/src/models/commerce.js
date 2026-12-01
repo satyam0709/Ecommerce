@@ -60,6 +60,7 @@ const couponSchema = new Schema(
     categoryIds: { type: [Schema.Types.ObjectId], ref: "Category", default: [] },
     customerIds: { type: [Schema.Types.ObjectId], ref: "User", default: [] },
     usageLimit: { type: Number, default: 0 },
+    perCustomerLimit: { type: Number, default: 0 },
     usedCount: { type: Number, default: 0 },
     expiresAt: { type: Date, default: null },
     firstOrderOnly: { type: Boolean, default: false },
@@ -69,6 +70,18 @@ const couponSchema = new Schema(
   { timestamps: true },
 );
 export const Coupon = model("Coupon", couponSchema);
+const couponRedemptionSchema = new Schema(
+  {
+    couponId: { type: Schema.Types.ObjectId, ref: "Coupon", required: true, index: true },
+    orderId: { type: Schema.Types.ObjectId, ref: "Order", required: true, unique: true },
+    customerKey: { type: String, required: true, index: true },
+    status: { type: String, enum: ["reserved", "redeemed", "released"], default: "reserved" },
+    discount: { type: Number, required: true, min: 0 },
+  },
+  { timestamps: true },
+);
+couponRedemptionSchema.index({ couponId: 1, customerKey: 1, status: 1 });
+export const CouponRedemption = model("CouponRedemption", couponRedemptionSchema);
 const orderAddressSchema = new Schema(
   {
     fullName: { type: String, required: true },
@@ -93,6 +106,7 @@ const orderItemSchema = new Schema(
     color: { type: String, default: "" },
     price: { type: Number, required: true },
     quantity: { type: Number, required: true },
+    discount: { type: Number, default: 0 },
     tax: { type: Number, default: 0 },
     hsnCode: { type: String, default: "" },
     total: { type: Number, required: true },
@@ -153,6 +167,9 @@ const orderSchema = new Schema(
     trackingUrl: { type: String, default: "" },
     deliveredAt: { type: Date, default: null },
     stockDeducted: { type: Boolean, default: false },
+    stockReserved: { type: Boolean, default: false },
+    stockReservationExpiresAt: { type: Date, default: null },
+    soldCountApplied: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
@@ -196,6 +213,17 @@ const paymentSchema = new Schema(
   { timestamps: true },
 );
 export const Payment = model("Payment", paymentSchema);
+const paymentWebhookEventSchema = new Schema(
+  {
+    provider: { type: String, required: true },
+    eventId: { type: String, required: true },
+    paymentId: { type: Schema.Types.ObjectId, ref: "Payment", default: null },
+    status: { type: String, enum: ["processed", "ignored"], default: "processed" },
+  },
+  { timestamps: true },
+);
+paymentWebhookEventSchema.index({ provider: 1, eventId: 1 }, { unique: true });
+export const PaymentWebhookEvent = model("PaymentWebhookEvent", paymentWebhookEventSchema);
 const gatewaySchema = new Schema(
   {
     provider: {

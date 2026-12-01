@@ -42,55 +42,192 @@ const CHARACTER_PRESETS = {
 const SILHOUETTE_KEYS = ["men", "women", "child"];
 
 const STORY_CATEGORIES = [
-  { id: "women", name: "Women", image: "/images/products/pexels-arina-dmitrieva-66352626-14440412.jpg", href: "/shop?category=women" },
-  { id: "men", name: "Men", image: "/images/products/pexels-izafi-18600910.jpg", href: "/shop?category=men" },
-  { id: "hoodies", name: "Hoodies", image: "/images/products/white-hoodie-mockup-on-a-hanger-photo.jpg", href: "/shop?category=hoodies", tag: "Hot" },
-  { id: "shirts", name: "Overshirts", image: "/images/products/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp", href: "/shop?category=shirts" },
-  { id: "utility", name: "Utility", image: "/images/products/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp", href: "/shop?category=utility" },
-  { id: "sweaters", name: "Sweaters", image: "/images/products/2-8.jpg", href: "/shop?category=sweaters", tag: "Popular" },
-  { id: "tees", name: "Basic Tees", image: "/images/products/simple-white-t-shirt-on-soft-blue-background-ai-generative-free-photo.jpg", href: "/shop?category=tees" },
-  { id: "acc", name: "Atelier", image: "/images/products/pexels-maghfira-deandra-44055986-7417471.jpg", href: "/shop?category=accessories" },
+  {
+    id: "women",
+    name: "Women",
+    image: "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg",
+    href: "/shop?category=women",
+  },
+  {
+    id: "men",
+    name: "Men",
+    image: "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
+    href: "/shop?category=men",
+  },
+  {
+    id: "hoodies",
+    name: "Hoodies",
+    image: "/images/products/men/white-hoodie-mockup-on-a-hanger-photo.jpg",
+    href: "/shop?category=hoodies",
+    tag: "Hot",
+  },
+  {
+    id: "shirts",
+    name: "Overshirts",
+    image: "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
+    href: "/shop?category=shirts",
+  },
+  {
+    id: "utility",
+    name: "Utility",
+    image: "/images/products/men/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp",
+    href: "/shop?category=utility",
+  },
+  {
+    id: "sweaters",
+    name: "Sweaters",
+    image: "/images/products/men/2-8.jpg",
+    href: "/shop?category=sweaters",
+    tag: "Popular",
+  },
+  {
+    id: "tees",
+    name: "Basic Tees",
+    image:
+      "/images/products/men/simple-white-t-shirt-on-soft-blue-background-ai-generative-free-photo.jpg",
+    href: "/shop?category=tees",
+  },
+  {
+    id: "acc",
+    name: "Atelier",
+    image: "/images/products/women/pexels-maghfira-deandra-44055986-7417471.jpg",
+    href: "/shop?category=accessories",
+  },
 ];
 
 const SCENE_PRODUCTS = {
   men: [
-    { name: "Classic Oxford Weave", color: "Indigo Melange", price: "₹2,499", image: "/images/products/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp", href: "/shop?category=men" },
-    { name: "Double Cloth Utility", color: "Army Olive", price: "₹2,899", image: "/images/products/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp", href: "/shop?category=shirts" },
-    { name: "Merino Knit Pullover", color: "Charcoal Heather", price: "₹3,499", image: "/images/products/pexels-izafi-18600910.jpg", href: "/shop?category=knitwear" },
+    {
+      name: "Classic Oxford Weave",
+      color: "Indigo Melange",
+      price: "₹2,499",
+      image: "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
+      href: "/shop?category=men",
+    },
+    {
+      name: "Double Cloth Utility",
+      color: "Army Olive",
+      price: "₹2,899",
+      image: "/images/products/men/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp",
+      href: "/shop?category=shirts",
+    },
+    {
+      name: "Merino Knit Pullover",
+      color: "Charcoal Heather",
+      price: "₹3,499",
+      image: "/images/products/men/2-8.jpg",
+      href: "/shop?category=knitwear",
+    },
   ],
   women: [
-    { name: "Textured Ribbed Knit", color: "Warm Sand", price: "₹2,699", image: "/images/products/2-8.jpg", href: "/shop?category=women" },
-    { name: "Structured Trench", color: "Oatmeal", price: "₹4,299", image: "/images/products/pexels-arina-dmitrieva-66352626-14440412.jpg", href: "/shop?category=outerwear" },
-    { name: "Enzyme Wash Chambray", color: "Sky Indigo", price: "₹2,399", image: "/images/products/51rkKPruYvL.jpg", href: "/shop?category=shirts" },
+    {
+      name: "Textured Ribbed Knit",
+      color: "Warm Sand",
+      price: "₹2,699",
+      image: "/images/products/women/pexels-izafi-18600910.jpg",
+      href: "/shop?category=women",
+    },
+    {
+      name: "Structured Trench",
+      color: "Oatmeal",
+      price: "₹4,299",
+      image: "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg",
+      href: "/shop?category=outerwear",
+    },
+    {
+      name: "Enzyme Wash Chambray",
+      color: "Sky Indigo",
+      price: "₹2,399",
+      image: "/images/products/women/pexels-mart-production-9558711.jpg",
+      href: "/shop?category=shirts",
+    },
   ],
   kids: [
-    { name: "Cotton Crew Tee", color: "Pure White", price: "₹999", image: "/images/products/simple-white-t-shirt-on-soft-blue-background-ai-generative-free-photo.jpg", href: "/shop?category=kids" },
-    { name: "Fleece Everyday Hoodie", color: "Bone White", price: "₹1,699", image: "/images/products/white-hoodie-mockup-on-a-hanger-photo.jpg", href: "/shop?category=kids" },
-    { name: "Insulated Bomber", color: "Deep Forest", price: "₹2,899", image: "/images/products/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp", href: "/shop?category=kids" },
+    {
+      name: "Cotton Crew Tee",
+      color: "Pure White",
+      price: "₹999",
+      image: "/images/products/kid/OIP.webp",
+      href: "/shop?category=kids",
+    },
+    {
+      name: "Fleece Everyday Hoodie",
+      color: "Bone White",
+      price: "₹1,699",
+      image: "/images/products/kids.png",
+      href: "/shop?category=kids",
+    },
+    {
+      name: "Insulated Bomber",
+      color: "Deep Forest",
+      price: "₹2,899",
+      image: "/images/products/kid/OIP.webp",
+      href: "/shop?category=kids",
+    },
   ],
 };
 
 /* Scroll-story characters. Defined once at module level so the array is stable. */
 const STORY_CHARACTERS = [
-  { id: "men", preset: "men", label: "Men", bg: "#E8EBE2", src: "/models/men.glb", eyebrow: "Curated Runway · 02", title: "MEN", href: "/shop?category=men", muted: "text-charcoal/70", accent: "text-accent" },
-  { id: "women", preset: "women", label: "Women", bg: "#EFE4D8", src: "/models/women.glb", eyebrow: "Curated Runway · 03", title: "WOMEN", href: "/shop?category=women", muted: "text-tan/70", accent: "text-tan" },
-  { id: "kids", preset: "child", label: "Kids", bg: "#D8CBB8", src: "/models/kids.glb", eyebrow: "Curated Runway · 04", title: "KIDS", href: "/shop?category=kids", muted: "text-tan/70", accent: "text-tan" },
+  {
+    id: "men",
+    preset: "men",
+    label: "Men",
+    bg: "#E8EBE2",
+    src: "/models/men.glb",
+    eyebrow: "Curated Runway · 02",
+    title: "MEN",
+    href: "/shop?category=men",
+    muted: "text-charcoal/70",
+    accent: "text-accent",
+  },
+  {
+    id: "women",
+    preset: "women",
+    label: "Women",
+    bg: "#EFE4D8",
+    src: "/models/women.glb",
+    eyebrow: "Curated Runway · 03",
+    title: "WOMEN",
+    href: "/shop?category=women",
+    muted: "text-tan/70",
+    accent: "text-tan",
+  },
+  {
+    id: "kids",
+    preset: "child",
+    label: "Kids",
+    bg: "#D8CBB8",
+    src: "/models/kids.glb",
+    eyebrow: "Curated Runway · 04",
+    title: "KIDS",
+    href: "/shop?category=kids",
+    muted: "text-tan/70",
+    accent: "text-tan",
+  },
 ];
 
 /* One scroll-story scene (character + greeting + products).
    ScrollStory sets data-active="1" on the scene while it is the current one,
    and the CSS below uses that to play the wave, the bubble and the card stagger. */
 function StoryScene({ c, pointerRef, liveProducts, currency = "INR" }) {
-  const dbProducts = Array.isArray(liveProducts) && liveProducts.length > 0
-    ? liveProducts.slice(0, 3).map((p) => ({
-        name: p.name,
-        color: p.tags?.[0] || p.sku || c.label,
-        price: money(p.discountedPrice > 0 ? p.discountedPrice : p.price, currency),
-        image: p.images?.[0] || "/images/products/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
-        href: p.slug ? `/product/${p.slug}` : c.href,
-      }))
-    : null;
-  const products = dbProducts ?? (SCENE_PRODUCTS[c.id] ?? []);
+  const dbProducts =
+    Array.isArray(liveProducts) && liveProducts.length > 0
+      ? liveProducts.slice(0, 3).map((p) => ({
+          name: p.name,
+          color: p.tags?.[0] || p.sku || c.label,
+          price: money(p.discountedPrice > 0 ? p.discountedPrice : p.price, currency),
+          image:
+            p.images?.[0] ||
+            (c.id === "women"
+              ? "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg"
+              : c.id === "kids"
+                ? "/images/products/kid/OIP.webp"
+                : "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp"),
+          href: p.slug ? `/product/${p.slug}` : c.href,
+        }))
+      : null;
+  const products = dbProducts ?? SCENE_PRODUCTS[c.id] ?? [];
   return (
     <div className="flex h-full w-full items-center justify-center px-4 pb-6 pt-24 sm:px-8">
       <div
@@ -114,7 +251,9 @@ function StoryScene({ c, pointerRef, liveProducts, currency = "INR" }) {
               />
             </div>
             <div className="stagger mt-4 text-center" style={{ "--d": "0.25s" }}>
-              <span className={`text-[11px] font-bold uppercase tracking-[0.2em] ${c.muted}`}>{c.eyebrow}</span>
+              <span className={`text-[11px] font-bold uppercase tracking-[0.2em] ${c.muted}`}>
+                {c.eyebrow}
+              </span>
               <h2 className="text-6xl font-bold tracking-tight text-ink lg:text-7xl">{c.title}</h2>
             </div>
           </div>
@@ -122,7 +261,9 @@ function StoryScene({ c, pointerRef, liveProducts, currency = "INR" }) {
           {/* Right: products */}
           <div>
             <div className="mb-4 flex items-center justify-between">
-              <span className={`text-xs font-bold uppercase tracking-[0.15em] ${c.muted}`}>Signature Pieces</span>
+              <span className={`text-xs font-bold uppercase tracking-[0.15em] ${c.muted}`}>
+                Signature Pieces
+              </span>
               <Link href={c.href} className={`text-xs font-semibold hover:underline ${c.accent}`}>
                 View All →
               </Link>
@@ -148,8 +289,12 @@ function StoryScene({ c, pointerRef, liveProducts, currency = "INR" }) {
                     </span>
                   </div>
                   <div className="p-2.5">
-                    <p className={`text-[9px] font-semibold uppercase tracking-wide ${c.accent}`}>{prod.color}</p>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold leading-tight text-ink">{prod.name}</p>
+                    <p className={`text-[9px] font-semibold uppercase tracking-wide ${c.accent}`}>
+                      {prod.color}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold leading-tight text-ink">
+                      {prod.name}
+                    </p>
                     <p className="mt-1 text-[12px] font-bold text-ink">{prod.price}</p>
                   </div>
                 </Link>
@@ -270,7 +415,9 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
                   <span
                     key={key}
                     className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ${
-                      activeSilhouette === key ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+                      activeSilhouette === key
+                        ? "translate-y-0 opacity-100"
+                        : "pointer-events-none translate-y-2 opacity-0"
                     }`}
                   >
                     {CHARACTER_PRESETS[key].buttonLabel}
@@ -285,10 +432,18 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
                 className="group inline-flex items-center gap-2 rounded-full border border-dashed border-accent bg-accent/5 px-4 py-1.5 text-[13px] font-semibold tracking-wider text-charcoal transition-all duration-200 hover:bg-accent/15 active:scale-95"
               >
                 <span className="font-mono">CODE: LOOM20</span>
-                {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5 text-accent opacity-80 group-hover:opacity-100" />}
+                {copied ? (
+                  <Check className="size-3.5 text-success" />
+                ) : (
+                  <Copy className="size-3.5 text-accent opacity-80 group-hover:opacity-100" />
+                )}
               </button>
               <span className="text-[14px] text-muted">
-                {copied ? <span className="font-medium text-success">Copied to clipboard!</span> : "Get 20% off your first order"}
+                {copied ? (
+                  <span className="font-medium text-success">Copied to clipboard!</span>
+                ) : (
+                  "Get 20% off your first order"
+                )}
               </span>
             </div>
           </div>
@@ -307,7 +462,10 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
               <div
                 ref={heroGlowRef}
                 className="pointer-events-none absolute left-1/2 top-[38%] size-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-2xl transition-transform duration-300 ease-out"
-                style={{ background: currentPreset.circleColor, transition: "background 400ms ease, transform 300ms ease-out" }}
+                style={{
+                  background: currentPreset.circleColor,
+                  transition: "background 400ms ease, transform 300ms ease-out",
+                }}
               />
               <div className="relative flex h-[min(420px,54svh)] items-end justify-center overflow-hidden">
                 {SILHOUETTE_KEYS.map((key) => {
@@ -374,7 +532,9 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
 
       {!hasScrolled && (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 flex flex-col items-center gap-1.5 text-center">
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">Scroll to explore</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">
+            Scroll to explore
+          </span>
           <ChevronDown className="scroll-pulse size-5 text-accent" />
         </div>
       )}
@@ -469,9 +629,15 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
                 className="group flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-label-md font-bold tracking-wider text-white shadow-xs transition-all hover:bg-accent-hover active:scale-95"
               >
                 <span>CODE: LOOM20</span>
-                {copied ? <Check className="size-4 text-white" /> : <Copy className="size-4 opacity-80 group-hover:opacity-100" />}
+                {copied ? (
+                  <Check className="size-4 text-white" />
+                ) : (
+                  <Copy className="size-4 opacity-80 group-hover:opacity-100" />
+                )}
               </button>
-              <span className="text-[11px] text-subtle">{copied ? "Coupon copied!" : "Click to copy code"}</span>
+              <span className="text-[11px] text-subtle">
+                {copied ? "Coupon copied!" : "Click to copy code"}
+              </span>
             </div>
           </div>
         </div>
@@ -481,12 +647,17 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
       <div className="bg-page py-8">
         <div className="mx-auto w-full max-w-[1200px] px-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-label-lg font-bold uppercase tracking-wider text-ink">Shop By Style &amp; Category</h2>
+            <h2 className="text-label-lg font-bold uppercase tracking-wider text-ink">
+              Shop By Style &amp; Category
+            </h2>
             <Link href="/shop" className="text-label-sm font-semibold text-accent hover:underline">
               See All &rarr;
             </Link>
           </div>
-          <div className="flex items-center gap-6 overflow-x-auto pb-3 pt-1 sm:gap-8" style={{ scrollbarWidth: "none" }}>
+          <div
+            className="flex items-center gap-6 overflow-x-auto pb-3 pt-1 sm:gap-8"
+            style={{ scrollbarWidth: "none" }}
+          >
             {STORY_CATEGORIES.map((cat) => (
               <Link
                 key={cat.id}
@@ -509,7 +680,9 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
                     </span>
                   )}
                 </div>
-                <span className="whitespace-nowrap text-label-sm font-semibold text-ink group-hover:text-accent">{cat.name}</span>
+                <span className="whitespace-nowrap text-label-sm font-semibold text-ink group-hover:text-accent">
+                  {cat.name}
+                </span>
               </Link>
             ))}
           </div>

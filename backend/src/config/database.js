@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { env, isProduction } from "./env.js";
 import { logger } from "../lib/logger.js";
+import { OtpRateLimit, Session } from "../models/identity.js";
+import { CouponRedemption, PaymentWebhookEvent } from "../models/commerce.js";
 const stateNames = {
   0: "disconnected",
   1: "connected",
@@ -21,6 +23,7 @@ mongoose.connection.on("disconnected", () => {
 });
 export async function connectDatabase() {
   if (Number(mongoose.connection.readyState) === READY_STATE.connected) {
+    await ensureRequiredIndexes();
     return;
   }
   await mongoose.connect(env.MONGODB_URI, {
@@ -28,10 +31,19 @@ export async function connectDatabase() {
     maxPoolSize: 10,
     autoIndex: !isProduction,
   });
+  await ensureRequiredIndexes();
   logger.info(
     { host: mongoose.connection.host, database: mongoose.connection.name },
     "MongoDB connected",
   );
+}
+async function ensureRequiredIndexes() {
+  await Promise.all([
+    Session.createIndexes(),
+    OtpRateLimit.createIndexes(),
+    CouponRedemption.createIndexes(),
+    PaymentWebhookEvent.createIndexes(),
+  ]);
 }
 export async function disconnectDatabase() {
   if (Number(mongoose.connection.readyState) === READY_STATE.disconnected) {

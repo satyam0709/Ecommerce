@@ -19,7 +19,6 @@
     { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
     { "key": "apiOrigin", "value": "http://localhost:5000" },
     { "key": "accessToken", "value": "" },
-    { "key": "refreshToken", "value": "" },
     { "key": "sessionId", "value": "postman-guest-session" },
     { "key": "email", "value": "customer@example.com" },
     { "key": "password", "value": "ChangeMe123!" },
@@ -89,7 +88,6 @@
                   "if (pm.response.code < 400) {",
                   "  const data = pm.response.json().data;",
                   "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
-                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
                   "}"
                 ]
               }
@@ -143,7 +141,6 @@
                   "if (pm.response.code < 400) {",
                   "  const data = pm.response.json().data;",
                   "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
-                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
                   "}"
                 ]
               }
@@ -157,7 +154,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "raw": "{}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/auth/refresh"
@@ -171,12 +168,24 @@
                   "if (pm.response.code < 400) {",
                   "  const data = pm.response.json().data;",
                   "  if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
-                  "  if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
                   "}"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"rememberMe\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/admin/login"
+          }
         },
         {
           "name": "Google login",
@@ -218,13 +227,30 @@
           }
         },
         {
+          "name": "Change password",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"ChangeMe456!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/password"
+          }
+        },
+        {
+          "name": "List active sessions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/sessions" }
+        },
+        {
           "name": "Logout current refresh token",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "raw": "{}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/auth/logout"

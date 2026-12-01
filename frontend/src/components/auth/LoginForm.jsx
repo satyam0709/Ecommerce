@@ -14,14 +14,19 @@ import { FormField } from "@/components/ui/FormField";
 import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
-export function LoginForm() {
+export function LoginForm({ adminOnly = false }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedNext = searchParams.get("next") || "/account";
   const next =
     requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/account";
-  const { login } = useAuth();
-  const [values, setValues] = useState({ identifier: "", password: "" });
+  const adminNext =
+    (requestedNext === "/admin" || requestedNext.startsWith("/admin/")) &&
+    requestedNext !== "/admin/login"
+      ? requestedNext
+      : "/admin";
+  const { login, adminLogin } = useAuth();
+  const [values, setValues] = useState({ identifier: "", password: "", totpCode: "" });
   const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -31,8 +36,7 @@ export function LoginForm() {
   const set = (key) => (event) =>
     setValues((current) => ({ ...current, [key]: event.target.value }));
 
-  const goNext = (user) =>
-    router.push(["admin", "staff", "superadmin"].includes(user?.role) ? "/admin" : next);
+  const goNext = () => router.push(adminOnly ? adminNext : next);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -45,8 +49,12 @@ export function LoginForm() {
 
     setSubmitting(true);
     try {
-      const user = await login(values.identifier.trim(), values.password, remember);
-      goNext(user);
+      if (adminOnly) {
+        await adminLogin(values.identifier.trim(), values.password, remember, values.totpCode);
+      } else {
+        await login(values.identifier.trim(), values.password, remember);
+      }
+      goNext();
     } catch (cause) {
       setFormError(errorMessage(cause));
     } finally {
@@ -56,20 +64,32 @@ export function LoginForm() {
 
   return (
     <AuthShell
-      title="Welcome back"
+      title={adminOnly ? "Admin sign in" : "Welcome back"}
       footer={
-        <>
-          New here?{" "}
-          <Link
-            href="/register"
-            className="ml-1 font-semibold tracking-[0.08em] text-accent uppercase underline-offset-4 hover:underline"
-          >
-            Sign up
-          </Link>
-        </>
+        adminOnly ? (
+          <>
+            Store customer?{" "}
+            <Link
+              href="/login"
+              className="ml-1 font-semibold tracking-[0.08em] text-accent uppercase underline-offset-4 hover:underline"
+            >
+              Customer sign in
+            </Link>
+          </>
+        ) : (
+          <>
+            New here?{" "}
+            <Link
+              href="/register"
+              className="ml-1 font-semibold tracking-[0.08em] text-accent uppercase underline-offset-4 hover:underline"
+            >
+              Sign up
+            </Link>
+          </>
+        )
       }
     >
-      <SocialAuthButtons actionLabel="Login" onSuccess={goNext} />
+      {!adminOnly && <SocialAuthButtons actionLabel="Login" onSuccess={goNext} />}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <FormError message={formError} />
@@ -118,6 +138,25 @@ export function LoginForm() {
           )}
         </FormField>
 
+        {adminOnly ? (
+          <FormField id="login-totp-code" label="Authenticator or recovery code">
+            {(a11y) => (
+              <AuthInput
+                {...a11y}
+                icon={Lock}
+                type="text"
+                name="totpCode"
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="Only needed if two-factor is enabled"
+                value={values.totpCode}
+                onChange={set("totpCode")}
+              />
+            )}
+          </FormField>
+        ) : null}
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Checkbox
             label="Remember me"
@@ -138,7 +177,7 @@ export function LoginForm() {
           disabled={submitting}
           className="mx-auto h-14 w-full text-label-lg tracking-[0.25em] uppercase sm:w-3/5"
         >
-          {submitting ? "Logging in…" : "Login"}
+          {submitting ? "Logging in…" : adminOnly ? "Admin sign in" : "Login"}
         </Button>
       </form>
     </AuthShell>

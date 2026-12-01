@@ -59,7 +59,7 @@ export function EditorialSplit() {
 
           <div className="relative mt-8 aspect-16/9 w-full max-w-lg overflow-hidden rounded-xl border border-line shadow-md">
             <Image
-              src="/images/products/pexels-maghfira-deandra-44055986-7417471.jpg"
+              src="/images/products/women/pexels-maghfira-deandra-44055986-7417471.jpg"
               alt="Editorial atelier and craftsmanship"
               fill
               sizes="(min-width: 1024px) 500px, 100vw"

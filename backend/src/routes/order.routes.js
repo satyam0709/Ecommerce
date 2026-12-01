@@ -5,8 +5,9 @@ import { ok, okList, paginationFrom } from "../lib/http.js";
 import { csvResponse } from "../lib/export.js";
 import { createTextPdf } from "../lib/pdf.js";
 import { logActivity } from "../lib/activity.js";
+import { emitToPermission, emitToUser } from "../lib/realtime.js";
 import { sendTemplatedMail, sendMail } from "../lib/mailer.js";
-import { generateOrderNumber, roundMoney } from "../lib/utils.js";
+import { roundMoney } from "../lib/utils.js";
 import {
   requireAuth,
   requireAdmin,
@@ -15,12 +16,15 @@ import {
   hasPermission,
 } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
-import { adjustStock } from "../services/inventory.js";
-import { resolveLines, computeTotals } from "../services/cart.js";
-import { assertGatewayEnabled, createProviderPayment, markPayment } from "../services/payment.js";
-import { ORDER_STATUSES, Cart, Coupon, Order, Payment } from "../models/commerce.js";
-import { Product } from "../models/catalog.js";
+import { changeOrderSalesCount, changeOrderStock } from "../services/inventory.js";
+import { ORDER_STATUSES, Order, Payment } from "../models/commerce.js";
 import { Setting } from "../models/system.js";
+import { createCheckoutOrder } from "../services/checkout.js";
+import { verifyGuestOrderToken } from "../services/guest-order.js";
+import { assertOrderTransition } from "../services/order-lifecycle.js";
+import { inTransaction } from "../services/transaction.js";
+import { releaseCouponRedemption } from "../services/coupon-redemption.js";
+import { cancelOrder } from "../services/order-cancellation.js";
 export const orderRouter = Router();
 const admin = [requireAuth, requireAdmin];
 export function invoiceLines(order, site = {}) {
@@ -43,10 +47,10 @@ export function invoiceLines(order, site = {}) {
     `${order.shippingAddress.state} - ${order.shippingAddress.postalCode}`,
     "",
     "ITEM                                QTY     AMOUNT",
-    ...order.items.map(
-      (item) =>
-        `${item.name.slice(0, 34).padEnd(36)}${String(item.quantity).padEnd(8)}${amount(item.total)}`,
-    ),
+    ...order.items.flatMap((item) => [
+      `${item.name.slice(0, 34).padEnd(36)}${String(item.quantity).padEnd(8)}${amount(item.total)}`,
+      `  HSN: ${item.hsnCode || "N/A"}  Tax: ${amount(item.tax)}`,
+    ]),
     "",
     `Subtotal: ${amount(order.subtotal)}`,
     `Discount: -${amount(order.discount)}`,
@@ -67,103 +71,52 @@ const addressSchema = z.object({
   postalCode: z.string().min(3),
   country: z.string().default("India"),
 });
-async function cartForCheckout(req) {
-  const cart = await Cart.findOne(
-    req.user
-      ? { userId: req.user.id }
-      : {
-          userId: null,
-          sessionId: String(req.body.sessionId ?? req.get("x-session-id") ?? "anonymous"),
-        },
-  );
-  if (!cart || cart.items.length === 0) {
-    throw AppError.badRequest("Your cart is empty");
-  }
-  return cart;
-}
 export async function deductStock(order, req) {
-  const claimed = await Order.findOneAndUpdate(
-    { _id: order._id, stockDeducted: false },
-    { $set: { stockDeducted: true } },
-    { returnDocument: "after" },
-  );
-  if (!claimed) {
-    return;
-  }
-  const changedItems = [];
-  try {
-    for (const item of order.items) {
-      await adjustStock({
-        productId: item.productId,
-        variantSku: item.variantSku,
-        quantity: -item.quantity,
-        type: "order",
-        reason: `Order ${order.orderNumber}`,
-        reference: order.orderNumber,
-        req,
-      });
-      await Product.findByIdAndUpdate(item.productId, { $inc: { soldCount: item.quantity } });
-      changedItems.push(item);
+  return inTransaction(async (session) => {
+    const current = await Order.findById(order._id).session(session);
+    if (!current) {
+      throw AppError.notFound("Order not found");
     }
-  } catch (error) {
-    for (const item of changedItems.reverse()) {
-      await adjustStock({
-        productId: item.productId,
-        variantSku: item.variantSku,
-        quantity: item.quantity,
-        type: "adjustment",
-        reason: `Rollback order ${order.orderNumber}`,
-        reference: order.orderNumber,
-        req,
-      });
-      await Product.findByIdAndUpdate(item.productId, { $inc: { soldCount: -item.quantity } });
+    if (
+      current.stockReserved &&
+      current.stockReservationExpiresAt &&
+      current.stockReservationExpiresAt <= new Date()
+    ) {
+      throw AppError.conflict("The stock reservation has expired");
     }
-    await Order.updateOne({ _id: order._id }, { $set: { stockDeducted: false } });
-    throw error;
-  }
-  order.stockDeducted = true;
-  await order.save();
+    if (!current.stockDeducted) {
+      await changeOrderStock(current, -1, "order", req, session);
+      current.stockDeducted = true;
+    }
+    if (!current.soldCountApplied) {
+      await changeOrderSalesCount(current, 1, session);
+      current.soldCountApplied = true;
+    }
+    current.stockReserved = false;
+    current.stockReservationExpiresAt = null;
+    await current.save({ session });
+    return current;
+  });
 }
 export async function restoreStock(order, req, type = "cancel") {
-  const claimed = await Order.findOneAndUpdate(
-    { _id: order._id, stockDeducted: true },
-    { $set: { stockDeducted: false } },
-    { returnDocument: "after" },
-  );
-  if (!claimed) {
-    return;
-  }
-  const changedItems = [];
-  try {
-    for (const item of order.items) {
-      await adjustStock({
-        productId: item.productId,
-        variantSku: item.variantSku,
-        quantity: item.quantity,
-        type,
-        reason: `Order ${order.orderNumber} ${type}`,
-        reference: order.orderNumber,
-        req,
-      });
-      changedItems.push(item);
+  return inTransaction(async (session) => {
+    const current = await Order.findById(order._id).session(session);
+    if (!current) {
+      throw AppError.notFound("Order not found");
     }
-  } catch (error) {
-    for (const item of changedItems.reverse()) {
-      await adjustStock({
-        productId: item.productId,
-        variantSku: item.variantSku,
-        quantity: -item.quantity,
-        type: "adjustment",
-        reason: `Rollback ${type} ${order.orderNumber}`,
-        reference: order.orderNumber,
-        req,
-      });
+    if (current.stockDeducted) {
+      await changeOrderStock(current, 1, type, req, session);
+      if (current.soldCountApplied) {
+        await changeOrderSalesCount(current, -1, session);
+      }
+      await releaseCouponRedemption(current._id, session);
+      current.stockDeducted = false;
+      current.stockReserved = false;
+      current.stockReservationExpiresAt = null;
+      current.soldCountApplied = false;
     }
-    await Order.updateOne({ _id: order._id }, { $set: { stockDeducted: true } });
-    throw error;
-  }
-  order.stockDeducted = false;
-  await order.save();
+    return current.save({ session });
+  });
 }
 orderRouter.post(
   "/checkout",
@@ -183,153 +136,42 @@ orderRouter.post(
     }),
   }),
   async (req, res) => {
-    const cart = await cartForCheckout(req);
-    const lines = await resolveLines(
-      cart.items.map((item) => ({
-        productId: String(item.productId),
-        variantSku: item.variantSku,
-        quantity: item.quantity,
-      })),
-    );
-    const unavailable = lines.find((line) => !line.available);
-    if (unavailable) {
-      throw AppError.badRequest(
-        `${unavailable.name} is out of stock. Update your cart and try again.`,
-      );
-    }
-    await assertGatewayEnabled(req.body.paymentMethod);
-    const totals = await computeTotals({
-      lines,
-      shippingMethodId: req.body.shippingMethodId ?? null,
-      shippingPostalCode: req.body.shippingAddress.postalCode,
-      shippingState: req.body.shippingAddress.state,
-      code: req.body.code ?? cart.couponCode ?? undefined,
-      userId: req.user?.id ?? null,
-      orderCount: req.user ? await Order.countDocuments({ userId: req.user.id }) : 1,
-    });
-    const customerEmail =
-      req.user?.email ??
-      req.body.shippingAddress.email ??
-      req.body.shippingAddress.fullName.toLowerCase().replace(/\s+/g, ".") + "@guest.local";
-    const orderNumber = generateOrderNumber();
-    const order = await Order.create({
-      orderNumber,
-      invoiceNumber: `INV-${orderNumber}`,
-      userId: req.user?.id ?? null,
-      customer: {
-        name: req.body.shippingAddress.fullName,
-        email: customerEmail,
-        mobile: req.body.shippingAddress.phone,
-      },
-      items: lines.map((line) => ({
-        productId: line.productId,
-        name: line.name,
-        image: line.image,
-        sku: line.sku,
-        variantSku: line.variantSku,
-        size: line.size,
-        color: line.color,
-        price: line.unitPrice,
-        quantity: line.quantity,
-        tax: roundMoney((line.lineTotal * totals.tax.total) / Math.max(totals.subtotal, 1)),
-        hsnCode: line.hsnCode,
-        total: line.lineTotal,
-      })),
-      shippingAddress: req.body.shippingAddress,
-      billingAddress: req.body.billingAddress ?? req.body.shippingAddress,
-      shippingMethodId: req.body.shippingMethodId ?? null,
-      shippingCharges: totals.shippingCharges,
-      subtotal: totals.subtotal,
-      discount: totals.discount,
-      couponCode: totals.couponCode,
-      couponId: totals.couponId,
-      taxBreakdown: totals.tax,
-      total: totals.total,
-      paymentMethod: req.body.paymentMethod,
-      paymentStatus: ["cod", "bank-transfer"].includes(req.body.paymentMethod)
-        ? "pending"
-        : "pending",
-      status: "Order Placed",
-      timeline: [{ status: "Order Placed", note: req.body.notes || "Order placed by customer" }],
-      internalNotes: req.body.notes ? [req.body.notes] : [],
-    });
-    const provider = await createProviderPayment({
-      provider: req.body.paymentMethod,
-      amount: totals.total,
-      currency: "INR",
-      orderNumber,
-      customerEmail: order.customer.email,
-      customerName: order.customer.name,
-    });
-    await markPayment({
-      orderId: String(order._id),
-      provider: req.body.paymentMethod,
-      providerOrderId: provider.providerOrderId,
-      amount: totals.total,
-      status: "pending",
-      mode: provider.mode,
-      raw: provider.raw,
-    });
-    if (["cod", "bank-transfer"].includes(req.body.paymentMethod)) {
-      await deductStock(order, req);
-    }
-    if (totals.couponId) {
-      await Coupon.findByIdAndUpdate(totals.couponId, { $inc: { usedCount: 1 } });
-    }
-    if (req.user && req.body.saveAddress) {
-      const { User } = await import("../models/identity.js");
-      await User.findByIdAndUpdate(req.user.id, {
-        $push: { addresses: { ...req.body.shippingAddress, label: "Shipping", isDefault: false } },
-      });
-    }
-    cart.items = [];
-    cart.couponCode = "";
-    await cart.save();
+    const checkout = await createCheckoutOrder(req);
     await sendTemplatedMail(
       "order_confirmation",
-      order.customer.email,
+      checkout.order.customer?.email ?? checkout.customerEmail,
       {
-        name: order.customer.name,
-        orderNumber,
-        total: totals.total,
+        name: checkout.order.customer?.name ?? req.body.shippingAddress.fullName,
+        orderNumber: checkout.order.orderNumber,
+        total: checkout.payment.amount,
       },
-      orderNumber,
+      checkout.order.orderNumber,
     );
-    const site = await Setting.findOne({ key: "site" }).lean();
-    const siteValue = site?.value ?? {};
-    if (siteValue.adminEmail) {
+    if (checkout.adminEmail) {
       await sendMail({
-        to: String(siteValue.adminEmail),
-        subject: `New order ${orderNumber}`,
-        body: `A new order worth ${totals.total} was placed by ${order.customer.name}.`,
+        to: String(checkout.adminEmail),
+        subject: `New order ${checkout.order.orderNumber}`,
+        body: `A new order worth ${checkout.payment.amount} was placed by ${req.body.shippingAddress.fullName}.`,
         type: "new_order_admin",
-        relatedTo: orderNumber,
+        relatedTo: checkout.order.orderNumber,
       });
     }
+    emitToPermission("orders:view", "order:placed", {
+      orderId: String(checkout.order._id),
+      orderNumber: checkout.order.orderNumber,
+      total: checkout.order.total,
+      status: checkout.order.status,
+      paymentStatus: checkout.order.paymentStatus,
+      paymentMethod: checkout.order.paymentMethod,
+      createdAt: checkout.order.createdAt,
+    });
     ok(
       res,
       req,
       {
-        payment: {
-          provider: req.body.paymentMethod,
-          providerOrderId: provider.providerOrderId,
-          checkoutUrl: provider.checkoutUrl,
-          publicKey: provider.publicKey,
-          mode: provider.mode,
-          amount: totals.total,
-          currency: "INR",
-        },
-        order: req.user
-          ? order
-          : {
-              _id: order._id,
-              orderNumber: order.orderNumber,
-              status: order.status,
-              paymentStatus: order.paymentStatus,
-              total: order.total,
-              currency: order.currency,
-              createdAt: order.createdAt,
-            },
+        order: checkout.order,
+        payment: checkout.payment,
+        ...(checkout.lookupToken ? { lookupToken: checkout.lookupToken } : {}),
       },
       "Order placed successfully",
       201,
@@ -382,6 +224,18 @@ orderRouter.get("/", requireAuth, async (req, res) => {
     return;
   }
   okList(res, req, items, total, pagination);
+});
+orderRouter.get("/guest/:orderNumber", async (req, res) => {
+  const token = req.get("x-order-lookup-token");
+  if (!token) {
+    throw AppError.unauthorized("Guest order lookup token required");
+  }
+  const order = await Order.findOne({ orderNumber: req.params.orderNumber }).lean();
+  if (!order || !verifyGuestOrderToken(token, order)) {
+    throw AppError.notFound("Order not found");
+  }
+  const payments = await Payment.find({ orderId: order._id }).select("-raw").lean();
+  ok(res, req, { ...order, payments });
 });
 function buildOrderAccessQuery(req) {
   const canViewAll =
@@ -448,19 +302,39 @@ orderRouter.patch(
     body: z.object({ status: z.enum(ORDER_STATUSES), note: z.string().default("") }),
   }),
   async (req, res) => {
-    const order = await Order.findById(req.params.id);
-    if (!order) {
-      throw AppError.notFound("Order not found");
+    let order;
+    if (req.body.status === "Cancelled") {
+      ({ order } = await cancelOrder({
+        orderId: req.params.id,
+        reason: req.body.note || "Cancelled by administrator",
+        req,
+      }));
+    } else {
+      order = await inTransaction(async (session) => {
+        const current = await Order.findById(req.params.id).session(session);
+        if (!current) {
+          throw AppError.notFound("Order not found");
+        }
+        if (req.body.status === "Refunded") {
+          throw AppError.conflict("Use the refund workflow to mark an order refunded");
+        }
+        assertOrderTransition(current.status, req.body.status);
+        if (current.status === req.body.status) {
+          return current;
+        }
+        current.status = req.body.status;
+        current.timeline.push({
+          status: req.body.status,
+          note: req.body.note,
+          by: req.user?.name,
+        });
+        if (req.body.status === "Delivered") {
+          current.deliveredAt = new Date();
+        }
+        await current.save({ session });
+        return current;
+      });
     }
-    order.status = req.body.status;
-    order.timeline.push({ status: req.body.status, note: req.body.note, by: req.user?.name });
-    if (req.body.status === "Delivered") {
-      order.deliveredAt = new Date();
-    }
-    if (req.body.status === "Cancelled" && order.stockDeducted) {
-      await restoreStock(order, req, "cancel");
-    }
-    await order.save();
     await sendTemplatedMail(
       "order_status",
       order.customer.email,
@@ -477,6 +351,16 @@ orderRouter.patch(
       entityId: String(order._id),
       details: { status: req.body.status },
     });
+    const statusPayload = {
+      orderId: String(order._id),
+      orderNumber: order.orderNumber,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+    };
+    emitToPermission("orders:view", "order:status", statusPayload);
+    if (order.userId) {
+      emitToUser(order.userId, "order:status", statusPayload);
+    }
     ok(res, req, order, "Order status updated");
   },
 );
@@ -502,17 +386,12 @@ orderRouter.post(
   requireAuth,
   validate({ body: z.object({ reason: z.string().default("Cancelled by customer") }) }),
   async (req, res) => {
-    const order = await Order.findOne({ _id: req.params.id, userId: req.user?.id });
-    if (!order) {
-      throw AppError.notFound("Order not found");
-    }
-    if (["Shipped", "Delivered", "Cancelled", "Refunded"].includes(order.status)) {
-      throw AppError.badRequest("This order can no longer be cancelled");
-    }
-    order.status = "Cancelled";
-    order.timeline.push({ status: "Cancelled", note: req.body.reason, by: req.user?.name });
-    await restoreStock(order, req, "cancel");
-    await order.save();
+    const { order } = await cancelOrder({
+      orderId: req.params.id,
+      userId: req.user?.id,
+      reason: req.body.reason,
+      req,
+    });
     await sendTemplatedMail(
       "cancellation",
       order.customer.email,
@@ -522,6 +401,16 @@ orderRouter.post(
       },
       order.orderNumber,
     );
+    const cancelPayload = {
+      orderId: String(order._id),
+      orderNumber: order.orderNumber,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+    };
+    emitToPermission("orders:view", "order:status", cancelPayload);
+    if (order.userId) {
+      emitToUser(order.userId, "order:status", cancelPayload);
+    }
     ok(res, req, order, "Order cancelled");
   },
 );

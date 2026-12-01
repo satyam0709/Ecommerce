@@ -163,6 +163,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     let active = true;
     const pincode = shipping.postalCode.replace(/\D/g, "");
+    const state = shipping.state.trim();
     if (pincode.length < 6) {
       queueMicrotask(() => {
         if (!active) return;
@@ -174,7 +175,8 @@ export default function CheckoutPage() {
       };
     }
     const timer = window.setTimeout(() => {
-      void apiGet(`/shipping/methods?pincode=${encodeURIComponent(pincode)}`)
+      const query = new URLSearchParams({ pincode, state });
+      void apiGet(`/shipping/methods?${query}`)
         .then((methods) => {
           if (!active) return;
           setShippingMethods(methods);
@@ -190,7 +192,7 @@ export default function CheckoutPage() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [shipping.postalCode]);
+  }, [shipping.postalCode, shipping.state]);
   if (!ready) {
     return (
       <Container className="py-20 text-center text-body text-muted">Loading checkout…</Container>
@@ -220,6 +222,16 @@ export default function CheckoutPage() {
         saveAddress,
         notes,
       });
+      if (result.lookupToken) {
+        window.sessionStorage.setItem(
+          `loom-line:order-lookup:${result.order.orderNumber}`,
+          result.lookupToken,
+        );
+      }
+      const lookupToken = result.lookupToken;
+      const lookupOptions = lookupToken
+        ? { headers: { "X-Order-Lookup-Token": lookupToken } }
+        : undefined;
       if (result.payment.provider === "razorpay" && result.payment.mode !== "demo") {
         const RazorpayCheckout = await loadRazorpayCheckout();
         const checkout = new RazorpayCheckout({
@@ -235,12 +247,16 @@ export default function CheckoutPage() {
           },
           handler: async (paymentResponse) => {
             try {
-              await apiPost("/payments/verify", {
-                orderId: result.order._id,
-                provider: "razorpay",
-                providerPaymentId: paymentResponse.razorpay_payment_id,
-                signature: paymentResponse.razorpay_signature,
-              });
+              await apiPost(
+                "/payments/verify",
+                {
+                  orderId: result.order._id,
+                  provider: "razorpay",
+                  providerPaymentId: paymentResponse.razorpay_payment_id,
+                  signature: paymentResponse.razorpay_signature,
+                },
+                lookupOptions,
+              );
               await clearCart();
               const query = new URLSearchParams({
                 order: result.order.orderNumber,

@@ -6,9 +6,9 @@ import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 
 const FALLBACK_IMAGES = [
-  "/images/products/pexels-izafi-18600910.jpg",
-  "/images/products/pexels-arina-dmitrieva-66352626-14440412.jpg",
-  "/images/products/pexels-mart-production-9558711.jpg",
+  "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
+  "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg",
+  "/images/products/kid/OIP.webp",
 ];
 
 const FALLBACK_CATEGORIES = [

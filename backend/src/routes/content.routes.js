@@ -3,6 +3,7 @@ import { z } from "zod";
 import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
+import { emitToPermission } from "../lib/realtime.js";
 import { storeMany } from "../lib/upload.js";
 import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -178,6 +179,11 @@ contactRouter.post(
     const message = await ContactMessage.create({
       ...req.body,
       userId: req.user?.id ?? null,
+    });
+    emitToPermission("contact:view", "contact:created", {
+      messageId: String(message._id),
+      name: message.name,
+      subject: message.subject ?? "",
     });
     ok(res, req, { id: message._id }, "Message received", 201);
   },

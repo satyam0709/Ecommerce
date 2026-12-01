@@ -10,14 +10,14 @@
 4. Open a product to choose size/colour, check the size guide, zoom the gallery, select quantity, then **Add to cart** or **Buy now**. Approved reviews and related/recently viewed products appear below.
 5. In `/cart`, change quantity or variant, remove lines, and apply a coupon. Totals include discount, shipping and GST.
 6. `/checkout` supports guest orders (email required) and signed-in orders (saved address selector). Choose shipping and payment methods, review the summary, then place the order.
-7. For gateway orders with no configured keys, the checkout uses demo mode. The success page can simulate verification; configured gateways redirect to the provider and return via signed webhook.
+7. For gateway orders with no configured keys, the checkout uses demo mode. The success page can simulate verification; configured gateways redirect to the provider and return via signed webhook. Guest order lookup uses a signed token stored in the current browser session, not in the URL.
 
 ### Account
 
 - `/login`, `/register`, `/verify`, `/forgot-password` handle the full authentication lifecycle.
 - `/account` shows profile and quick links; `/account/addresses` manages saved addresses.
 - `/account/orders` and `/account/orders/[id]` show order status, timeline, payment status, invoice download and cancellation.
-- Request a return from an eligible order line; track it under `/account/returns`.
+- Request a return within 7 days of delivery from an eligible order line; track it under `/account/returns`.
 - `/wishlist` stores saved products and can move them to the cart.
 
 ## Admin panel

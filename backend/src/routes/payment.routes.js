@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { AppError } from "../lib/AppError.js";
@@ -8,17 +9,26 @@ import { validate } from "../middleware/validate.js";
 import {
   enabledGateways,
   issueProviderRefund,
-  markPayment,
   verifyProviderPayment,
   verifyPaypalWebhook,
   verifyWebhookSignature,
 } from "../services/payment.js";
-import { Payment, PaymentGateway } from "../models/commerce.js";
+import { Payment, PaymentGateway, PaymentWebhookEvent } from "../models/commerce.js";
 import { Order } from "../models/commerce.js";
 import { logActivity } from "../lib/activity.js";
 import { sendTemplatedMail } from "../lib/mailer.js";
 import { encryptSecret } from "../lib/secrets.js";
-import { deductStock } from "./order.routes.js";
+import { verifyGuestOrderToken } from "../services/guest-order.js";
+import {
+  capturePayment,
+  capturePaymentInTransaction,
+  emitPaymentRealtimeEvent,
+  failPaymentInTransaction,
+  reconcileLatePaymentCapture,
+  reconcileProviderRefundInTransaction,
+} from "../services/payment-state.js";
+import { inTransaction } from "../services/transaction.js";
+import { assertOrderTransition } from "../services/order-lifecycle.js";
 export const paymentRouter = Router();
 const admin = [requireAuth, requireAdmin];
 function publicGateway(gateway) {
@@ -152,10 +162,20 @@ paymentRouter.post(
     ) {
       throw AppError.notFound("Payment not found");
     }
-    if (req.user && order.userId && String(order.userId) !== req.user.id) {
+    if (order.userId) {
+      if (!req.user || String(order.userId) !== req.user.id) {
+        throw AppError.notFound("Payment not found");
+      }
+    } else if (!verifyGuestOrderToken(req.get("x-order-lookup-token"), order)) {
       throw AppError.notFound("Payment not found");
     }
-    if (order.paymentStatus === "paid") {
+    const expiredReservation =
+      order.stockReserved &&
+      order.stockReservationExpiresAt &&
+      order.stockReservationExpiresAt <= new Date();
+    const isLateCapture =
+      expiredReservation || (payment.status === "failed" && order.status === "Cancelled");
+    if (order.paymentStatus === "paid" && !isLateCapture) {
       ok(
         res,
         req,
@@ -173,10 +193,16 @@ paymentRouter.post(
       );
       return;
     }
+    if (!isLateCapture && (payment.status !== "pending" || order.paymentStatus !== "pending")) {
+      throw AppError.conflict("This payment is no longer pending");
+    }
     let verifiedPayment = { providerPaymentId: req.body.providerPaymentId, raw: {} };
     if (payment.mode === "demo") {
       if (env.NODE_ENV === "production" || !req.body.demo) {
         throw AppError.badRequest("Demo payment confirmation is disabled");
+      }
+      if (isLateCapture) {
+        throw AppError.conflict("Expired demo payments cannot be captured");
       }
     } else {
       if (req.body.demo) {
@@ -190,47 +216,72 @@ paymentRouter.post(
         signature: req.body.signature,
       });
     }
-    await markPayment({
-      orderId: String(order._id),
-      provider: req.body.provider,
-      providerPaymentId: verifiedPayment.providerPaymentId,
-      amount: order.total,
-      status: "captured",
-      mode: payment.mode,
-      raw: verifiedPayment.raw,
-    });
-    order.paymentStatus = "paid";
-    order.timeline.push({
-      status: "Order Confirmed",
-      note: `Payment captured via ${req.body.provider}`,
-    });
-    if (order.status === "Order Placed") {
-      order.status = "Order Confirmed";
+    if (isLateCapture) {
+      const reconciled = await reconcileLatePaymentCapture({
+        paymentId: payment._id,
+        providerPaymentId: verifiedPayment.providerPaymentId,
+        raw: verifiedPayment.raw,
+        req,
+      });
+      if (reconciled.refund?.status === "processed") {
+        await sendTemplatedMail(
+          "refund",
+          reconciled.order.customer.email,
+          {
+            name: reconciled.order.customer.name,
+            orderNumber: reconciled.order.orderNumber,
+            status: "processed",
+            total: reconciled.refund.amount,
+          },
+          reconciled.order.orderNumber,
+        );
+      }
+      ok(
+        res,
+        req,
+        {
+          order: {
+            _id: reconciled.order._id,
+            orderNumber: reconciled.order.orderNumber,
+            status: reconciled.order.status,
+            paymentStatus: reconciled.order.paymentStatus,
+            total: reconciled.order.total,
+          },
+          paymentStatus: reconciled.order.paymentStatus,
+          refundStatus: reconciled.refund?.status ?? "processed",
+        },
+        "Late payment reconciled",
+      );
+      return;
     }
-    await deductStock(order, req);
+    const captured = await capturePayment({
+      paymentId: payment._id,
+      providerPaymentId: verifiedPayment.providerPaymentId,
+      raw: verifiedPayment.raw,
+      req,
+    });
     await sendTemplatedMail(
       "payment_confirmation",
-      order.customer.email,
+      captured.order.customer.email,
       {
-        name: order.customer.name,
-        orderNumber: order.orderNumber,
-        total: order.total,
+        name: captured.order.customer.name,
+        orderNumber: captured.order.orderNumber,
+        total: captured.order.total,
       },
-      order.orderNumber,
+      captured.order.orderNumber,
     );
-    await order.save();
     ok(
       res,
       req,
       {
         order: {
-          _id: order._id,
-          orderNumber: order.orderNumber,
-          status: order.status,
-          paymentStatus: order.paymentStatus,
-          total: order.total,
+          _id: captured.order._id,
+          orderNumber: captured.order.orderNumber,
+          status: captured.order.status,
+          paymentStatus: captured.order.paymentStatus,
+          total: captured.order.total,
         },
-        paymentStatus: order.paymentStatus,
+        paymentStatus: captured.order.paymentStatus,
       },
       "Payment verified",
     );
@@ -238,6 +289,10 @@ paymentRouter.post(
 );
 paymentRouter.post("/webhook/:provider", async (req, res) => {
   const provider = String(req.params.provider);
+  if (!["razorpay", "stripe", "paypal"].includes(provider)) {
+    res.status(404).json({ success: false, message: "Webhook provider not found" });
+    return;
+  }
   const raw = Buffer.isBuffer(req.body)
     ? req.body.toString("utf8")
     : JSON.stringify(req.body ?? {});
@@ -277,13 +332,11 @@ paymentRouter.post("/webhook/:provider", async (req, res) => {
       .json({ success: false, message: "Invalid webhook signature", code: "INVALID_SIGNATURE" });
     return;
   }
-  const providerOrderId =
-    payload?.payload?.payment?.entity?.order_id ??
-    payload?.data?.object?.id ??
-    payload?.resource?.supplementary_data?.related_ids?.order_id ??
-    payload?.order_id ??
-    "";
   const eventType = String(payload?.event ?? payload?.type ?? "");
+  const razorpayRefund =
+    provider === "razorpay" &&
+    ["refund.created", "refund.processed", "refund.failed"].includes(eventType);
+  const stripeRefund = provider === "stripe" && eventType === "refund.updated";
   const captured =
     (provider === "razorpay" && eventType === "payment.captured") ||
     (provider === "stripe" &&
@@ -294,56 +347,219 @@ paymentRouter.post("/webhook/:provider", async (req, res) => {
     (provider === "razorpay" && eventType === "payment.failed") ||
     (provider === "stripe" && eventType === "checkout.session.async_payment_failed") ||
     (provider === "paypal" && eventType === "PAYMENT.CAPTURE.DENIED");
-  const payment = await Payment.findOne({ provider, providerOrderId }).sort({ createdAt: -1 });
-  if (payment) {
-    const order = await Order.findById(payment.orderId);
-    if (order) {
-      const resource =
-        provider === "razorpay"
-          ? payload?.payload?.payment?.entity
-          : provider === "stripe"
-            ? payload?.data?.object
-            : payload?.resource;
-      const amount =
-        provider === "razorpay"
-          ? Number(resource?.amount) / 100
-          : provider === "stripe"
-            ? Number(resource?.amount_total) / 100
-            : Number(resource?.amount?.value);
-      const currency = String(
-        provider === "paypal" ? resource?.amount?.currency_code : (resource?.currency ?? ""),
-      ).toUpperCase();
-      if (
-        (captured || failed) &&
-        (Math.abs(amount - Number(payment.amount)) > 0.01 ||
-          currency !== String(order.currency ?? "INR").toUpperCase())
-      ) {
-        res.status(400).json({
-          success: false,
-          message: "Payment amount or currency does not match the order",
-          code: "PAYMENT_MISMATCH",
+  if (!razorpayRefund && !stripeRefund && !captured && !failed) {
+    res.status(200).json({ received: true });
+    return;
+  }
+  const eventId = String(payload?.id ?? "");
+  if (!eventId) {
+    res.status(400).json({
+      success: false,
+      message: "A provider event ID is required",
+      code: "WEBHOOK_EVENT_ID_REQUIRED",
+    });
+    return;
+  }
+  if (razorpayRefund || stripeRefund) {
+    const refundEntity = razorpayRefund ? payload?.payload?.refund?.entity : payload?.data?.object;
+    const rawStatus = String(refundEntity?.status ?? "").toLowerCase();
+    const refundStatus =
+      eventType.endsWith(".processed") || rawStatus === "processed" || rawStatus === "succeeded"
+        ? "processed"
+        : eventType.endsWith(".failed") || rawStatus === "failed"
+          ? "failed"
+          : "pending";
+    const providerPaymentId = String(
+      razorpayRefund ? (refundEntity?.payment_id ?? "") : (refundEntity?.payment_intent ?? ""),
+    );
+    const providerRefundId = String(refundEntity?.id ?? "");
+    const refundAmount = Number(refundEntity?.amount) / 100;
+    if (!providerPaymentId || !providerRefundId || !Number.isFinite(refundAmount)) {
+      res.status(400).json({
+        success: false,
+        message: "Refund webhook is missing required payment details",
+        code: "REFUND_WEBHOOK_INVALID",
+      });
+      return;
+    }
+    try {
+      await inTransaction(async (session) => {
+        const result = await reconcileProviderRefundInTransaction({
+          provider,
+          providerPaymentId,
+          providerRefundId,
+          amount: refundAmount,
+          currency: String(refundEntity?.currency ?? "").toUpperCase(),
+          status: refundStatus,
+          session,
         });
+        const [event] = await PaymentWebhookEvent.create(
+          [{ provider, eventId, paymentId: result.payment._id }],
+          { session },
+        );
+        if (result.duplicate) {
+          event.status = "ignored";
+          await event.save({ session });
+        }
+      });
+    } catch (error) {
+      if (error?.code === 11000) {
+        res.status(200).json({ received: true, duplicate: true });
         return;
       }
-      if (captured && payment.status !== "captured" && order.paymentStatus !== "paid") {
-        payment.status = "captured";
-        payment.providerPaymentId = String(
-          resource?.id ?? resource?.payment_intent ?? payment.providerPaymentId,
-        );
-        order.paymentStatus = "paid";
-        order.status = "Order Confirmed";
-        await deductStock(order, req);
-      } else if (failed && payment.status === "pending") {
-        payment.status = "failed";
-        order.paymentStatus = "failed";
-      }
-      payment.raw = {
-        ...payment.raw,
-        lastWebhook: { eventType, receivedAt: new Date() },
-      };
-      await payment.save();
-      await order.save();
+      throw error;
     }
+    res.status(200).json({ received: true });
+    return;
+  }
+  const providerOrderId =
+    payload?.payload?.payment?.entity?.order_id ??
+    payload?.data?.object?.id ??
+    payload?.resource?.supplementary_data?.related_ids?.order_id ??
+    payload?.order_id ??
+    "";
+  if (!providerOrderId) {
+    res.status(400).json({
+      success: false,
+      message: "A provider order ID is required",
+      code: "WEBHOOK_ORDER_ID_REQUIRED",
+    });
+    return;
+  }
+  const payment = await Payment.findOne({ provider, providerOrderId }).sort({ createdAt: -1 });
+  if (!payment) {
+    res.status(503).json({
+      success: false,
+      message: "Payment order is not ready to process this event",
+      code: "PAYMENT_NOT_READY",
+    });
+    return;
+  }
+  const resource =
+    provider === "razorpay"
+      ? payload?.payload?.payment?.entity
+      : provider === "stripe"
+        ? payload?.data?.object
+        : payload?.resource;
+  const rawAmount =
+    provider === "razorpay"
+      ? Number(resource?.amount) / 100
+      : provider === "stripe"
+        ? Number(resource?.amount_total) / 100
+        : Number(resource?.amount?.value);
+  const currency = String(
+    provider === "paypal" ? resource?.amount?.currency_code : (resource?.currency ?? ""),
+  ).toUpperCase();
+  const order = await Order.findById(payment.orderId).lean();
+  if (!order) {
+    res.status(503).json({
+      success: false,
+      message: "Payment order is not ready to process this event",
+      code: "PAYMENT_NOT_READY",
+    });
+    return;
+  }
+  if (
+    captured &&
+    (!Number.isFinite(rawAmount) ||
+      Math.abs(rawAmount - Number(payment.amount)) > 0.01 ||
+      currency !== String(order.currency ?? "INR").toUpperCase())
+  ) {
+    res.status(400).json({
+      success: false,
+      message: "Payment amount or currency does not match the order",
+      code: "PAYMENT_MISMATCH",
+    });
+    return;
+  }
+  if (
+    failed &&
+    Number.isFinite(rawAmount) &&
+    (Math.abs(rawAmount - Number(payment.amount)) > 0.01 ||
+      (currency && currency !== String(order.currency ?? "INR").toUpperCase()))
+  ) {
+    res.status(400).json({
+      success: false,
+      message: "Payment amount or currency does not match the order",
+      code: "PAYMENT_MISMATCH",
+    });
+    return;
+  }
+  const isLateCapture =
+    captured &&
+    ((order.stockReserved &&
+      order.stockReservationExpiresAt &&
+      order.stockReservationExpiresAt <= new Date()) ||
+      (payment.status === "failed" && order.status === "Cancelled"));
+  if (isLateCapture) {
+    try {
+      await reconcileLatePaymentCapture({
+        paymentId: payment._id,
+        providerPaymentId: String(
+          resource?.id ?? resource?.payment_intent ?? payment.providerPaymentId,
+        ),
+        raw: { lastWebhook: { eventType, receivedAt: new Date() } },
+        req,
+      });
+      await inTransaction(async (session) => {
+        await PaymentWebhookEvent.create([{ provider, eventId, paymentId: payment._id }], {
+          session,
+        });
+      });
+    } catch (error) {
+      if (error?.code === 11000) {
+        res.status(200).json({ received: true, duplicate: true });
+        return;
+      }
+      throw error;
+    }
+    res.status(200).json({ received: true, lateCapture: true });
+    return;
+  }
+  let webhookResult = null;
+  try {
+    await inTransaction(async (session) => {
+      const [event] = await PaymentWebhookEvent.create(
+        [{ provider, eventId, paymentId: payment._id }],
+        { session },
+      );
+      const result = captured
+        ? await capturePaymentInTransaction({
+            paymentId: payment._id,
+            providerPaymentId: String(
+              resource?.id ?? resource?.payment_intent ?? payment.providerPaymentId,
+            ),
+            raw: { lastWebhook: { eventType, receivedAt: new Date() } },
+            req,
+            session,
+          })
+        : await failPaymentInTransaction({
+            paymentId: payment._id,
+            reason: `Provider reported ${eventType}`,
+            req,
+            session,
+          });
+      if (result.alreadyPaid || result.ignored) {
+        event.status = "ignored";
+        await event.save({ session });
+      } else {
+        webhookResult = result;
+      }
+    });
+    if (webhookResult) {
+      emitPaymentRealtimeEvent({
+        order: webhookResult.order,
+        payment: webhookResult.payment,
+        status: captured ? "captured" : "failed",
+        reason: captured ? undefined : `Provider reported ${eventType}`,
+      });
+    }
+  } catch (error) {
+    if (error?.code === 11000) {
+      res.status(200).json({ received: true, duplicate: true });
+      return;
+    }
+    throw error;
   }
   res.status(200).json({ received: true });
 });
@@ -356,75 +572,154 @@ paymentRouter.post(
       orderId: z.string().min(1),
       amount: z.number().positive().optional(),
       reason: z.string().default("Refund requested"),
+      idempotencyKey: z.string().min(8).max(100).optional(),
     }),
   }),
   async (req, res) => {
-    const order = await Order.findById(req.body.orderId);
-    if (!order) {
-      throw AppError.notFound("Order not found");
-    }
-    const payment = await Payment.findOne({ orderId: order._id }).sort({ createdAt: -1 });
-    if (
-      !payment ||
-      (payment.mode === "demo" && !["cod", "bank-transfer"].includes(payment.provider))
-    ) {
-      throw AppError.badRequest("A refundable payment transaction was not found");
-    }
-    const amount = req.body.amount ?? order.total;
-    const refunded = payment.refunds
-      .filter((item) => item.status === "processed")
-      .reduce((sum, item) => sum + Number(item.amount), 0);
-    if (amount > Number(payment.amount) - refunded + 0.001) {
-      throw AppError.badRequest("Refund amount exceeds the remaining captured amount");
-    }
-    if (
-      !["captured", "refunded"].includes(payment.status) &&
-      !(["cod", "bank-transfer"].includes(payment.provider) && order.status === "Delivered")
-    ) {
-      throw AppError.conflict("Only captured or delivered cash orders can be refunded");
-    }
-    const providerRefund = await issueProviderRefund(payment, amount, req.body.reason);
-    const refund = {
-      amount,
-      reason: req.body.reason,
-      status: providerRefund.status,
-      reference: providerRefund.reference,
-      at: new Date(),
-    };
-    payment.refunds.push(refund);
-    const totalRefunded = refunded + (providerRefund.status === "processed" ? Number(amount) : 0);
-    if (totalRefunded >= Number(payment.amount) - 0.001) {
-      payment.status = "refunded";
-      order.paymentStatus = "refunded";
-      order.status = "Refunded";
-      order.timeline.push({ status: "Refunded", note: req.body.reason, by: req.user?.name });
-    } else if (providerRefund.status === "processed") {
-      order.paymentStatus = "partially-refunded";
-      order.timeline.push({
-        status: order.status,
-        note: `Partial refund processed: ${req.body.reason}`,
-        by: req.user?.name,
+    const prepared = await inTransaction(async (session) => {
+      const order = await Order.findById(req.body.orderId).session(session);
+      if (!order) {
+        throw AppError.notFound("Order not found");
+      }
+      const payment = await Payment.findOne({ orderId: order._id })
+        .sort({ createdAt: -1 })
+        .session(session);
+      if (
+        !payment ||
+        (payment.mode === "demo" && !["cod", "bank-transfer"].includes(payment.provider))
+      ) {
+        throw AppError.badRequest("A refundable payment transaction was not found");
+      }
+      const amount = req.body.amount ?? Number(order.total);
+      const idempotencyKey =
+        req.body.idempotencyKey ??
+        `admin-${createHash("sha256")
+          .update(`${String(order._id)}:${amount}:${req.body.reason}`)
+          .digest("hex")}`;
+      const existing = payment.refunds.find((entry) => entry.idempotencyKey === idempotencyKey);
+      if (existing) {
+        if (Number(existing.amount) !== amount || existing.reason !== req.body.reason) {
+          throw AppError.conflict(
+            "Refund idempotency key was already used for a different request",
+          );
+        }
+        if (existing.status === "failed") {
+          throw AppError.conflict(
+            "This refund attempt failed; submit a new idempotency key to retry",
+          );
+        }
+        return {
+          order,
+          payment,
+          refund: existing,
+          amount,
+          idempotencyKey,
+          alreadyProcessed: existing.status === "processed",
+        };
+      }
+      if (
+        !["captured", "refunded"].includes(payment.status) &&
+        !(["cod", "bank-transfer"].includes(payment.provider) && order.status === "Delivered")
+      ) {
+        throw AppError.conflict("Only captured or delivered cash orders can be refunded");
+      }
+      const reserved = payment.refunds
+        .filter((entry) => entry.status !== "failed")
+        .reduce((sum, entry) => sum + Number(entry.amount), 0);
+      if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        amount > Number(payment.amount) - reserved + 0.001
+      ) {
+        throw AppError.badRequest("Refund amount exceeds the remaining captured amount");
+      }
+      const processed = payment.refunds
+        .filter((entry) => entry.status === "processed")
+        .reduce((sum, entry) => sum + Number(entry.amount), 0);
+      if (processed + amount >= Number(payment.amount) - 0.001) {
+        assertOrderTransition(order.status, "Refunded");
+      }
+      payment.refunds.push({
+        amount,
+        reason: req.body.reason,
+        status: "pending",
+        idempotencyKey,
       });
+      await payment.save({ session });
+      return {
+        order,
+        payment,
+        refund: payment.refunds[payment.refunds.length - 1],
+        amount,
+        idempotencyKey,
+        alreadyProcessed: false,
+      };
+    });
+    if (prepared.alreadyProcessed) {
+      ok(res, req, { refund: prepared.refund, order: prepared.order }, "Refund already recorded");
+      return;
     }
-    await payment.save();
-    await order.save();
+    const providerRefund = await issueProviderRefund(
+      prepared.payment,
+      prepared.amount,
+      req.body.reason,
+      { idempotencyKey: prepared.idempotencyKey },
+    );
+    const completed = await inTransaction(async (session) => {
+      const payment = await Payment.findById(prepared.payment._id).session(session);
+      const order = await Order.findById(prepared.order._id).session(session);
+      const refund = payment?.refunds.find(
+        (entry) => entry.idempotencyKey === prepared.idempotencyKey,
+      );
+      if (!payment || !order || !refund) {
+        throw AppError.conflict("Refund could not be reconciled");
+      }
+      refund.status = providerRefund.status;
+      refund.reference = providerRefund.reference;
+      if (providerRefund.status === "processed") {
+        const totalRefunded = payment.refunds
+          .filter((entry) => entry.status === "processed")
+          .reduce((sum, entry) => sum + Number(entry.amount), 0);
+        if (totalRefunded >= Number(payment.amount) - 0.001) {
+          payment.status = "refunded";
+          order.paymentStatus = "refunded";
+          assertOrderTransition(order.status, "Refunded");
+          order.status = "Refunded";
+          order.timeline.push({ status: "Refunded", note: req.body.reason, by: req.user?.name });
+        } else {
+          order.paymentStatus = "partially-refunded";
+          order.timeline.push({
+            status: order.status,
+            note: `Partial refund processed: ${req.body.reason}`,
+            by: req.user?.name,
+          });
+        }
+      }
+      await Promise.all([payment.save({ session }), order.save({ session })]);
+      return { payment, order, refund };
+    });
     await sendTemplatedMail(
       "refund",
-      order.customer.email,
+      completed.order.customer.email,
       {
-        name: order.customer.name,
-        orderNumber: order.orderNumber,
-        status: refund.status,
-        total: amount,
+        name: completed.order.customer.name,
+        orderNumber: completed.order.orderNumber,
+        status: completed.refund.status,
+        total: prepared.amount,
       },
-      order.orderNumber,
+      completed.order.orderNumber,
     );
     await logActivity(req, {
       action: "refund",
       module: "payments",
-      entityId: String(order._id),
-      details: { amount },
+      entityId: String(completed.order._id),
+      details: { amount: prepared.amount, idempotencyKey: prepared.idempotencyKey },
     });
-    ok(res, req, { refund, order }, "Refund recorded");
+    if (providerRefund.status === "failed") {
+      throw new AppError("Payment provider did not process the refund", 502, {
+        code: "REFUND_PROVIDER_FAILED",
+      });
+    }
+    ok(res, req, { refund: completed.refund, order: completed.order }, "Refund recorded");
   },
 );

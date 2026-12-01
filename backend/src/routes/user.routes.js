@@ -3,6 +3,7 @@ import { z } from "zod";
 import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { hashPassword } from "../lib/password.js";
+import { disconnectUserSockets } from "../lib/realtime.js";
 import { AppError } from "../lib/AppError.js";
 import {
   requireAuth,
@@ -13,7 +14,7 @@ import {
 import { validate } from "../middleware/validate.js";
 import { allPermissions, SYSTEM_ROLES } from "../lib/permissions.js";
 import { Order } from "../models/commerce.js";
-import { Role, User } from "../models/index.js";
+import { Role, Session, User } from "../models/index.js";
 export const userRouter = Router();
 const admin = [requireAuth, requireAdmin];
 userRouter.use(
@@ -58,7 +59,7 @@ const listUsers = async (req, res, roleFilter) => {
   }
   const [items, total] = await Promise.all([
     User.find(query)
-      .select("-passwordHash -refreshTokenHash")
+      .select("-passwordHash")
       .sort(pagination.sort)
       .skip(pagination.skip)
       .limit(pagination.limit)
@@ -76,7 +77,7 @@ userRouter.get(
   requirePermission("customers", "view"),
   async (req, res) => {
     const user = await User.findOne({ _id: req.params.id, role: "customer" })
-      .select("-passwordHash -refreshTokenHash")
+      .select("-passwordHash")
       .lean();
     if (!user) {
       throw AppError.notFound("Customer not found");
@@ -101,9 +102,16 @@ userRouter.patch(
     const user = await User.findOneAndUpdate({ _id: req.params.id, role: "customer" }, req.body, {
       returnDocument: "after",
       runValidators: true,
-    }).select("-passwordHash -refreshTokenHash");
+    }).select("-passwordHash");
     if (!user) {
       throw AppError.notFound("Customer not found");
+    }
+    if (user.status === "blocked" || !user.isActive) {
+      await Session.updateMany(
+        { userId: user._id, revokedAt: null },
+        { $set: { revokedAt: new Date() } },
+      );
+      await disconnectUserSockets(user._id, "account_deactivated");
     }
     ok(res, req, user, "Customer updated");
   },
@@ -120,7 +128,7 @@ userRouter.post(
     body: z.object({
       name: z.string().min(2),
       email: z.email(),
-      password: z.string().min(8),
+      password: z.string().min(8).max(128),
       mobile: z.string().optional(),
       role: z.enum(["staff", "admin"]).default("staff"),
       roleRef: z.string().optional(),
@@ -139,7 +147,6 @@ userRouter.post(
     });
     const result = user.toObject({ versionKey: false });
     delete result.passwordHash;
-    delete result.refreshTokenHash;
     ok(res, req, result, "Staff account created", 201);
   },
 );
@@ -164,10 +171,18 @@ userRouter.patch(
       { _id: req.params.id, role: { $in: ["staff", "admin", "superadmin"] } },
       req.body,
       { returnDocument: "after", runValidators: true },
-    ).select("-passwordHash -refreshTokenHash");
+    ).select("-passwordHash");
     if (!user) {
       throw AppError.notFound("Staff account not found");
     }
+    await Session.updateMany(
+      { userId: user._id, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    );
+    await disconnectUserSockets(
+      user._id,
+      user.status === "blocked" || !user.isActive ? "account_deactivated" : "permissions_updated",
+    );
     ok(res, req, user, "Staff account updated");
   },
 );
@@ -184,6 +199,11 @@ userRouter.delete(
     if (!user) {
       throw AppError.notFound("Staff account not found");
     }
+    await Session.updateMany(
+      { userId: user._id, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    );
+    await disconnectUserSockets(user._id, "account_deleted");
     ok(res, req, { id: req.params.id }, "Staff account deleted");
   },
 );
@@ -193,19 +213,28 @@ userRouter.patch(
   requireSuperadmin,
   requirePermission("roles", "update"),
   validate({
-    body: z.object({ password: z.string().min(8) }),
+    body: z.object({ password: z.string().min(8).max(128) }),
   }),
   async (req, res) => {
     const user = await User.findOneAndUpdate(
       { _id: req.params.id, role: { $in: ["staff", "admin"] } },
       {
-        passwordHash: await hashPassword(req.body.password),
-        refreshTokenHash: null,
+        $set: {
+          passwordHash: await hashPassword(req.body.password),
+          loginFailures: 0,
+          loginLockedUntil: null,
+          loginLockAlertAt: null,
+        },
       },
     );
     if (!user) {
       throw AppError.notFound("Staff account not found");
     }
+    await Session.updateMany(
+      { userId: user._id, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    );
+    await disconnectUserSockets(user._id, "password_changed");
     ok(res, req, { updated: true }, "Password changed");
   },
 );

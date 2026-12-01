@@ -29,6 +29,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { adminNavigation } from "@/constants/adminNavigation";
+import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils/cn";
 const iconMap = {
   dashboard: LayoutDashboard,
@@ -60,6 +61,17 @@ const iconMap = {
 };
 export function AdminSidebar({ onNavigate, className }) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const groups = adminNavigation
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          (user?.role === "superadmin" || !item.superadminOnly) &&
+          (user?.role === "superadmin" || user?.permissions?.includes(item.permission) === true),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
   return (
     <aside className={cn("flex flex-col bg-inverse text-on-inverse", className)}>
       <div className="flex h-16 shrink-0 items-center border-b border-on-inverse/10 px-5">
@@ -76,7 +88,7 @@ export function AdminSidebar({ onNavigate, className }) {
       </div>
 
       <nav aria-label="Admin navigation" className="flex-1 overflow-y-auto px-3 py-5">
-        {adminNavigation.map((group) => (
+        {groups.map((group) => (
           <div key={group.title} className="mb-6 last:mb-0">
             <p className="px-3 pb-2 text-label-sm uppercase tracking-[0.14em] text-on-inverse/40">
               {group.title}

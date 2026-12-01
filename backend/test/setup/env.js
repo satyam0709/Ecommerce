@@ -27,10 +27,12 @@ const TEST_ENV = {
   INSTALL_LOCK_FILE: ".installed-test",
   INSTALLATION_SETUP_TOKEN: "test-installation-setup-token-minimum-32",
   MAIL_FROM: "no-reply@test.local",
+  EMAIL_PROVIDER: "brevo",
+  EMAIL_API_KEY: "test-brevo-api-key",
+  EMAIL_FROM: "Loom & Line <no-reply@test.local>",
+  AUTH_REFRESH_COOKIE: "true",
 };
 
 for (const [key, value] of Object.entries(TEST_ENV)) {
-  if (process.env[key] === undefined) {
-    process.env[key] = value;
-  }
+  process.env[key] = value;
 }

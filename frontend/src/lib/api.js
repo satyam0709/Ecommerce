@@ -2,15 +2,17 @@ import { notifyStorefrontSync } from "@/lib/realtime";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
-const TOKEN_KEY = "ll_access_token";
 const REFRESH_KEY = "ll_refresh_token";
+const LEGACY_TOKEN_KEY = "ll_access_token";
+const SESSION_REMEMBER_KEY = "ll_session_remember";
+const ADMIN_HINT_COOKIE = "ll_admin_hint";
 export const SESSION_KEY = "ll_session_id";
+let accessToken = null;
+let refreshInFlight = null;
+let authGeneration = 0;
 
 export function getAccessToken() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  return window.localStorage.getItem(TOKEN_KEY) ?? window.sessionStorage.getItem(TOKEN_KEY);
+  return accessToken;
 }
 
 export function getRefreshToken() {
@@ -24,24 +26,59 @@ export function setTokens(access, refresh, rememberMe = false) {
   if (typeof window === "undefined") {
     return;
   }
+  authGeneration += 1;
+  accessToken = access ?? null;
+  window.localStorage.removeItem(LEGACY_TOKEN_KEY);
+  window.sessionStorage.removeItem(LEGACY_TOKEN_KEY);
   const storage = rememberMe ? window.localStorage : window.sessionStorage;
   const otherStorage = rememberMe ? window.sessionStorage : window.localStorage;
-  otherStorage.removeItem(TOKEN_KEY);
+  otherStorage.removeItem(SESSION_REMEMBER_KEY);
+  storage.setItem(SESSION_REMEMBER_KEY, "1");
   otherStorage.removeItem(REFRESH_KEY);
-  storage.setItem(TOKEN_KEY, access);
   if (refresh) {
     storage.setItem(REFRESH_KEY, refresh);
+  } else {
+    storage.removeItem(REFRESH_KEY);
   }
+  window.dispatchEvent(new CustomEvent("ll-auth-changed", { detail: { token: accessToken } }));
 }
 
 export function clearTokens() {
   if (typeof window === "undefined") {
     return;
   }
-  window.localStorage.removeItem(TOKEN_KEY);
+  authGeneration += 1;
+  accessToken = null;
+  window.localStorage.removeItem(LEGACY_TOKEN_KEY);
+  window.dispatchEvent(new CustomEvent("ll-auth-changed", { detail: { token: null } }));
   window.localStorage.removeItem(REFRESH_KEY);
-  window.sessionStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(SESSION_REMEMBER_KEY);
+  window.sessionStorage.removeItem(LEGACY_TOKEN_KEY);
   window.sessionStorage.removeItem(REFRESH_KEY);
+  window.sessionStorage.removeItem(SESSION_REMEMBER_KEY);
+  setAdminRouteHint(false);
+}
+
+export function setAdminRouteHint(isAdmin) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = isAdmin
+    ? `${ADMIN_HINT_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=2592000${secure}`
+    : `${ADMIN_HINT_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0${secure}`;
+}
+
+export function hasSessionCredential() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return Boolean(
+    window.localStorage.getItem(REFRESH_KEY) ||
+    window.sessionStorage.getItem(REFRESH_KEY) ||
+    window.localStorage.getItem(SESSION_REMEMBER_KEY) ||
+    window.sessionStorage.getItem(SESSION_REMEMBER_KEY),
+  );
 }
 
 export function getSessionId() {
@@ -66,6 +103,58 @@ export class ApiError extends Error {
   }
 }
 
+const AUTH_ENTRY_PATHS = new Set([
+  "/auth/login",
+  "/auth/admin/login",
+  "/auth/register",
+  "/auth/google",
+  "/auth/refresh",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-email",
+  "/auth/resend-otp",
+]);
+
+async function refreshAccessToken() {
+  if (!refreshInFlight) {
+    const requestRefresh = async () => {
+      const generation = authGeneration;
+      const refreshToken = getRefreshToken();
+      const rememberMe =
+        typeof window !== "undefined" && window.localStorage.getItem(SESSION_REMEMBER_KEY) === "1";
+      const response = await fetch(`${API_BASE}/auth/refresh`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-session-id": getSessionId() },
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+        credentials: "include",
+      });
+      const payload = await response.json();
+      if (generation !== authGeneration) {
+        return null;
+      }
+      if (!response.ok || !payload.success) {
+        clearTokens();
+        return null;
+      }
+      setTokens(payload.data.accessToken, payload.data.refreshToken, rememberMe);
+      return payload.data.accessToken;
+    };
+    const lockManager = typeof navigator === "undefined" ? null : navigator.locks;
+    const operation = lockManager
+      ? lockManager.request("loomline-auth-refresh", requestRefresh)
+      : requestRefresh();
+    refreshInFlight = operation
+      .catch(() => {
+        clearTokens();
+        return null;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
 export async function api(path, options = {}) {
   const { auth = true, raw = false, body, headers, ...rest } = options;
   const requestHeaders = new Headers(headers);
@@ -86,29 +175,11 @@ export async function api(path, options = {}) {
       credentials: "include",
     });
   let response = await request();
-  if (response.status === 401 && auth && path !== "/auth/refresh") {
-    const refreshToken = getRefreshToken();
-    if (refreshToken) {
-      try {
-        const refreshResponse = await fetch(`${API_BASE}/auth/refresh`, {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-session-id": getSessionId() },
-          body: JSON.stringify({ refreshToken }),
-          credentials: "include",
-        });
-        const refreshPayload = await refreshResponse.json();
-        if (refreshResponse.ok && refreshPayload.success) {
-          const rememberMe = Boolean(window.localStorage.getItem(REFRESH_KEY));
-          setTokens(refreshPayload.data.accessToken, refreshPayload.data.refreshToken, rememberMe);
-          token = refreshPayload.data.accessToken;
-          requestHeaders.set("authorization", `Bearer ${token}`);
-          response = await request();
-        } else {
-          clearTokens();
-        }
-      } catch {
-        clearTokens();
-      }
+  if (response.status === 401 && auth && !AUTH_ENTRY_PATHS.has(path)) {
+    token = await refreshAccessToken();
+    if (token) {
+      requestHeaders.set("authorization", `Bearer ${token}`);
+      response = await request();
     }
   }
 
@@ -151,18 +222,30 @@ export async function apiList(path, options = {}) {
   const requestHeaders = new Headers(headers);
   requestHeaders.set("content-type", "application/json");
   requestHeaders.set("x-session-id", getSessionId());
-  const token = getAccessToken();
+  let token = getAccessToken();
   if (auth && token) {
     requestHeaders.set("authorization", `Bearer ${token}`);
   }
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...rest,
-    headers: requestHeaders,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    credentials: "include",
-  });
+  const request = () =>
+    fetch(`${API_BASE}${path}`, {
+      ...rest,
+      headers: requestHeaders,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: "include",
+    });
+  let response = await request();
+  if (response.status === 401 && auth && !AUTH_ENTRY_PATHS.has(path)) {
+    token = await refreshAccessToken();
+    if (token) {
+      requestHeaders.set("authorization", `Bearer ${token}`);
+      response = await request();
+    }
+  }
   const payload = await response.json();
   if (!response.ok || !payload.success) {
+    if (response.status === 401) {
+      clearTokens();
+    }
     throw new ApiError(
       payload.message ?? "Request failed",
       response.status,

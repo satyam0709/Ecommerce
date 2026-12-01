@@ -27,6 +27,7 @@ const corsOptions = {
     "X-Requested-With",
     "X-Request-Id",
     "X-Session-Id",
+    "X-Order-Lookup-Token",
     "X-Installation-Token",
   ],
   exposedHeaders: ["X-Request-Id", "RateLimit", "RateLimit-Policy", "Retry-After"],
@@ -49,7 +50,7 @@ export const apiRateLimiter = rateLimit({
 });
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: env.NODE_ENV === "test" ? env.RATE_LIMIT_MAX : 30,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: {
@@ -58,7 +59,32 @@ export const authRateLimiter = rateLimit({
     code: "AUTH_RATE_LIMITED",
   },
 });
+export const loginRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "test" ? env.RATE_LIMIT_MAX : 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    message: "Too many sign-in attempts. Please try again later.",
+    code: "LOGIN_RATE_LIMITED",
+  },
+});
+export const adminLoginRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "test" ? env.RATE_LIMIT_MAX : 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    message: "Too many admin sign-in attempts. Please try again later.",
+    code: "ADMIN_LOGIN_RATE_LIMITED",
+  },
+});
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const REFRESH_COOKIE = "ll_refresh";
 /**
  * Rejects unsafe requests that carry a browser Origin outside the allowlist.
  * Requests without an Origin (server-to-server, CLI clients) are allowed;
@@ -71,6 +97,17 @@ export const verifyRequestOrigin = (req, _res, next) => {
   }
   const origin = req.get("origin");
   if (!origin) {
+    const hasRefreshCookie = (req.get("cookie") ?? "")
+      .split(";")
+      .some((cookie) => cookie.trim().startsWith(`${REFRESH_COOKIE}=`));
+    if (hasRefreshCookie) {
+      next(
+        new AppError("Origin header is required for refresh-cookie requests", 403, {
+          code: "ORIGIN_REQUIRED",
+        }),
+      );
+      return;
+    }
     next();
     return;
   }

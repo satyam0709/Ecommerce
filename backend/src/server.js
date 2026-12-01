@@ -3,11 +3,28 @@ import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { env, isProduction } from "./config/env.js";
 import { logger } from "./lib/logger.js";
+import { closeRealtime, initRealtime } from "./lib/realtime.js";
+import { User } from "./models/identity.js";
+import { expireOnlineReservations } from "./services/payment-state.js";
 const app = createApp();
 const server = createServer(app);
+initRealtime(server);
 let shuttingDown = false;
+let legacyRefreshTokensMigrated = false;
 let retryTimer;
+let reservationTimer;
 let retryDelayMs = 2_000;
+function startReservationWorker() {
+  if (reservationTimer) {
+    return;
+  }
+  reservationTimer = setInterval(() => {
+    void expireOnlineReservations().catch((error) => {
+      logger.error({ err: error }, "Failed to expire online payment reservations");
+    });
+  }, 30_000);
+  reservationTimer.unref();
+}
 function scheduleDatabaseRetry() {
   retryTimer = setTimeout(() => {
     retryTimer = undefined;
@@ -19,7 +36,21 @@ function scheduleDatabaseRetry() {
 async function ensureDatabase() {
   try {
     await connectDatabase();
+    if (!legacyRefreshTokensMigrated) {
+      const result = await User.collection.updateMany(
+        { refreshTokenHash: { $exists: true } },
+        { $unset: { refreshTokenHash: "" } },
+      );
+      if (result.modifiedCount > 0) {
+        logger.info(
+          { migratedUsers: result.modifiedCount },
+          "Removed legacy single-device refresh tokens; users must sign in again",
+        );
+      }
+      legacyRefreshTokensMigrated = true;
+    }
     retryDelayMs = 2_000;
+    startReservationWorker();
   } catch (error) {
     logger.error({ err: error, retryInMs: retryDelayMs }, "MongoDB connection failed");
     if (isProduction) {
@@ -41,12 +72,17 @@ async function shutdown(signal) {
     clearTimeout(retryTimer);
     retryTimer = undefined;
   }
+  if (reservationTimer) {
+    clearInterval(reservationTimer);
+    reservationTimer = undefined;
+  }
   const forceTimer = setTimeout(() => {
     logger.error({ timeoutMs: env.SHUTDOWN_TIMEOUT_MS }, "Graceful shutdown timed out");
     process.exit(1);
   }, env.SHUTDOWN_TIMEOUT_MS);
   forceTimer.unref();
   try {
+    await closeRealtime();
     await new Promise((resolve, reject) => {
       server.close((error) => {
         if (error) {

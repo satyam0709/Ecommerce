@@ -37,7 +37,7 @@ export function AdminTopbar({ onOpenMenu }) {
             </span>
           </>
         ) : (
-          <Link href="/login" className="text-label-sm text-accent hover:underline">
+          <Link href="/admin/login" className="text-label-sm text-accent hover:underline">
             Sign in
           </Link>
         )}

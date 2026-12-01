@@ -458,7 +458,7 @@ export function SiteHeader() {
       {/* Secondary Dynamic Category Bar with REQ Island Mega-Menu */}
       <div ref={megaRef} className="relative hidden bg-page md:block">
         <Container className="flex h-11 items-center justify-between text-body-sm">
-          <div className="flex min-w-0 items-center gap-5">
+          <div className="flex min-w-0 flex-1 items-center gap-5">
             <button
               type="button"
               onClick={() => setMegaOpen((o) => !o)}
@@ -475,7 +475,7 @@ export function SiteHeader() {
             </button>
             <div className="h-4 w-px shrink-0 bg-line" />
 
-            <nav className="flex items-center gap-5 overflow-x-auto scrollbar-none">
+            <nav className="flex flex-1 items-center justify-between gap-4 overflow-x-auto pr-4 scrollbar-none">
               {navCategories.map((cat) => {
                 const isActive =
                   (cat.slug && activeCategorySlug === cat.slug) ||

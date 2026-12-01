@@ -13,7 +13,7 @@ import "./env.js";
 import { createApp } from "../../src/app.js";
 import { hashPassword } from "../../src/password-for-test.js";
 import { signJwt } from "../../src/lib/jwt.js";
-import { User, Role } from "../../src/models/identity.js";
+import { User, Role, Session } from "../../src/models/identity.js";
 import supertest from "supertest";
 
 /** The Express app instance used across all integration tests. */
@@ -141,8 +141,21 @@ export async function seedTestUsers() {
       { upsert: true, returnDocument: "after" },
     );
 
+    const session = await Session.create({
+      userId: user._id,
+      familyId: `test-${user._id}-${Date.now()}`,
+      refreshTokenHash: hash,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    });
+
     const token = signJwt(
-      { sub: String(user._id), role: user.role, email: user.email, type: "access" },
+      {
+        sub: String(user._id),
+        role: user.role,
+        email: user.email,
+        sid: String(session._id),
+        type: "access",
+      },
       process.env.JWT_SECRET,
       "1h",
     );

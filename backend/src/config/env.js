@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 import { z } from "zod";
-dotenv.config({ quiet: true });
+if (process.env.NODE_ENV !== "test") {
+  dotenv.config({ quiet: true });
+}
 
 const optionalBoolean = z.preprocess(
   (value) => {
@@ -51,6 +53,11 @@ const envSchema = z
     JWT_ACCESS_TTL: z.string().default("15m"),
     JWT_REFRESH_TTL: z.string().default("30d"),
     OTP_TTL_MINUTES: z.coerce.number().int().min(1).default(10),
+    OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().min(30).max(3600).default(60),
+    LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
+    LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    AUTH_REFRESH_COOKIE: optionalBoolean.default(true),
+    AUTH_REFRESH_COOKIE_SAME_SITE: z.enum(["strict", "lax", "none"]).default("lax"),
     // Uploads
     UPLOAD_DIR: z.string().default("uploads"),
     MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(25).default(5),

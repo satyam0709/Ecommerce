@@ -2,7 +2,7 @@ import { env } from "../config/env.js";
 import { AppError } from "../lib/AppError.js";
 import { verifyJwt } from "../lib/jwt.js";
 import { permissionKey, SYSTEM_ROLES } from "../lib/permissions.js";
-import { Role, User } from "../models/index.js";
+import { Role, Session, User } from "../models/index.js";
 function extractToken(header) {
   if (!header) {
     return null;
@@ -19,6 +19,17 @@ export async function resolveUser(token) {
   }
   if (payload.type !== "access") {
     throw AppError.unauthorized("Invalid token type");
+  }
+  if (
+    !payload.sid ||
+    !(await Session.exists({
+      _id: payload.sid,
+      userId: payload.sub,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    }))
+  ) {
+    throw AppError.unauthorized("Session has been revoked");
   }
   const user = await User.findById(payload.sub).lean();
   if (!user) {
@@ -46,6 +57,7 @@ export async function resolveUser(token) {
     email: user.email,
     role: user.role,
     permissions,
+    sessionId: String(payload.sid),
   };
 }
 export const requireAuth = async (req, _res, next) => {

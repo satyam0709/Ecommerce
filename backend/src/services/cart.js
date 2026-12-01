@@ -2,12 +2,17 @@ import { AppError } from "../lib/AppError.js";
 import { roundMoney } from "../lib/utils.js";
 import { isValidObjectId } from "mongoose";
 import { Product } from "../models/catalog.js";
-import { Coupon, ShippingMethod } from "../models/commerce.js";
+import { Coupon, CouponRedemption, ShippingMethod } from "../models/commerce.js";
 import { Setting } from "../models/system.js";
 import { calculateTax } from "./tax.js";
-export async function resolveLines(inputs) {
+import { couponCustomerKey } from "./coupon-redemption.js";
+export async function resolveLines(inputs, session) {
   const ids = [...new Set(inputs.map((input) => input.productId))];
-  const products = await Product.find({ _id: { $in: ids } }).lean();
+  const productQuery = Product.find({ _id: { $in: ids } });
+  if (session) {
+    productQuery.session(session);
+  }
+  const products = await productQuery.lean();
   const map = new Map(products.map((product) => [String(product._id), product]));
   return inputs.map((input) => {
     const product = map.get(String(input.productId));
@@ -47,8 +52,19 @@ export async function resolveLines(inputs) {
     };
   });
 }
-export async function evaluateCoupon(code, userId, subtotal, lines, orderCount = 1) {
-  const coupon = await Coupon.findOne({ code: code.toUpperCase().trim() }).lean();
+export async function evaluateCoupon(
+  code,
+  userId,
+  subtotal,
+  lines,
+  orderCount = 1,
+  { session, customerEmail } = {},
+) {
+  const couponQuery = Coupon.findOne({ code: code.toUpperCase().trim() });
+  if (session) {
+    couponQuery.session(session);
+  }
+  const coupon = await couponQuery.lean();
   if (!coupon || !coupon.isActive) {
     throw AppError.badRequest("Invalid coupon code");
   }
@@ -66,6 +82,20 @@ export async function evaluateCoupon(code, userId, subtotal, lines, orderCount =
     (!userId || !coupon.customerIds.some((id) => String(id) === userId))
   ) {
     throw AppError.badRequest("This coupon is not available for your account");
+  }
+  if (coupon.perCustomerLimit > 0 && customerEmail) {
+    const customerKey = couponCustomerKey(customerEmail);
+    const redemptionQuery = CouponRedemption.countDocuments({
+      couponId: coupon._id,
+      customerKey,
+      status: { $in: ["reserved", "redeemed"] },
+    });
+    if (session) {
+      redemptionQuery.session(session);
+    }
+    if ((await redemptionQuery) >= coupon.perCustomerLimit) {
+      throw AppError.badRequest("This coupon has reached its per-customer usage limit");
+    }
   }
   if (coupon.firstOrderOnly && orderCount > 0) {
     throw AppError.badRequest("This coupon is valid for first orders only");
@@ -88,7 +118,12 @@ export async function evaluateCoupon(code, userId, subtotal, lines, orderCount =
   const discount = roundMoney(
     Math.min(rawDiscount, coupon.maxDiscount > 0 ? coupon.maxDiscount : rawDiscount, subtotal),
   );
-  return { coupon, discount, freeShipping: coupon.freeShipping };
+  return {
+    coupon,
+    discount,
+    freeShipping: coupon.freeShipping,
+    eligibleLineIds: eligible.map((line) => String(line.id)),
+  };
 }
 export async function computeTotals(input) {
   const subtotal = roundMoney(input.lines.reduce((sum, line) => sum + line.lineTotal, 0));
@@ -99,21 +134,39 @@ export async function computeTotals(input) {
         subtotal,
         input.lines,
         input.orderCount ?? 1,
+        { session: input.session, customerEmail: input.customerEmail },
       )
     : null;
-  const shippingSettings = await Setting.findOne({ key: "shipping" }).lean();
+  const shippingSettingsQuery = Setting.findOne({ key: "shipping" });
+  if (input.session) {
+    shippingSettingsQuery.session(input.session);
+  }
+  const shippingSettings = await shippingSettingsQuery.lean();
   const shippingConfig = shippingSettings?.value ?? {};
   const defaultCharge = Number(shippingConfig.defaultCharge ?? 49);
   const freeShippingThreshold = Number(shippingConfig.freeShippingThreshold ?? 999);
   let shippingMethod = null;
+  if (!input.shippingMethodId) {
+    const shippingMethodsQuery = ShippingMethod.countDocuments({ isActive: true });
+    if (input.session) {
+      shippingMethodsQuery.session(input.session);
+    }
+    if ((await shippingMethodsQuery) > 0) {
+      throw AppError.badRequest("Select an available shipping method for your address");
+    }
+  }
   if (input.shippingMethodId) {
     if (!isValidObjectId(input.shippingMethodId)) {
       throw AppError.badRequest("Selected shipping method is unavailable");
     }
-    shippingMethod = await ShippingMethod.findOne({
+    const shippingMethodQuery = ShippingMethod.findOne({
       _id: input.shippingMethodId,
       isActive: true,
-    }).lean();
+    });
+    if (input.session) {
+      shippingMethodQuery.session(input.session);
+    }
+    shippingMethod = await shippingMethodQuery.lean();
     if (!shippingMethod) {
       throw AppError.badRequest("Selected shipping method is unavailable");
     }
@@ -140,16 +193,40 @@ export async function computeTotals(input) {
   if (evaluation?.freeShipping) {
     shippingCharges = 0;
   }
+  const discount = evaluation?.discount ?? 0;
+  const eligibleIds = new Set(evaluation?.eligibleLineIds ?? []);
+  const eligibleSubtotal = input.lines.reduce(
+    (sum, line) => sum + (eligibleIds.has(String(line.id)) ? line.lineTotal : 0),
+    0,
+  );
+  const eligibleIndexes = input.lines
+    .map((line, index) => (eligibleIds.has(String(line.id)) ? index : -1))
+    .filter((index) => index >= 0);
+  const lineDiscounts = input.lines.map(() => 0);
+  let allocatedDiscount = 0;
+  for (const [eligibleIndex, lineIndex] of eligibleIndexes.entries()) {
+    const line = input.lines[lineIndex];
+    const lineDiscount =
+      eligibleIndex === eligibleIndexes.length - 1
+        ? roundMoney(discount - allocatedDiscount)
+        : roundMoney((discount * line.lineTotal) / eligibleSubtotal);
+    lineDiscounts[lineIndex] = lineDiscount;
+    allocatedDiscount = roundMoney(allocatedDiscount + lineDiscount);
+  }
+  const taxLines = input.lines.map((line, index) => ({
+    ...line,
+    amount: roundMoney(line.lineTotal - lineDiscounts[index]),
+  }));
   const tax = await calculateTax(
-    input.lines.map((line) => ({
-      amount: line.lineTotal,
+    taxLines.map((line) => ({
+      amount: line.amount,
       productId: line.productId,
       categoryId: line.categoryId,
       hsnCode: line.hsnCode,
     })),
     input.shippingState ?? "",
+    input.session,
   );
-  const discount = evaluation?.discount ?? 0;
   const total = roundMoney(Math.max(0, subtotal - discount + shippingCharges + tax.total));
   return {
     subtotal,
@@ -160,5 +237,7 @@ export async function computeTotals(input) {
     couponCode: evaluation?.coupon.code ?? "",
     couponId: evaluation?.coupon._id ?? null,
     freeShipping: evaluation?.freeShipping ?? false,
+    lineDiscounts,
+    lineTaxes: tax.lines.map((line) => line.total),
   };
 }
