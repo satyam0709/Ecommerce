@@ -28,7 +28,7 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
     dateFilter.$lte = new Date(String(query.to));
   }
   const orderFilter = Object.keys(dateFilter).length ? { createdAt: dateFilter } : {};
-  const [orders, allOrders, customers, products, lowStockProducts, topProducts, monthly] =
+  const [orders, allOrders, customers, products, lowStockProducts, topProducts, monthly, yearly] =
     await Promise.all([
       Order.find(orderFilter).sort({ createdAt: -1 }).lean(),
       Order.countDocuments(),
@@ -61,6 +61,17 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
         { $sort: { "_id.year": 1, "_id.month": 1 } },
         { $limit: 24 },
       ]),
+      Order.aggregate([
+        { $match: orderFilter },
+        {
+          $group: {
+            _id: { year: { $year: "$createdAt" } },
+            revenue: { $sum: "$total" },
+            orders: { $sum: 1 },
+          },
+        },
+        { $sort: { "_id.year": 1 } },
+      ]),
     ]);
   const revenue = roundMoney(orders.reduce((sum, order) => sum + order.total, 0));
   const count = (status) => orders.filter((order) => order.status === status).length;
@@ -76,8 +87,15 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
     allTimeOrders: allOrders,
     totalCustomers: customers,
     totalProducts: products,
-    pendingOrders:
-      count("Order Placed") + count("Order Confirmed") + count("Processing") + count("Packed"),
+    pendingOrders: [
+      "Order Placed",
+      "Order Confirmed",
+      "Processing",
+      "Packed",
+      "Shipped",
+      "Out for Delivery",
+      "Return Requested",
+    ].reduce((sum, status) => sum + count(status), 0),
     completedOrders: count("Delivered"),
     cancelledOrders: count("Cancelled"),
     refundedOrders: count("Refunded"),
@@ -93,6 +111,11 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
     topSellingProducts: topProducts,
     salesGraph: monthly.map((item) => ({
       label: `${item._id.year}-${String(item._id.month).padStart(2, "0")}`,
+      revenue: roundMoney(item.revenue),
+      orders: item.orders,
+    })),
+    yearlyGraph: yearly.map((item) => ({
+      label: String(item._id.year),
       revenue: roundMoney(item.revenue),
       orders: item.orders,
     })),

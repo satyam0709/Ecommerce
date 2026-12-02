@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { API_BASE } from "@/lib/api";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
+import { triggerFlyToCart } from "@/components/ui/FlyToCart";
 import { useShop } from "@/lib/shop";
 /** Resolve backend upload paths (and leave external / data URLs untouched). */
 export function resolveImage(value) {
@@ -77,7 +78,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
       (variant) => variant.isEnabled !== false && Number(variant.stock ?? 0) > 0,
     ) ?? product.variants?.find((variant) => variant.isEnabled !== false);
   const rating = Number(product.ratingAverage ?? 0);
-  const handleQuickAdd = async () => {
+  const handleQuickAdd = async (event) => {
     setAdding(true);
     try {
       await addToCart({
@@ -86,6 +87,10 @@ export function ProductCard({ product, className, layout = "grid" }) {
         size: firstVariant?.size ?? "",
         color: firstVariant?.color ?? "",
         quantity: 1,
+      });
+      triggerFlyToCart({
+        sourceEl: event?.currentTarget,
+        imageSrc: product.images?.[0] || "",
       });
     } catch {
       // addToCart already reports the error via toast.

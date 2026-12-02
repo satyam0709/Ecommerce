@@ -398,15 +398,24 @@ export function SiteHeader() {
 
             <Link
               href="/cart"
+              data-cart-target="true"
               aria-label="Shopping Cart"
               className="relative flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-ink transition-colors hover:bg-accent-soft"
             >
-              <ShoppingBag className="size-5" />
+              <motion.span
+                key={`bag-${cartCount}`}
+                initial={{ scaleX: 1.25, scaleY: 0.78 }}
+                animate={{ scaleX: 1, scaleY: 1 }}
+                transition={{ type: "spring", stiffness: 520, damping: 18 }}
+                className="inline-flex"
+              >
+                <ShoppingBag className="size-5" />
+              </motion.span>
               <motion.span
                 key={cartCount}
-                initial={{ scale: 0.7 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                initial={{ scale: 0.5, y: -4 }}
+                animate={{ scale: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 600, damping: 20 }}
                 className="flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-on-accent"
               >
                 {cartCount}

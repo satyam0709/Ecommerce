@@ -54,7 +54,11 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     queueMicrotask(() => void load());
   }, [load]);
-  const graph = useMemo(() => data?.salesGraph ?? [], [data]);
+  const [period, setPeriod] = useState("monthly");
+  const graph = useMemo(
+    () => (period === "yearly" ? (data?.yearlyGraph ?? []) : (data?.salesGraph ?? [])),
+    [data, period],
+  );
   const maxRevenue = useMemo(
     () => Math.max(1, ...graph.map((point) => Number(point.revenue ?? 0))),
     [graph],
@@ -159,9 +163,24 @@ export default function AdminDashboardPage() {
               <h2 className="text-h3">Revenue over time</h2>
               <p className="text-body-sm text-muted">Monthly revenue from orders</p>
             </div>
-            <Badge variant="outline">
-              {graph.length} month{graph.length === 1 ? "" : "s"}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-full border border-line p-0.5">
+                {["monthly", "yearly"].map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setPeriod(option)}
+                    className={`rounded-full px-3 py-1 text-body-sm capitalize ${period === option ? "bg-accent text-white" : "text-muted"}`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+              <Badge variant="outline">
+                {graph.length} {period === "yearly" ? "year" : "month"}
+                {graph.length === 1 ? "" : "s"}
+              </Badge>
+            </div>
           </div>
           {graph.length === 0 ? (
             <p className="rounded-md border border-dashed border-line-strong px-4 py-12 text-center text-body text-muted">
@@ -174,7 +193,7 @@ export default function AdminDashboardPage() {
                 const height = Math.max(4, Math.round((revenue / maxRevenue) * 100));
                 return (
                   <div
-                    key={`${point.label ?? "month"}-${index}`}
+                    key={`${point.label ?? "period"}-${index}`}
                     className="flex h-full min-w-12 flex-1 flex-col items-center justify-end gap-2"
                   >
                     <div className="flex h-full w-full items-end">

@@ -19,6 +19,7 @@ import { siteConfig } from "@/constants/site";
 import { apiGet, apiList, apiPost, errorMessage } from "@/lib/api";
 import { money, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
+import { triggerFlyToCart } from "@/components/ui/FlyToCart";
 import { useShop } from "@/lib/shop";
 function unique(values) {
   return [...new Set(values.filter((value) => Boolean(value && value.trim())))];
@@ -167,7 +168,7 @@ export default function ProductDetailPage() {
         product._id,
     ),
   );
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (event) => {
     if (!product) return;
     setAdding(true);
     try {
@@ -177,6 +178,10 @@ export default function ProductDetailPage() {
         size: selectedSize,
         color: selectedColor,
         quantity,
+      });
+      triggerFlyToCart({
+        sourceEl: event?.currentTarget,
+        imageSrc: product.images?.[0] || "",
       });
     } catch {
       // Toast is shown by useShop.
