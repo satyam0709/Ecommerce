@@ -17,8 +17,8 @@ const fields = [
   { name: "slug", label: "Slug", table: false, hint: "Leave blank to generate from the name." },
   { name: "description", label: "Description", kind: "textarea", table: false },
   { name: "parentId", label: "Parent category", kind: "select", table: false, options: [] },
-  { name: "image", label: "Image URL", table: false },
-  { name: "banner", label: "Banner URL", table: false },
+  { name: "image", label: "Category image", kind: "image", table: false },
+  { name: "banner", label: "Category banner", kind: "image", table: false },
   { name: "displayOrder", label: "Display order", kind: "number", transform: numeric },
   { name: "seo.title", label: "SEO title", form: true, table: false },
   {

@@ -689,6 +689,60 @@ authRouter.post(
     });
   },
 );
+authRouter.post("/mobile/send-otp", requireAuth, async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) {
+    throw AppError.notFound("User not found");
+  }
+  if (!user.mobile) {
+    throw AppError.badRequest("Add a mobile number to your profile first");
+  }
+  if (user.mobileVerified) {
+    ok(res, req, { verified: true }, "Mobile number is already verified");
+    return;
+  }
+  const code = generateOtp();
+  await OtpToken.deleteMany({ identifier: user.mobile, purpose: "verify" });
+  await OtpToken.create({
+    identifier: user.mobile,
+    channel: "sms",
+    purpose: "verify",
+    codeHash: await hashPassword(code),
+    expiresAt: new Date(Date.now() + env.OTP_TTL_MINUTES * 60_000),
+  });
+  ok(res, req, { sent: true }, "Mobile verification code generated");
+});
+
+authRouter.post(
+  "/mobile/verify",
+  requireAuth,
+  validate({ body: z.object({ otp: z.string().min(4).max(12) }) }),
+  async (req, res) => {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      throw AppError.notFound("User not found");
+    }
+    if (!user.mobile) {
+      throw AppError.badRequest("No mobile number on profile");
+    }
+    const token = await OtpToken.findOne({
+      identifier: user.mobile,
+      channel: "sms",
+      purpose: "verify",
+      usedAt: null,
+      expiresAt: { $gt: new Date() },
+    }).sort({ createdAt: -1 });
+    if (!token || !(await verifyPassword(req.body.otp, token.codeHash))) {
+      throw AppError.badRequest("Invalid or expired verification code");
+    }
+    token.usedAt = new Date();
+    await token.save();
+    user.mobileVerified = true;
+    await user.save();
+    ok(res, req, { mobileVerified: true }, "Mobile number verified");
+  },
+);
+
 authRouter.post("/forgot-password", validate({ body: z.object({ email }) }), async (req, res) => {
   const user = await User.findOne({ email: req.body.email });
   if (!user) {

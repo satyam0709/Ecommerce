@@ -30,12 +30,13 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
   const orderFilter = Object.keys(dateFilter).length ? { createdAt: dateFilter } : {};
   const [orders, allOrders, customers, products, lowStockProducts, topProducts, monthly] =
     await Promise.all([
-      Order.find(orderFilter).lean(),
+      Order.find(orderFilter).sort({ createdAt: -1 }).lean(),
       Order.countDocuments(),
       User.countDocuments({ role: "customer" }),
       Product.countDocuments(),
       Product.find({ isActive: true }).lean(),
       Order.aggregate([
+        { $match: orderFilter },
         { $unwind: "$items" },
         {
           $group: {
@@ -49,6 +50,7 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
         { $limit: 6 },
       ]),
       Order.aggregate([
+        { $match: orderFilter },
         {
           $group: {
             _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },

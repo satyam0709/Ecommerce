@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { apiDelete, apiGet, apiPost, apiPatch, errorMessage, getAccessToken } from "@/lib/api";
-import { useRealtimeSync } from "@/lib/realtime";
+import { notifyStorefrontSync, useRealtimeSync } from "@/lib/realtime";
 import { useToast } from "@/components/ui/Toast";
 const emptyCart = {
   items: [],
@@ -45,6 +45,7 @@ export function ShopProvider({ children }) {
       try {
         const data = await apiPost("/cart/items", { ...input, quantity: input.quantity ?? 1 });
         setCart(data);
+        notifyStorefrontSync();
         toast({ title: "Added to cart", variant: "success" });
       } catch (error) {
         toast({
@@ -62,6 +63,7 @@ export function ShopProvider({ children }) {
   const updateQuantity = useCallback(async (itemId, quantity) => {
     const data = await apiPatch(`/cart/items/${itemId}`, { quantity });
     setCart(data);
+    notifyStorefrontSync();
   }, []);
   const updateCartItem = useCallback(async (itemId, quantity, variantSku, size, color) => {
     const data = await apiPatch(`/cart/items/${itemId}`, {
@@ -69,19 +71,23 @@ export function ShopProvider({ children }) {
       ...(variantSku ? { variantSku, size: size ?? "", color: color ?? "" } : {}),
     });
     setCart(data);
+    notifyStorefrontSync();
   }, []);
   const removeFromCart = useCallback(async (itemId) => {
     const data = await apiDelete(`/cart/items/${itemId}`);
     setCart(data);
+    notifyStorefrontSync();
   }, []);
   const clearCart = useCallback(async () => {
     await apiDelete("/cart");
     setCart(emptyCart);
+    notifyStorefrontSync();
   }, []);
   const applyCoupon = useCallback(
     async (code) => {
       const data = await apiPost("/cart/coupon", { code });
       setCart((current) => ({ ...current, ...data }));
+      notifyStorefrontSync();
       toast({ title: "Coupon applied", variant: "success" });
     },
     [toast],

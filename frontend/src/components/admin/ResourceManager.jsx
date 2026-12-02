@@ -418,6 +418,43 @@ export function ResourceManager({
                     rows={field.kind === "json" ? 6 : 4}
                     className="font-mono"
                   />
+                ) : field.kind === "image" ? (
+                  <div className="space-y-2">
+                    {value ? (
+                      <img
+                        src={String(value)}
+                        alt=""
+                        className="h-24 w-full max-w-xs rounded-md border border-line object-cover"
+                      />
+                    ) : null}
+                    <input
+                      id={`field-${field.name}`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="block text-body-sm"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          toast({
+                            title: "Image too large",
+                            description: "Choose an image under 5 MB.",
+                            variant: "error",
+                          });
+                          event.target.value = "";
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () => setValue(field, String(reader.result));
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                    {value ? (
+                      <Button variant="ghost" size="sm" onClick={() => setValue(field, "")}>
+                        Remove image
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : field.kind === "select" ? (
                   <Select
                     id={`field-${field.name}`}

@@ -85,7 +85,22 @@ function GoogleSlot({ label, onSuccess }) {
   }, [ready, clientId, googleLogin, toast]);
 
   if (!clientId) {
-    return null;
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          toast({
+            title: "Google Sign-In not configured",
+            description: "Set NEXT_PUBLIC_GOOGLE_CLIENT_ID in frontend/.env to enable Google login.",
+            variant: "info",
+          })
+        }
+        className={cn(visualClass, "hover:border-accent hover:bg-accent-soft")}
+      >
+        {label}
+        <GoogleIcon />
+      </button>
+    );
   }
 
   return (
@@ -115,12 +130,16 @@ function GoogleSlot({ label, onSuccess }) {
 }
 
 export function SocialAuthButtons({ actionLabel = "Sign up", onSuccess }) {
-  if (!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) {
-    return null;
-  }
   return (
-    <div className="mb-8">
-      <GoogleSlot label={`${actionLabel} with Gmail`} onSuccess={onSuccess} />
+    <div className="mb-6 space-y-3">
+      <GoogleSlot label={`Continue with Google`} onSuccess={onSuccess} />
+      <div className="relative flex items-center py-1">
+        <div className="grow border-t border-line" />
+        <span className="mx-3 shrink-0 text-label-sm tracking-[0.14em] text-subtle uppercase">
+          or {actionLabel} with email
+        </span>
+        <div className="grow border-t border-line" />
+      </div>
     </div>
   );
 }

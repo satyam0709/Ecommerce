@@ -1,5 +1,8 @@
 "use client";
+import { useEffect, useMemo, useState } from "react";
 import { ResourceManager } from "@/components/admin/ResourceManager";
+import { useToast } from "@/components/ui/Toast";
+import { apiList, errorMessage } from "@/lib/api";
 function parseArray(value) {
   if (typeof value !== "string") {
     return value;
@@ -39,13 +42,23 @@ const fields = [
   },
   {
     name: "categoryId",
-    label: "Category ID",
+    label: "Category",
+    kind: "select",
     form: true,
     table: false,
-    hint: "Mongo ID of the parent category.",
+    options: [],
+    hint: "Top-level category this product belongs to.",
   },
-  { name: "subcategoryId", label: "Subcategory ID", form: true, table: false },
-  { name: "brandId", label: "Brand ID", form: true, table: false },
+  {
+    name: "subcategoryId",
+    label: "Subcategory",
+    kind: "select",
+    form: true,
+    table: false,
+    options: [],
+    hint: "Optional. Choose a subcategory under the selected category.",
+  },
+  { name: "brandId", label: "Brand", kind: "select", form: true, table: false, options: [] },
   {
     name: "regularPrice",
     label: "Regular price",
@@ -115,6 +128,57 @@ const fields = [
   { name: "isActive", label: "Active", kind: "boolean" },
 ];
 export default function AdminProductsPage() {
+  const { toast } = useToast();
+  const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([apiList("/categories?all=true&limit=200"), apiList("/brands?limit=200")])
+      .then(([cats, brandList]) => {
+        if (!active) return;
+        setCategories(cats.items);
+        setBrands(brandList.items);
+      })
+      .catch((error) => {
+        toast({
+          title: "Could not load category and brand options",
+          description: errorMessage(error),
+          variant: "error",
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
+
+  const formFields = useMemo(() => {
+    const topLevel = categories.filter((item) => !item.parentId);
+    const subs = categories.filter((item) => item.parentId);
+    const parentName = (id) => topLevel.find((item) => String(item._id) === String(id))?.name;
+    return fields.map((field) => {
+      if (field.name === "categoryId") {
+        return {
+          ...field,
+          options: topLevel.map((item) => ({ label: item.name, value: item._id })),
+        };
+      }
+      if (field.name === "subcategoryId") {
+        return {
+          ...field,
+          options: subs.map((item) => ({
+            label: `${parentName(item.parentId) ?? "?"} › ${item.name}`,
+            value: item._id,
+          })),
+        };
+      }
+      if (field.name === "brandId") {
+        return { ...field, options: brands.map((item) => ({ label: item.name, value: item._id })) };
+      }
+      return field;
+    });
+  }, [categories, brands]);
+
   return (
     <ResourceManager
       endpoint="/products"
@@ -122,7 +186,7 @@ export default function AdminProductsPage() {
       title="Products"
       description="Manage product details, pricing, media, tags and variants."
       searchPlaceholder="Search products by name or SKU…"
-      fields={fields}
+      fields={formFields}
       defaultValues={{
         status: "draft",
         regularPrice: 0,

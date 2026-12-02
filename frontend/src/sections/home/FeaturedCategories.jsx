@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/Container";
 const FALLBACK_IMAGES = [
   "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
   "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg",
+  "/images/products/girl/frock",
   "/images/products/kid/OIP.webp",
 ];
 
@@ -17,8 +18,8 @@ const FALLBACK_CATEGORIES = [
     name: "Men",
     countLabel: "Essential & Tailored",
     slug: "men",
-    description: "Tailored overshirts, Japanese denim, organic tees, and merino wool knits.",
-    tag: "Essential & Tailored",
+    description: "Tailored oxford shirts, utility jackets, slim denim, and organic cotton tees.",
+    tag: "Men's Collection",
     image: FALLBACK_IMAGES[0],
   },
   {
@@ -26,19 +27,27 @@ const FALLBACK_CATEGORIES = [
     name: "Women",
     countLabel: "Refined & Modern",
     slug: "women",
-    description: "Flowing trench coats, rib-knit midi dresses, crisp poplin, and relaxed trousers.",
-    tag: "Refined & Modern",
+    description: "Flowing dresses, artisanal kurtis, crisp poplin shirts, and tailored jackets.",
+    tag: "Women's Collection",
     image: FALLBACK_IMAGES[1],
   },
   {
-    id: "accessories",
-    name: "Editorial & Accents",
-    countLabel: "Handcrafted",
-    slug: "accessories",
-    description:
-      "Vegetable-tanned leather totes, cashmere scarves, structured caps, and brass accents.",
-    tag: "Handcrafted",
+    id: "girls",
+    name: "Girls",
+    countLabel: "Playful & Bright",
+    slug: "girls",
+    description: "Floral frocks, cozy winter jackets, stretch denim, and everyday cotton tees.",
+    tag: "Girls' Collection",
     image: FALLBACK_IMAGES[2],
+  },
+  {
+    id: "boys",
+    name: "Kids (Boys)",
+    countLabel: "Built for Play",
+    slug: "boys",
+    description: "All-weather bomber jackets, rugged denim jeans, smart shirts, and soft tees.",
+    tag: "Boys' Collection",
+    image: FALLBACK_IMAGES[3],
   },
 ];
 

@@ -4,7 +4,7 @@ import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { logActivity } from "../lib/activity.js";
-import { emitToPermission } from "../lib/realtime.js";
+import { emitToPermission, emitToUser } from "../lib/realtime.js";
 import { storeMany } from "../lib/upload.js";
 import {
   requireAuth,
@@ -34,14 +34,17 @@ import { inTransaction } from "../services/transaction.js";
 import { assertOrderTransition } from "../services/order-lifecycle.js";
 const admin = [requireAuth, requireAdmin];
 function sessionId(req) {
-  const header = req.get?.("x-session-id");
-  if (header) {
-    return String(header);
+  const raw = req.get?.("x-session-id") ?? req.body?.sessionId ?? "";
+  const cleaned = String(raw).trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  return cleaned || "anonymous";
+}
+function emitCartUpdated(cart, totals) {
+  if (cart?.userId) {
+    emitToUser(String(cart.userId), "cart:updated", {
+      itemCount: cart.items?.length ?? 0,
+      total: totals?.total ?? 0,
+    });
   }
-  if (req.body?.sessionId) {
-    return String(req.body.sessionId);
-  }
-  return "anonymous";
 }
 async function currentCart(req) {
   const userId = req.user?.id ?? null;
@@ -87,7 +90,7 @@ cartRouter.post(
       variantSku: z.string().default(""),
       size: z.string().default(""),
       color: z.string().default(""),
-      quantity: z.number().int().min(1).default(1),
+      quantity: z.number().int().min(1).max(99).default(1),
       sessionId: z.string().optional(),
     }),
   }),
@@ -112,6 +115,7 @@ cartRouter.post(
     }
     await cart.save();
     const { lines, totals } = await cartSummary(cart, req);
+    emitCartUpdated(cart, totals);
     ok(res, req, { items: lines, ...totals }, "Added to cart", 201);
   },
 );
@@ -120,7 +124,7 @@ cartRouter.patch(
   optionalAuth,
   validate({
     body: z.object({
-      quantity: z.number().int().min(1).default(1),
+      quantity: z.number().int().min(1).max(99).default(1),
       variantSku: z.string().optional(),
       size: z.string().optional(),
       color: z.string().optional(),
@@ -147,6 +151,7 @@ cartRouter.patch(
     }
     await cart.save();
     const { lines, totals } = await cartSummary(cart, req);
+    emitCartUpdated(cart, totals);
     ok(res, req, { items: lines, ...totals }, "Cart updated");
   },
 );
@@ -159,6 +164,7 @@ cartRouter.delete("/items/:itemId", optionalAuth, async (req, res) => {
   item.deleteOne();
   await cart.save();
   const { lines, totals } = await cartSummary(cart, req);
+  emitCartUpdated(cart, totals);
   ok(res, req, { items: lines, ...totals }, "Removed from cart");
 });
 cartRouter.delete("/", optionalAuth, async (req, res) => {
@@ -166,6 +172,7 @@ cartRouter.delete("/", optionalAuth, async (req, res) => {
   cart.items = [];
   cart.couponCode = "";
   await cart.save();
+  emitCartUpdated(cart, { total: 0 });
   ok(res, req, { items: [], subtotal: 0, total: 0 }, "Cart cleared");
 });
 cartRouter.post(

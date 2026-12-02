@@ -10,6 +10,7 @@ const SOCKET_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/ap
 );
 
 const DEFAULT_SYNC_EVENTS = [
+  "cart:updated",
   "order:placed",
   "order:status",
   "payment:confirmed",
