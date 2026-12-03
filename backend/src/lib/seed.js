@@ -728,3 +728,50 @@ export async function seedEmailTemplates() {
     );
   }
 }
+
+/**
+ * Idempotently seeds one credential each for Admin (superadmin), Staff, and User (customer).
+ * Only accounts with both email and password provided are created/updated.
+ */
+export async function seedRoleAccounts({ admin, staff, user } = {}) {
+  for (const [name, permissions] of Object.entries(SYSTEM_ROLES)) {
+    const slug = slugify(name);
+    await Role.updateOne(
+      { $or: [{ slug }, { name }] },
+      { $setOnInsert: { name, slug, permissions, isSystem: true } },
+      { upsert: true },
+    );
+  }
+
+  const specs = [
+    { spec: admin, role: "superadmin", defaultName: "Store Admin" },
+    { spec: staff, role: "staff", defaultName: "Store Staff" },
+    { spec: user, role: "customer", defaultName: "Store Customer" },
+  ];
+
+  const seeded = [];
+  for (const { spec, role, defaultName } of specs) {
+    const email = spec?.email?.trim().toLowerCase();
+    const password = spec?.password;
+    if (!email || !password) {
+      continue;
+    }
+    const passwordHash = await hashPassword(password);
+    await User.updateOne(
+      { email },
+      {
+        $setOnInsert: {
+          name: spec.name?.trim() || defaultName,
+          email,
+          passwordHash,
+          role,
+          isEmailVerified: true,
+          isActive: true,
+        },
+      },
+      { upsert: true },
+    );
+    seeded.push({ role, email });
+  }
+  return seeded;
+}

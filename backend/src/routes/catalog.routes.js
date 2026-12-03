@@ -5,7 +5,7 @@ import { AppError } from "../lib/AppError.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { logActivity } from "../lib/activity.js";
 import { slugify } from "../lib/utils.js";
-import { storeMany } from "../lib/upload.js";
+import { removeUpload, storeMany } from "../lib/upload.js";
 import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { Brand, Category, Product, SizeChart, StockMovement } from "../models/catalog.js";
@@ -218,48 +218,108 @@ brandRouter.delete("/:id", ...admin, requirePermission("brands", "delete"), asyn
 });
 /* -------------------------------- Products -------------------------------- */
 export const productRouter = Router();
-const variantSchema = z
-  .object({
-    _id: z.string().optional(),
-    size: z.string().default(""),
-    color: z.string().default(""),
-    sku: z.string().min(1),
-    stock: z.number().min(0).default(0),
-    price: z.number().min(0).default(0),
-    images: z.array(z.string()).default([]),
-    isEnabled: z.boolean().default(true),
-  })
-  .passthrough();
-const productSchema = z
-  .object({
-    name: z.string().min(2),
-    slug: z.string().optional(),
-    sku: z.string().min(1),
-    categoryId: z.string().nullable().optional(),
-    subcategoryId: z.string().nullable().optional(),
-    brandId: z.string().nullable().optional(),
-    shortDescription: z.string().optional(),
-    description: z.string().optional(),
-    regularPrice: z.number().min(0),
-    discountedPrice: z.number().min(0).optional(),
-    images: z.array(z.string()).default([]),
-    video: z.string().optional(),
-    tags: z.array(z.string()).default([]),
-    seo: z.object({ title: z.string().optional(), description: z.string().optional() }).optional(),
-    isFeatured: z.boolean().optional(),
-    isNewArrival: z.boolean().optional(),
-    isBestSeller: z.boolean().optional(),
-    isActive: z.boolean().optional(),
-    status: z.enum(["draft", "published"]).optional(),
-    hasVariants: z.boolean().optional(),
-    variants: z.array(variantSchema).default([]),
-    sizeChartId: z.string().nullable().optional(),
-    taxClassId: z.string().nullable().optional(),
-    hsnCode: z.string().optional(),
-    stock: z.number().min(0).optional(),
-    lowStockThreshold: z.number().optional(),
-  })
-  .passthrough();
+const variantSchema = z.object({
+  _id: z.string().optional(),
+  size: z.string().trim().max(32).default(""),
+  color: z.string().trim().max(32).default(""),
+  sku: z.string().trim().min(1).max(64),
+  stock: z.number().int().min(0).default(0),
+  price: z.number().min(0).default(0),
+  images: z.array(z.string().min(1)).max(10).default([]),
+  isEnabled: z.boolean().default(true),
+});
+const productSchema = z.object({
+  name: z.string().trim().min(2).max(200),
+  slug: z.string().trim().max(220).optional(),
+  sku: z.string().trim().min(1).max(64),
+  categoryId: z.string().nullable().optional(),
+  subcategoryId: z.string().nullable().optional(),
+  brandId: z.string().nullable().optional(),
+  shortDescription: z.string().max(500).optional(),
+  description: z.string().max(20000).optional(),
+  regularPrice: z.number().min(0),
+  discountedPrice: z.number().min(0).optional(),
+  images: z.array(z.string().min(1)).max(10).default([]),
+  video: z.string().max(5000000).optional(),
+  tags: z.array(z.string().trim().min(1).max(50)).max(30).default([]),
+  seo: z
+    .object({
+      title: z.string().max(160).optional(),
+      description: z.string().max(320).optional(),
+    })
+    .optional(),
+  isFeatured: z.boolean().optional(),
+  isNewArrival: z.boolean().optional(),
+  isBestSeller: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+  status: z.enum(["draft", "published"]).optional(),
+  hasVariants: z.boolean().optional(),
+  variants: z.array(variantSchema).max(200).default([]),
+  sizeChartId: z.string().nullable().optional(),
+  taxClassId: z.string().nullable().optional(),
+  hsnCode: z.string().max(32).optional(),
+  stock: z.number().int().min(0).optional(),
+  lowStockThreshold: z.number().int().min(0).optional(),
+});
+function assertValidPricing(regularPrice, discountedPrice) {
+  if (discountedPrice !== undefined && discountedPrice > 0 && discountedPrice > regularPrice) {
+    throw AppError.badRequest("Discounted price cannot exceed regular price");
+  }
+}
+function assertValidObjectIdRefs(data) {
+  for (const field of ["categoryId", "subcategoryId", "brandId", "sizeChartId", "taxClassId"]) {
+    if (data[field] && !isValidObjectId(data[field])) {
+      throw AppError.badRequest(`Invalid ${field}`);
+    }
+  }
+}
+async function normalizeVideo(video) {
+  if (!video) {
+    return "";
+  }
+  if (video.startsWith("data:")) {
+    return (await storeMany([video], "video"))[0] ?? "";
+  }
+  if (video.startsWith("/uploads/") || /^https?:\/\//i.test(video)) {
+    return video;
+  }
+  throw AppError.badRequest("Video must be an uploaded file, /uploads/ path, or http(s) URL");
+}
+async function assertUniqueVariants(variants, productSku, excludeProductId = null) {
+  if (!Array.isArray(variants) || variants.length === 0) {
+    return;
+  }
+  const seenSkus = new Set();
+  const seenCombos = new Set();
+  for (const variant of variants) {
+    const skuKey = variant.sku.trim().toLowerCase();
+    if (productSku && skuKey === productSku.trim().toLowerCase()) {
+      throw AppError.badRequest(`Variant SKU "${variant.sku}" cannot match product SKU`);
+    }
+    if (seenSkus.has(skuKey)) {
+      throw AppError.badRequest(`Duplicate variant SKU "${variant.sku}" within product`);
+    }
+    seenSkus.add(skuKey);
+    const comboKey = `${(variant.size || "").trim().toLowerCase()}::${(variant.color || "").trim().toLowerCase()}`;
+    if (seenCombos.has(comboKey)) {
+      throw AppError.badRequest(
+        `Duplicate variant combination (${variant.size || "default"} / ${variant.color || "default"})`,
+      );
+    }
+    seenCombos.add(comboKey);
+  }
+  const skuList = variants.map((v) => v.sku.trim());
+  const conflictFilter = {
+    $or: [{ sku: { $in: skuList } }, { "variants.sku": { $in: skuList } }],
+  };
+  if (excludeProductId) {
+    conflictFilter._id = { $ne: excludeProductId };
+  }
+  const existing = await Product.findOne(conflictFilter).select("sku").lean();
+  if (existing) {
+    throw AppError.conflict("One or more variant SKUs are already in use by another product");
+  }
+}
 productRouter.get("/", optionalAuth, async (req, res) => {
   const query = req.query;
   const filter = {};
@@ -341,9 +401,10 @@ productRouter.get("/", optionalAuth, async (req, res) => {
   ]);
   okList(res, req, items, total, pagination);
 });
-productRouter.get("/:id", async (req, res) => {
+productRouter.get("/:id", optionalAuth, async (req, res) => {
   const product = await Product.findOne(identifierFilter(req.params.id));
-  if (!product) {
+  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  if (!product || (!isAdmin && !product.isActive)) {
     throw AppError.notFound("Product not found");
   }
   const related = await Product.find({
@@ -365,11 +426,23 @@ productRouter.post(
   requirePermission("products", "create"),
   validate({ body: productSchema }),
   async (req, res) => {
-    const data = { ...req.body, slug: req.body.slug || slugify(req.body.name) };
-    if (await Product.findOne({ sku: data.sku })) {
+    const data = { ...req.body, slug: slugify(req.body.slug || req.body.name) };
+    if (!data.slug) {
+      throw AppError.badRequest("Product slug could not be generated");
+    }
+    assertValidObjectIdRefs(data);
+    assertValidPricing(data.regularPrice, data.discountedPrice);
+    if (await Product.findOne({ $or: [{ sku: data.sku }, { "variants.sku": data.sku }] })) {
       throw AppError.conflict("A product with this SKU already exists");
     }
+    if (await Product.findOne({ slug: data.slug })) {
+      throw AppError.conflict("A product with this slug already exists");
+    }
+    await assertUniqueVariants(data.variants, data.sku);
     data.images = await storeMany(data.images, "product");
+    if (data.video !== undefined) {
+      data.video = await normalizeVideo(data.video);
+    }
     data.variants = await Promise.all(
       data.variants.map(async (variant) => ({
         ...variant,
@@ -395,18 +468,46 @@ productRouter.patch(
   requirePermission("products", "update"),
   validate({ body: productSchema.partial() }),
   async (req, res) => {
+    const existing = await Product.findById(req.params.id);
+    if (!existing) {
+      throw AppError.notFound("Product not found");
+    }
     const data = { ...req.body };
+    assertValidObjectIdRefs(data);
+    const nextRegular = data.regularPrice ?? existing.regularPrice;
+    const nextDiscounted = data.discountedPrice ?? existing.discountedPrice;
+    assertValidPricing(nextRegular, nextDiscounted);
+    if (data.slug) {
+      data.slug = slugify(data.slug);
+      if (await Product.findOne({ slug: data.slug, _id: { $ne: existing._id } })) {
+        throw AppError.conflict("A product with this slug already exists");
+      }
+    }
+    if (data.sku && data.sku !== existing.sku) {
+      if (
+        await Product.findOne({
+          _id: { $ne: existing._id },
+          $or: [{ sku: data.sku }, { "variants.sku": data.sku }],
+        })
+      ) {
+        throw AppError.conflict("A product with this SKU already exists");
+      }
+    }
     if (data.images) {
       data.images = await storeMany(data.images, "product");
     }
+    if (data.video !== undefined) {
+      data.video = await normalizeVideo(data.video);
+    }
     if (data.variants) {
+      await assertUniqueVariants(data.variants, data.sku ?? existing.sku, existing._id);
       data.variants = await Promise.all(
         data.variants.map(async (variant) => ({
           ...variant,
           images: await storeMany(variant.images, "variant"),
         })),
       );
-      if (data.hasVariants !== false) {
+      if (data.hasVariants ?? existing.hasVariants) {
         data.stock = data.variants.reduce((sum, item) => sum + Number(item.stock || 0), 0);
       }
     }
@@ -414,9 +515,12 @@ productRouter.patch(
       returnDocument: "after",
       runValidators: true,
     });
-    if (!product) {
-      throw AppError.notFound("Product not found");
-    }
+    await logActivity(req, {
+      action: "update",
+      module: "products",
+      entityId: String(product._id),
+      details: { name: product.name },
+    });
     ok(res, req, product, "Product updated");
   },
 );
@@ -484,6 +588,33 @@ productRouter.patch(
     ok(res, req, product.images, "Gallery saved");
   },
 );
+productRouter.patch(
+  "/:id/images/primary",
+  ...admin,
+  requirePermission("products", "update"),
+  validate({
+    body: z.object({ image: z.string().min(1) }),
+  }),
+  async (req, res) => {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      throw AppError.notFound("Product not found");
+    }
+    const existing = product.images ?? [];
+    if (!existing.includes(req.body.image)) {
+      throw AppError.badRequest("Image does not belong to this product");
+    }
+    product.images = [req.body.image, ...existing.filter((img) => img !== req.body.image)];
+    await product.save();
+    await logActivity(req, {
+      action: "image-primary",
+      module: "products",
+      entityId: String(product._id),
+      details: { primary: req.body.image },
+    });
+    ok(res, req, product.images, "Primary image updated");
+  },
+);
 productRouter.delete(
   "/:id/images",
   ...admin,
@@ -496,8 +627,12 @@ productRouter.delete(
     if (!product) {
       throw AppError.notFound("Product not found");
     }
+    const hadImage = (product.images ?? []).includes(req.body.image);
     product.images = (product.images ?? []).filter((image) => image !== req.body.image);
     await product.save();
+    if (hadImage) {
+      await removeUpload(req.body.image);
+    }
     await logActivity(req, {
       action: "image-delete",
       module: "products",
@@ -505,6 +640,44 @@ productRouter.delete(
       details: { image: req.body.image },
     });
     ok(res, req, product.images, "Image removed");
+  },
+);
+productRouter.patch(
+  "/:id/variants/:variantId",
+  ...admin,
+  requirePermission("products", "update"),
+  validate({
+    body: variantSchema.partial(),
+  }),
+  async (req, res) => {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      throw AppError.notFound("Product not found");
+    }
+    const variant = product.variants.id(req.params.variantId);
+    if (!variant) {
+      throw AppError.notFound("Variant not found");
+    }
+    const nextVariant = { ...variant.toObject(), ...req.body };
+    if (req.body.images) {
+      nextVariant.images = await storeMany(req.body.images, "variant");
+    }
+    const updatedVariants = product.variants.map((v) =>
+      String(v._id) === String(req.params.variantId) ? nextVariant : v.toObject(),
+    );
+    await assertUniqueVariants(updatedVariants, product.sku, product._id);
+    Object.assign(variant, nextVariant);
+    if (product.hasVariants) {
+      product.stock = product.variants.reduce((sum, item) => sum + Number(item.stock || 0), 0);
+    }
+    await product.save();
+    await logActivity(req, {
+      action: "variant-update",
+      module: "products",
+      entityId: String(product._id),
+      details: { variantId: req.params.variantId, sku: variant.sku, isEnabled: variant.isEnabled },
+    });
+    ok(res, req, variant, "Variant updated");
   },
 );
 productRouter.post(
