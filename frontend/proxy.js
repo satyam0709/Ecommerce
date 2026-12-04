@@ -4,16 +4,28 @@ const PUBLIC_ADMIN_PATHS = new Set(["/admin/login", "/admin/installation"]);
 
 export function proxy(request) {
   const { pathname, search } = request.nextUrl;
-  // This readable hint is only for navigation; the API and AdminShell enforce actual access.
-  if (PUBLIC_ADMIN_PATHS.has(pathname) || request.cookies.get("ll_admin_hint")?.value === "1") {
+
+  if (PUBLIC_ADMIN_PATHS.has(pathname)) {
     return NextResponse.next();
   }
 
-  const loginUrl = new URL("/admin/login", request.url);
-  loginUrl.searchParams.set("next", `${pathname}${search}`);
-  return NextResponse.redirect(loginUrl);
+  const hasAdminHint = request.cookies.get("ll_admin_hint")?.value === "1";
+  if (!hasAdminHint) {
+    const loginUrl = new URL("/admin/login", request.url);
+    const targetPath = pathname === "/admin" ? "/admin/dashboard" : pathname;
+    loginUrl.searchParams.set("next", `${targetPath}${search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (pathname === "/admin") {
+    const dashboardUrl = new URL("/admin/dashboard", request.url);
+    dashboardUrl.search = search;
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin", "/admin/:path*"],
 };

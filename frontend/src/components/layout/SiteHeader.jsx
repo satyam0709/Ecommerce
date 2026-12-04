@@ -365,11 +365,11 @@ export function SiteHeader() {
                         </Link>
                         {isAdmin ? (
                           <Link
-                            href="/admin"
+                            href="/admin/dashboard"
                             className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-body-sm font-semibold text-accent transition-colors hover:bg-accent-soft"
                           >
                             <ShieldCheck className="size-4" />
-                            Admin Portal
+                            Admin Dashboard
                           </Link>
                         ) : null}
                         <button
@@ -524,12 +524,6 @@ export function SiteHeader() {
               })}
             </nav>
           </div>
-
-          <div className="ml-4 flex shrink-0 items-center gap-4 text-[12px] text-subtle">
-            <Link href="/admin" className="font-semibold text-accent hover:underline">
-              Admin Portal
-            </Link>
-          </div>
         </Container>
 
         {/* REQ-style Floating Island Mega Menu */}
@@ -641,18 +635,11 @@ export function SiteHeader() {
             </Link>
           ))}
           <Link
-            href={user ? "/account" : "/login"}
+            href={user ? (isAdmin ? "/admin/dashboard" : "/account") : "/login"}
             onClick={() => setMenuOpen(false)}
             className="border-b border-line py-3 text-body font-medium text-ink"
           >
-            {user ? `Account (${user.name})` : "Sign In"}
-          </Link>
-          <Link
-            href="/admin"
-            onClick={() => setMenuOpen(false)}
-            className="py-3 text-body font-semibold text-accent"
-          >
-            Admin Panel
+            {user ? (isAdmin ? "Admin Dashboard" : `Account (${user.name})`) : "Sign In"}
           </Link>
         </nav>
 

@@ -51,6 +51,11 @@ export default function AdminCustomersPage() {
     }
   }, [page, search, status, toast]);
   useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const nextSearch = sp.get("search");
+    if (nextSearch) setSearch(nextSearch);
+  }, []);
+  useEffect(() => {
     void load();
   }, [load, refreshKey]);
   const openCustomer = async (id) => {

@@ -730,48 +730,89 @@ export async function seedEmailTemplates() {
 }
 
 /**
- * Idempotently seeds one credential each for Admin (superadmin), Staff, and User (customer).
- * Only accounts with both email and password provided are created/updated.
+ * Idempotently seeds system roles (by unique slug) and one credential each for
+ * Super Admin, Staff, and Customer.
+ * - Preserves existing roles and permissions ($setOnInsert).
+ * - Never overwrites existing user passwords; only ensures role & roleRef assignment.
  */
 export async function seedRoleAccounts({ admin, staff, user } = {}) {
-  for (const [name, permissions] of Object.entries(SYSTEM_ROLES)) {
-    const slug = slugify(name);
-    await Role.updateOne(
-      { $or: [{ slug }, { name }] },
-      { $setOnInsert: { name, slug, permissions, isSystem: true } },
-      { upsert: true },
-    );
+  const roleEntries = [
+    ...Object.entries(SYSTEM_ROLES),
+    ["customer", []],
+  ];
+  const roleMap = new Map();
+  for (const [key, permissions] of roleEntries) {
+    const slug = slugify(key);
+    const displayName = slug.charAt(0).toUpperCase() + slug.slice(1);
+    let roleDoc = await Role.findOne({ slug });
+    if (!roleDoc) {
+      roleDoc = await Role.findOneAndUpdate(
+        { slug },
+        {
+          $setOnInsert: {
+            name: displayName,
+            slug,
+            permissions,
+            isSystem: true,
+            isActive: true,
+          },
+        },
+        { upsert: true, returnDocument: "after" },
+      );
+    }
+    roleMap.set(slug, roleDoc);
   }
 
   const specs = [
-    { spec: admin, role: "superadmin", defaultName: "Store Admin" },
-    { spec: staff, role: "staff", defaultName: "Store Staff" },
-    { spec: user, role: "customer", defaultName: "Store Customer" },
+    { label: "Admin", spec: admin, role: "superadmin", defaultName: "Store Admin" },
+    { label: "Staff", spec: staff, role: "staff", defaultName: "Store Staff" },
+    { label: "Customer", spec: user, role: "customer", defaultName: "Store Customer" },
   ];
 
-  const seeded = [];
-  for (const { spec, role, defaultName } of specs) {
+  const results = [];
+  for (const { label, spec, role, defaultName } of specs) {
     const email = spec?.email?.trim().toLowerCase();
     const password = spec?.password;
     if (!email || !password) {
+      results.push({ label, role, status: "skipped" });
       continue;
     }
+
+    const roleDoc = roleMap.get(role) ?? null;
+    const existing = await User.findOne({ email });
+
+    if (existing) {
+      const updates = {};
+      if (existing.role !== role) {
+        updates.role = role;
+      }
+      if (roleDoc && String(existing.roleRef ?? "") !== String(roleDoc._id)) {
+        updates.roleRef = roleDoc._id;
+      }
+      if (!existing.isVerified) {
+        updates.isVerified = true;
+      }
+      if (!existing.isActive) {
+        updates.isActive = true;
+      }
+      if (Object.keys(updates).length > 0) {
+        await User.updateOne({ _id: existing._id }, { $set: updates });
+      }
+      results.push({ label, role, email, status: "already exists, role verified" });
+      continue;
+    }
+
     const passwordHash = await hashPassword(password);
-    await User.updateOne(
-      { email },
-      {
-        $setOnInsert: {
-          name: spec.name?.trim() || defaultName,
-          email,
-          passwordHash,
-          role,
-          isEmailVerified: true,
-          isActive: true,
-        },
-      },
-      { upsert: true },
-    );
-    seeded.push({ role, email });
+    await User.create({
+      name: spec.name?.trim() || defaultName,
+      email,
+      passwordHash,
+      role,
+      roleRef: roleDoc?._id ?? null,
+      isVerified: true,
+      isActive: true,
+    });
+    results.push({ label, role, email, status: "created" });
   }
-  return seeded;
+  return results;
 }

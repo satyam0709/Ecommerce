@@ -105,7 +105,15 @@ function readCookie(req, name) {
     ?.split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${name}=`));
-  return cookie?.slice(name.length + 1) || null;
+  const raw = cookie?.slice(name.length + 1) || null;
+  if (!raw) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
 }
 
 function requestRefreshToken(req) {
@@ -268,18 +276,25 @@ async function authenticate(req, res, adminOnly) {
   if (user.status === "blocked" || !user.isActive) {
     throw AppError.unauthorized("Invalid credentials");
   }
-  const allowedRole = adminOnly
-    ? ["staff", "admin", "superadmin"].includes(user.role)
-    : user.role === "customer";
+  const isAdminRole = ["staff", "manager", "admin", "superadmin"].includes(user.role);
+  const allowedRole = adminOnly ? isAdminRole : isAdminRole || user.role === "customer";
   if (!allowedRole) {
     throw AppError.unauthorized("Invalid credentials");
   }
   if (!user.isVerified) {
     throw AppError.forbidden("Please verify your email before signing in");
   }
-  if (adminOnly && user.totpEnabled && !(await verifyAndConsumeTotp(user, req.body.totpCode))) {
-    await recordLoginFailure(user);
-    throw AppError.unauthorized("Invalid credentials");
+  if (user.totpEnabled) {
+    if (!req.body.totpCode) {
+      await recordLoginFailure(user);
+      throw new AppError("Enter your two-factor authenticator or recovery code", 401, {
+        code: "TOTP_REQUIRED",
+      });
+    }
+    if (!(await verifyAndConsumeTotp(user, req.body.totpCode))) {
+      await recordLoginFailure(user);
+      throw AppError.unauthorized("Invalid credentials");
+    }
   }
 
   const now = new Date();
@@ -308,7 +323,7 @@ async function authenticate(req, res, adminOnly) {
 }
 
 function assertTotpEligible(user) {
-  if (!["staff", "admin", "superadmin"].includes(user?.role)) {
+  if (!["staff", "manager", "admin", "superadmin"].includes(user?.role)) {
     throw AppError.forbidden("Two-factor authentication is available only for admin accounts");
   }
 }

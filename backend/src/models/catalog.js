@@ -82,6 +82,8 @@ const productSchema = new Schema(
   { timestamps: true },
 );
 productSchema.index({ name: "text", sku: "text", tags: "text", description: "text" });
+productSchema.index({ stock: 1 });
+productSchema.index({ isActive: 1, stock: 1 });
 export const Product = model("Product", productSchema);
 const measurementSchema = new Schema(
   {

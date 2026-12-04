@@ -17,17 +17,26 @@ import { useAuth } from "@/lib/auth";
 export function LoginForm({ adminOnly = false }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedNext = searchParams.get("next") || "/account";
+  const explicitNext = searchParams.get("next");
+  const requestedNext = explicitNext || "/account";
   const next =
-    requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/account";
-  const adminNext =
-    (requestedNext === "/admin" || requestedNext.startsWith("/admin/")) &&
-    requestedNext !== "/admin/login"
+    requestedNext.startsWith("/") &&
+    !requestedNext.startsWith("//") &&
+    !requestedNext.startsWith("/admin")
       ? requestedNext
-      : "/admin";
-  const { login, adminLogin } = useAuth();
+      : "/account";
+  const adminNext =
+    explicitNext &&
+    (explicitNext === "/admin" || explicitNext.startsWith("/admin/")) &&
+    explicitNext !== "/admin/login"
+      ? explicitNext === "/admin"
+        ? "/admin/dashboard"
+        : explicitNext
+      : "/admin/dashboard";
+  const { user, ready, isAdmin, login, adminLogin } = useAuth();
   const [values, setValues] = useState({ identifier: "", password: "", totpCode: "" });
   const [remember, setRemember] = useState(false);
+  const [needsTotp, setNeedsTotp] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,7 +45,15 @@ export function LoginForm({ adminOnly = false }) {
   const set = (key) => (event) =>
     setValues((current) => ({ ...current, [key]: event.target.value }));
 
-  const goNext = () => router.push(adminOnly ? adminNext : next);
+  const goNext = (signedInUser) => {
+    const role = signedInUser?.role ?? user?.role;
+    const isStaffOrAdmin = ["staff", "manager", "admin", "superadmin"].includes(role);
+    if (adminOnly || isStaffOrAdmin) {
+      router.replace(adminNext);
+      return;
+    }
+    router.replace(next);
+  };
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -49,13 +66,14 @@ export function LoginForm({ adminOnly = false }) {
 
     setSubmitting(true);
     try {
-      if (adminOnly) {
-        await adminLogin(values.identifier.trim(), values.password, remember, values.totpCode);
-      } else {
-        await login(values.identifier.trim(), values.password, remember);
-      }
-      goNext();
+      const signedInUser = adminOnly
+        ? await adminLogin(values.identifier.trim(), values.password, remember, values.totpCode)
+        : await login(values.identifier.trim(), values.password, remember, values.totpCode);
+      goNext(signedInUser);
     } catch (cause) {
+      if (cause?.code === "TOTP_REQUIRED") {
+        setNeedsTotp(true);
+      }
       setFormError(errorMessage(cause));
     } finally {
       setSubmitting(false);
@@ -77,18 +95,41 @@ export function LoginForm({ adminOnly = false }) {
             </Link>
           </>
         ) : (
-          <>
-            New here?{" "}
-            <Link
-              href="/register"
-              className="ml-1 font-semibold tracking-[0.08em] text-accent uppercase underline-offset-4 hover:underline"
-            >
-              Sign up
-            </Link>
-          </>
+          <div className="space-y-2">
+            <div>
+              New here?{" "}
+              <Link
+                href="/register"
+                className="ml-1 font-semibold tracking-[0.08em] text-accent uppercase underline-offset-4 hover:underline"
+              >
+                Sign up
+              </Link>
+            </div>
+            <div className="text-body-sm text-muted">
+              Admin or staff?{" "}
+              <Link
+                href="/admin/login"
+                className="ml-1 font-medium text-accent underline-offset-4 hover:underline"
+              >
+                Admin sign in
+              </Link>
+            </div>
+          </div>
         )
       }
     >
+      {ready && user && (adminOnly ? isAdmin : Boolean(user)) ? (
+        <div className="mb-5 rounded-lg border border-border bg-surface px-4 py-3 text-body-sm text-ink">
+          Signed in as <span className="font-medium">{user.email}</span> ({user.role}).{" "}
+          <Link
+            href={adminOnly || isAdmin ? adminNext : next}
+            className="font-semibold text-accent underline-offset-4 hover:underline"
+          >
+            Continue
+          </Link>
+        </div>
+      ) : null}
+
       {!adminOnly && <SocialAuthButtons actionLabel="Login" onSuccess={goNext} />}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -138,7 +179,7 @@ export function LoginForm({ adminOnly = false }) {
           )}
         </FormField>
 
-        {adminOnly ? (
+        {adminOnly || needsTotp ? (
           <FormField id="login-totp-code" label="Authenticator or recovery code">
             {(a11y) => (
               <AuthInput

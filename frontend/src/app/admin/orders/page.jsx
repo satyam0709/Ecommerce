@@ -88,21 +88,37 @@ export default function AdminOrdersPage() {
     setDetail(order);
     return order;
   }, []);
-  const openOrder = async (id) => {
-    setSelectedId(id);
-    setDetail(null);
-    setStatusNote("");
-    setNote("");
-    setDetailLoading(true);
-    try {
-      const order = await refreshDetail(id);
-      setNewStatus(order.status ?? ORDER_STATUSES[0] ?? "Order Placed");
-    } catch (error) {
-      toast({ title: "Could not load order", description: errorMessage(error), variant: "error" });
-    } finally {
-      setDetailLoading(false);
-    }
-  };
+  const openOrder = useCallback(
+    async (id) => {
+      setSelectedId(id);
+      setDetail(null);
+      setStatusNote("");
+      setNote("");
+      setDetailLoading(true);
+      try {
+        const order = await refreshDetail(id);
+        setNewStatus(order.status ?? ORDER_STATUSES[0] ?? "Order Placed");
+      } catch (error) {
+        toast({
+          title: "Could not load order",
+          description: errorMessage(error),
+          variant: "error",
+        });
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [refreshDetail, toast],
+  );
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const nextStatus = sp.get("status");
+    const nextSearch = sp.get("search");
+    const nextOrderId = sp.get("orderId");
+    if (nextStatus) setStatus(nextStatus);
+    if (nextSearch) setSearch(nextSearch);
+    if (nextOrderId) void openOrder(nextOrderId);
+  }, [openOrder]);
   const saveStatus = async () => {
     if (!selectedId || !newStatus) {
       return;

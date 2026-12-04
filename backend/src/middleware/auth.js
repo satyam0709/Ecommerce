@@ -45,7 +45,9 @@ export async function resolveUser(token) {
   if (user.roleRef) {
     const role = await Role.findById(user.roleRef).lean();
     if (role) {
-      permissions = role.permissions;
+      permissions = role.isSystem
+        ? [...new Set([...permissions, ...(role.permissions ?? [])])]
+        : (role.permissions ?? []);
     }
   }
   if (Array.isArray(user.permissions) && user.permissions.length > 0) {

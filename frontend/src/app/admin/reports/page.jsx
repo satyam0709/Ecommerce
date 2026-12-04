@@ -179,6 +179,13 @@ export default function AdminReportsPage() {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const tabParam = sp.get("tab");
+    if (tabParam && tabs.some((t) => t.key === tabParam)) {
+      setActiveKey(tabParam);
+    }
+  }, []);
   const activeTab = tabs.find((tab) => tab.key === activeKey) ?? defaultTab;
   const load = useCallback(async () => {
     await Promise.resolve();

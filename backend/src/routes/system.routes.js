@@ -9,7 +9,12 @@ import { Brand, Category, Product } from "../models/catalog.js";
 import { Order, Payment, ReturnRequest } from "../models/commerce.js";
 import { Banner, Page } from "../models/content.js";
 import { User } from "../models/identity.js";
-import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth.js";
+import {
+  hasPermission,
+  requireAuth,
+  requireAdmin,
+  requirePermission,
+} from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { storeDataUrl, removeUpload } from "../lib/upload.js";
 import { reportResponse } from "../lib/export.js";
@@ -18,97 +23,419 @@ import { roundMoney } from "../lib/utils.js";
 const admin = [requireAuth, requireAdmin];
 export const systemRouter = Router();
 /* ------------------------------- Dashboard -------------------------------- */
+const MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function pctChange(current, previous) {
+  if (!previous || previous === 0) {
+    return current > 0 ? 100 : 0;
+  }
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+function escapeRegex(input) {
+  return String(input).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+systemRouter.get("/search", ...admin, requirePermission("dashboard", "view"), async (req, res) => {
+  const q = String(req.query.q ?? "").trim().slice(0, 80);
+  if (!q) {
+    ok(res, req, { orders: [], products: [], customers: [] });
+    return;
+  }
+  const rx = new RegExp(escapeRegex(q), "i");
+  const canOrders = hasPermission(req.user, "orders", "view");
+  const canProducts = hasPermission(req.user, "products", "view");
+  const canCustomers = hasPermission(req.user, "customers", "view");
+
+  const [orders, products, customers] = await Promise.all([
+    canOrders
+      ? Order.find({
+          $or: [
+            { orderNumber: rx },
+            { "customer.name": rx },
+            { "customer.email": rx },
+          ],
+        })
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .select("orderNumber customer total status createdAt")
+          .lean()
+      : [],
+    canProducts
+      ? Product.find({
+          $or: [{ name: rx }, { sku: rx }, { slug: rx }],
+        })
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .select("name sku slug images regularPrice discountedPrice stock isActive")
+          .lean()
+      : [],
+    canCustomers
+      ? User.find({
+          role: "customer",
+          $or: [{ name: rx }, { email: rx }, { mobile: rx }],
+        })
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .select("name email mobile totalSpent status")
+          .lean()
+      : [],
+  ]);
+
+  ok(res, req, {
+    orders: orders.map((o) => ({
+      id: String(o._id),
+      orderNumber: o.orderNumber,
+      customerName: o.customer?.name ?? o.customer?.email ?? "Guest",
+      total: o.total,
+      status: o.status,
+      createdAt: o.createdAt,
+    })),
+    products: products.map((p) => ({
+      id: String(p._id),
+      name: p.name,
+      sku: p.sku,
+      slug: p.slug,
+      image: p.images?.[0] ?? "",
+      price: p.discountedPrice > 0 ? p.discountedPrice : p.regularPrice,
+      stock: p.stock,
+      isActive: p.isActive,
+    })),
+    customers: customers.map((c) => ({
+      id: String(c._id),
+      name: c.name,
+      email: c.email,
+      totalSpent: c.totalSpent ?? 0,
+      status: c.status,
+    })),
+  });
+});
+
 systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (req, res) => {
   const query = req.query;
+  const now = new Date();
   const dateFilter = {};
   if (query.from) {
-    dateFilter.$gte = new Date(String(query.from));
+    const parsedFrom = new Date(String(query.from));
+    if (!Number.isNaN(parsedFrom.getTime())) {
+      dateFilter.$gte = parsedFrom;
+    }
   }
   if (query.to) {
-    dateFilter.$lte = new Date(String(query.to));
+    const parsedTo = new Date(String(query.to));
+    if (!Number.isNaN(parsedTo.getTime())) {
+      parsedTo.setHours(23, 59, 59, 999);
+      dateFilter.$lte = parsedTo;
+    }
   }
   const orderFilter = Object.keys(dateFilter).length ? { createdAt: dateFilter } : {};
-  const [orders, allOrders, customers, products, lowStockProducts, topProducts, monthly, yearly] =
-    await Promise.all([
-      Order.find(orderFilter).sort({ createdAt: -1 }).lean(),
-      Order.countDocuments(),
-      User.countDocuments({ role: "customer" }),
-      Product.countDocuments(),
-      Product.find({ isActive: true }).lean(),
-      Order.aggregate([
-        { $match: orderFilter },
-        { $unwind: "$items" },
-        {
-          $group: {
-            _id: "$items.productId",
-            name: { $first: "$items.name" },
-            quantity: { $sum: "$items.quantity" },
-            revenue: { $sum: "$items.total" },
-          },
+
+  // Comparison windows for % trend badges (default: last 30 days vs previous 30 days)
+  const windowEnd = dateFilter.$lte ?? now;
+  const windowStart = dateFilter.$gte ?? new Date(windowEnd.getTime() - 30 * 86_400_000);
+  const spanMs = Math.max(86_400_000, windowEnd.getTime() - windowStart.getTime());
+  const prevEnd = new Date(windowStart.getTime() - 1);
+  const prevStart = new Date(prevEnd.getTime() - spanMs);
+
+  const [
+    orders,
+    allOrdersCount,
+    customers,
+    productsCount,
+    activeProductsDocs,
+    categoriesDocs,
+    topProductsAgg,
+    monthly,
+    yearly,
+    pendingReturns,
+    currWindowOrders,
+    prevWindowOrders,
+    currCustomersCount,
+    prevCustomersCount,
+    currProductsCount,
+    prevProductsCount,
+  ] = await Promise.all([
+    Order.find(orderFilter).sort({ createdAt: -1 }).lean(),
+    Order.countDocuments(),
+    User.countDocuments({ role: "customer" }),
+    Product.countDocuments(),
+    Product.find({ isActive: true }).populate("categoryId", "name").populate("subcategoryId", "name").lean(),
+    Category.find({ parentId: null, isActive: true }).select("name slug").lean(),
+    Order.aggregate([
+      { $match: orderFilter },
+      { $unwind: "$items" },
+      {
+        $group: {
+          _id: "$items.productId",
+          name: { $first: "$items.name" },
+          image: { $first: "$items.image" },
+          quantity: { $sum: "$items.quantity" },
+          revenue: { $sum: "$items.total" },
         },
-        { $sort: { quantity: -1 } },
-        { $limit: 6 },
-      ]),
-      Order.aggregate([
-        { $match: orderFilter },
-        {
-          $group: {
-            _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
-            revenue: { $sum: "$total" },
-            orders: { $sum: 1 },
+      },
+      { $sort: { quantity: -1 } },
+      { $limit: 6 },
+    ]),
+    Order.aggregate([
+      { $match: orderFilter },
+      {
+        $group: {
+          _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
+          revenue: { $sum: "$total" },
+          sales: {
+            $sum: {
+              $cond: [{ $in: ["$status", ["Cancelled", "Refunded"]] }, 0, "$total"],
+            },
           },
+          orders: { $sum: 1 },
         },
-        { $sort: { "_id.year": 1, "_id.month": 1 } },
-        { $limit: 24 },
-      ]),
-      Order.aggregate([
-        { $match: orderFilter },
-        {
-          $group: {
-            _id: { year: { $year: "$createdAt" } },
-            revenue: { $sum: "$total" },
-            orders: { $sum: 1 },
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } },
+      { $limit: 24 },
+    ]),
+    Order.aggregate([
+      { $match: orderFilter },
+      {
+        $group: {
+          _id: { year: { $year: "$createdAt" } },
+          revenue: { $sum: "$total" },
+          sales: {
+            $sum: {
+              $cond: [{ $in: ["$status", ["Cancelled", "Refunded"]] }, 0, "$total"],
+            },
           },
+          orders: { $sum: 1 },
         },
-        { $sort: { "_id.year": 1 } },
-      ]),
-    ]);
-  const revenue = roundMoney(orders.reduce((sum, order) => sum + order.total, 0));
-  const count = (status) => orders.filter((order) => order.status === status).length;
-  const lowStock = lowStockProducts.filter((product) =>
-    product.hasVariants
-      ? product.variants.some((variant) => variant.stock <= product.lowStockThreshold)
-      : product.stock <= product.lowStockThreshold,
+      },
+      { $sort: { "_id.year": 1 } },
+    ]),
+    ReturnRequest.countDocuments({ status: { $in: ["Pending", "Approved", "pending", "requested"] } }),
+    Order.find({ createdAt: { $gte: windowStart, $lte: windowEnd } }).select("total status").lean(),
+    Order.find({ createdAt: { $gte: prevStart, $lte: prevEnd } }).select("total status").lean(),
+    User.countDocuments({ role: "customer", createdAt: { $gte: windowStart, $lte: windowEnd } }),
+    User.countDocuments({ role: "customer", createdAt: { $gte: prevStart, $lte: prevEnd } }),
+    Product.countDocuments({ createdAt: { $gte: windowStart, $lte: windowEnd } }),
+    Product.countDocuments({ createdAt: { $gte: prevStart, $lte: prevEnd } }),
+  ]);
+
+  const productById = new Map(activeProductsDocs.map((p) => [String(p._id), p]));
+
+  const grossRevenue = roundMoney(orders.reduce((sum, order) => sum + Number(order.total ?? 0), 0));
+  const netSales = roundMoney(
+    orders
+      .filter((order) => !["Cancelled", "Refunded"].includes(order.status))
+      .reduce((sum, order) => sum + Number(order.total ?? 0), 0),
   );
-  ok(res, req, {
-    totalSales: revenue,
-    totalRevenue: revenue,
-    totalOrders: orders.length,
-    allTimeOrders: allOrders,
-    totalCustomers: customers,
-    totalProducts: products,
-    pendingOrders: [
-      "Order Placed",
-      "Order Confirmed",
-      "Processing",
-      "Packed",
-      "Shipped",
-      "Out for Delivery",
-      "Return Requested",
-    ].reduce((sum, status) => sum + count(status), 0),
-    completedOrders: count("Delivered"),
-    cancelledOrders: count("Cancelled"),
-    refundedOrders: count("Refunded"),
-    lowStockProducts: lowStock.map((item) => ({
+
+  const currGross = currWindowOrders.reduce((s, o) => s + Number(o.total ?? 0), 0);
+  const prevGross = prevWindowOrders.reduce((s, o) => s + Number(o.total ?? 0), 0);
+  const currNet = currWindowOrders
+    .filter((o) => !["Cancelled", "Refunded"].includes(o.status))
+    .reduce((s, o) => s + Number(o.total ?? 0), 0);
+  const prevNet = prevWindowOrders
+    .filter((o) => !["Cancelled", "Refunded"].includes(o.status))
+    .reduce((s, o) => s + Number(o.total ?? 0), 0);
+
+  const count = (status) => orders.filter((order) => order.status === status).length;
+  const pendingOrders = [
+    "Order Placed",
+    "Order Confirmed",
+    "Processing",
+    "Packed",
+    "Shipped",
+    "Out for Delivery",
+    "Return Requested",
+  ].reduce((sum, status) => sum + count(status), 0);
+  const completedOrders = count("Delivered");
+  const cancelledOrders = count("Cancelled");
+  const refundedOrders = count("Refunded");
+
+  // Enrich product stock metrics
+  const stockEvaluated = activeProductsDocs.map((item) => {
+    const totalStock = item.hasVariants
+      ? (item.variants ?? []).reduce((sum, variant) => sum + Number(variant.stock ?? 0), 0)
+      : Number(item.stock ?? 0);
+    const lowestVariantStock = item.hasVariants && item.variants?.length
+      ? Math.min(...item.variants.map((variant) => Number(variant.stock ?? 0)))
+      : totalStock;
+    const threshold = Number(item.lowStockThreshold ?? 5);
+    const isLow = item.hasVariants
+      ? (item.variants ?? []).some((variant) => Number(variant.stock ?? 0) <= threshold)
+      : totalStock <= threshold;
+    return {
       id: String(item._id),
       name: item.name,
-      stock: item.hasVariants
-        ? item.variants.reduce((sum, variant) => sum + variant.stock, 0)
-        : item.stock,
-      threshold: item.lowStockThreshold,
-    })),
-    recentOrders: orders.slice(0, 8),
-    topSellingProducts: topProducts,
+      sku: item.sku,
+      slug: item.slug,
+      image: item.images?.[0] ?? "",
+      stock: totalStock,
+      lowestStock: lowestVariantStock,
+      threshold,
+      isLow,
+    };
+  });
+
+  const strictLowStock = stockEvaluated
+    .filter((item) => item.isLow)
+    .sort((a, b) => a.lowestStock - b.lowestStock);
+  const watchStock = stockEvaluated
+    .sort((a, b) => a.lowestStock - b.lowestStock)
+    .slice(0, 6);
+
+  // Hydrate top-selling products with catalog fallback when store has few orders
+  const hydratedTop = topProductsAgg.map((entry) => {
+    const prod = productById.get(String(entry._id));
+    const catLabel = [prod?.categoryId?.name, prod?.subcategoryId?.name].filter(Boolean).join(" · ");
+    const unitPrice = prod
+      ? prod.discountedPrice > 0
+        ? prod.discountedPrice
+        : prod.regularPrice
+      : entry.quantity > 0
+        ? roundMoney(entry.revenue / entry.quantity)
+        : 0;
+    return {
+      _id: entry._id,
+      id: String(entry._id ?? ""),
+      name: prod?.name ?? entry.name,
+      slug: prod?.slug ?? "",
+      sku: prod?.sku ?? "",
+      image: prod?.images?.[0] || entry.image || "",
+      categoryLabel: catLabel || "Apparel",
+      price: unitPrice,
+      quantity: entry.quantity,
+      revenue: roundMoney(entry.revenue),
+    };
+  });
+
+  if (hydratedTop.length < 4) {
+    const seenIds = new Set(hydratedTop.map((t) => t.id));
+    const fallbackCatalog = [...activeProductsDocs]
+      .filter((p) => !seenIds.has(String(p._id)))
+      .sort((a, b) => Number(b.soldCount ?? 0) - Number(a.soldCount ?? 0) || Number(b.isBestSeller) - Number(a.isBestSeller))
+      .slice(0, 6 - hydratedTop.length);
+    for (const p of fallbackCatalog) {
+      const catLabel = [p.categoryId?.name, p.subcategoryId?.name].filter(Boolean).join(" · ");
+      const unitPrice = p.discountedPrice > 0 ? p.discountedPrice : p.regularPrice;
+      hydratedTop.push({
+        _id: p._id,
+        id: String(p._id),
+        name: p.name,
+        slug: p.slug,
+        sku: p.sku ?? "",
+        image: p.images?.[0] ?? "",
+        categoryLabel: catLabel || "Collection",
+        price: unitPrice,
+        quantity: Number(p.soldCount ?? 0),
+        revenue: roundMoney(Number(p.soldCount ?? 0) * unitPrice),
+      });
+    }
+  }
+
+  // Hydrate recent orders with item thumbnails
+  const recentOrders = orders.slice(0, 8).map((order) => ({
+    ...order,
+    items: (order.items ?? []).map((item) => {
+      const prod = productById.get(String(item.productId ?? ""));
+      return {
+        ...item,
+        image: item.image || prod?.images?.[0] || "",
+      };
+    }),
+  }));
+
+  // Build full 12-month Jan..Dec series for the active year
+  const targetYear = (dateFilter.$lte ?? now).getFullYear();
+  const monthlyLookup = new Map(
+    monthly.map((item) => [`${item._id.year}-${item._id.month}`, item]),
+  );
+  const monthlySeries = MONTH_NAMES.map((shortLabel, idx) => {
+    const monthNum = idx + 1;
+    const hit = monthlyLookup.get(`${targetYear}-${monthNum}`);
+    return {
+      month: monthNum,
+      shortLabel,
+      label: `${shortLabel} ${targetYear}`,
+      sales: roundMoney(hit?.sales ?? 0),
+      revenue: roundMoney(hit?.revenue ?? 0),
+      orders: hit?.orders ?? 0,
+    };
+  });
+
+  const yearlyLookup = new Map(yearly.map((item) => [item._id.year, item]));
+  const yearlySeries = Array.from({ length: 5 }, (_, i) => {
+    const yr = targetYear - 4 + i;
+    const hit = yearlyLookup.get(yr);
+    return {
+      label: String(yr),
+      shortLabel: String(yr),
+      sales: roundMoney(hit?.sales ?? 0),
+      revenue: roundMoney(hit?.revenue ?? 0),
+      orders: hit?.orders ?? 0,
+    };
+  });
+
+  // Category distribution (product count + order sales)
+  const categoryMap = new Map(
+    categoriesDocs.map((c) => [String(c._id), { id: String(c._id), name: c.name, products: 0, sold: 0 }]),
+  );
+  for (const prod of activeProductsDocs) {
+    const cid = String(prod.categoryId?._id ?? prod.categoryId ?? "");
+    if (categoryMap.has(cid)) {
+      const rec = categoryMap.get(cid);
+      rec.products += 1;
+      rec.sold += Number(prod.soldCount ?? 0);
+    }
+  }
+
+  ok(res, req, {
+    totalSales: netSales,
+    totalRevenue: grossRevenue,
+    totalOrders: orders.length,
+    allTimeOrders: allOrdersCount,
+    totalCustomers: customers,
+    totalProducts: productsCount,
+    activeProducts: activeProductsDocs.length,
+    pendingOrders,
+    completedOrders,
+    cancelledOrders,
+    refundedOrders,
+    pendingReturns,
+    trends: {
+      salesPct: pctChange(currNet, prevNet),
+      revenuePct: pctChange(currGross, prevGross),
+      ordersPct: pctChange(currWindowOrders.length, prevWindowOrders.length),
+      customersPct: pctChange(currCustomersCount, prevCustomersCount),
+      productsPct: pctChange(currProductsCount, prevProductsCount),
+    },
+    statusBreakdown: {
+      pending: count("Order Placed") + count("Order Confirmed"),
+      processing: count("Processing") + count("Packed"),
+      shipped: count("Shipped") + count("Out for Delivery"),
+      delivered: completedOrders,
+      cancelled: cancelledOrders,
+      returned: count("Return Requested") + refundedOrders,
+    },
+    categoryBreakdown: [...categoryMap.values()],
+    lowStockCount: strictLowStock.length,
+    lowStockProducts: strictLowStock,
+    watchStockProducts: watchStock,
+    recentOrders,
+    topSellingProducts: hydratedTop.slice(0, 5),
+    monthlySeries,
+    yearlySeries,
     salesGraph: monthly.map((item) => ({
       label: `${item._id.year}-${String(item._id.month).padStart(2, "0")}`,
       revenue: roundMoney(item.revenue),

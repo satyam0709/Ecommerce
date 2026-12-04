@@ -13,7 +13,7 @@
     "test": "node --import ./test/setup/env.js --test --test-concurrency=1 test/**/*.test.js",
     "test:unit": "node --import ./test/setup/env.js --test --test-concurrency=1 test/secrets.test.js test/google-auth.test.js test/email-delivery.test.js test/payment-webhooks.test.js",
     "test:integration": "node --import ./test/setup/env.js --test --test-concurrency=1 test/integration/**/*.test.js",
-    "seed": "node src/scripts/seed.js",
+    "seed": "node --env-file=.env src/scripts/seed.js",
     "db:backup": "node src/scripts/database.js backup",
     "db:restore": "node src/scripts/database.js restore",
     "lint": "eslint .",

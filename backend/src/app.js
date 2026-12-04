@@ -15,6 +15,7 @@ import {
   verifyRequestOrigin,
 } from "./middleware/security.js";
 import { apiRouter } from "./routes/index.js";
+import { adminDashboardRouter } from "./routes/admin-dashboard.routes.js";
 const JSON_BODY_LIMIT = "1mb";
 export function createApp() {
   const app = express();
@@ -43,6 +44,7 @@ export function createApp() {
     "/uploads",
     express.static(path.resolve(process.cwd(), env.UPLOAD_DIR), { fallthrough: false }),
   );
+  app.use("/api/admin/dashboard", adminDashboardRouter);
   app.use("/api/v1", apiRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);

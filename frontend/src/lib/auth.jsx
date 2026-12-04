@@ -9,6 +9,7 @@ import {
   setAdminRouteHint,
   setTokens,
 } from "@/lib/api";
+const ADMIN_ROLES = ["staff", "manager", "admin", "superadmin"];
 const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -21,7 +22,7 @@ export function AuthProvider({ children }) {
     }
     try {
       const currentUser = await apiGet("/auth/me");
-      setAdminRouteHint(["staff", "admin", "superadmin"].includes(currentUser.role));
+      setAdminRouteHint(ADMIN_ROLES.includes(currentUser.role));
       setUser(currentUser);
     } catch (error) {
       if (error?.status === 401 || error?.status === 403) {
@@ -37,15 +38,15 @@ export function AuthProvider({ children }) {
   }, [refresh]);
   const setSession = useCallback((session, rememberMe = false) => {
     setTokens(session.accessToken, session.refreshToken, rememberMe);
-    setAdminRouteHint(["staff", "admin", "superadmin"].includes(session.user?.role));
+    setAdminRouteHint(ADMIN_ROLES.includes(session.user?.role));
     setUser(session.user);
     setReady(true);
   }, []);
   const login = useCallback(
-    async (identifier, password, rememberMe = false) => {
+    async (identifier, password, rememberMe = false, totpCode) => {
       const session = await apiPost(
         "/auth/login",
-        { identifier, password, rememberMe },
+        { identifier, password, rememberMe, ...(totpCode ? { totpCode } : {}) },
         { auth: false },
       );
       setSession(session, rememberMe);
@@ -99,7 +100,7 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       ready,
-      isAdmin: Boolean(user && ["admin", "staff", "superadmin"].includes(user.role)),
+      isAdmin: Boolean(user && ADMIN_ROLES.includes(user.role)),
       login,
       adminLogin,
       register,

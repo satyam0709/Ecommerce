@@ -40,6 +40,7 @@ import {
   uploadRouter,
 } from "./system.routes.js";
 import { healthRouter } from "./health.routes.js";
+import { adminDashboardRouter } from "./admin-dashboard.routes.js";
 import { ensureSettings } from "./content.routes.js";
 export const apiRouter = Router();
 void ensureSettings();
@@ -70,6 +71,7 @@ apiRouter.use("/redirects", redirectRouter);
 apiRouter.use("/email-templates", emailTemplateRouter);
 apiRouter.use("/notifications", notificationRouter);
 apiRouter.use("/dashboard", systemRouter);
+apiRouter.use("/admin/dashboard", adminDashboardRouter);
 apiRouter.use("/reports", reportRouter);
 apiRouter.use("/activity", activityRouter);
 apiRouter.use("/installation", installationRouter);

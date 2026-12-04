@@ -4,7 +4,7 @@ export const adminNavigation = [
     items: [
       {
         label: "Dashboard",
-        href: "/admin",
+        href: "/admin/dashboard",
         icon: "dashboard",
         permission: "dashboard:view",
         available: true,
@@ -208,6 +208,13 @@ export const adminNavigation = [
         href: "/admin/activity",
         icon: "activity",
         permission: "activity:view",
+        available: true,
+      },
+      {
+        label: "Profile & 2FA",
+        href: "/admin/profile",
+        icon: "profile",
+        permission: "dashboard:view",
         available: true,
       },
     ],

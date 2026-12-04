@@ -5,6 +5,7 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:500
 const REFRESH_KEY = "ll_refresh_token";
 const LEGACY_TOKEN_KEY = "ll_access_token";
 const SESSION_REMEMBER_KEY = "ll_session_remember";
+const SESSION_HINT_COOKIE = "ll_has_session";
 const ADMIN_HINT_COOKIE = "ll_admin_hint";
 export const SESSION_KEY = "ll_session_id";
 let accessToken = null;
@@ -40,6 +41,9 @@ export function setTokens(access, refresh, rememberMe = false) {
   } else {
     storage.removeItem(REFRESH_KEY);
   }
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  const maxAge = rememberMe ? "; Max-Age=2592000" : "";
+  document.cookie = `${SESSION_HINT_COOKIE}=1; Path=/; SameSite=Lax${maxAge}${secure}`;
   window.dispatchEvent(new CustomEvent("ll-auth-changed", { detail: { token: accessToken } }));
 }
 
@@ -56,6 +60,8 @@ export function clearTokens() {
   window.sessionStorage.removeItem(LEGACY_TOKEN_KEY);
   window.sessionStorage.removeItem(REFRESH_KEY);
   window.sessionStorage.removeItem(SESSION_REMEMBER_KEY);
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${SESSION_HINT_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0${secure}`;
   setAdminRouteHint(false);
 }
 
@@ -73,7 +79,14 @@ export function hasSessionCredential() {
   if (typeof window === "undefined") {
     return false;
   }
+  const hasCookieHint = document.cookie
+    .split(";")
+    .some((part) => {
+      const trimmed = part.trim();
+      return trimmed === `${SESSION_HINT_COOKIE}=1` || trimmed === `${ADMIN_HINT_COOKIE}=1`;
+    });
   return Boolean(
+    hasCookieHint ||
     window.localStorage.getItem(REFRESH_KEY) ||
     window.sessionStorage.getItem(REFRESH_KEY) ||
     window.localStorage.getItem(SESSION_REMEMBER_KEY) ||
