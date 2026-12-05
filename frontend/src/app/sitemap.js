@@ -1,9 +1,10 @@
+import { API_BASE } from "@/lib/env";
+
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
 async function apiList(path) {
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await fetch(`${API_BASE}${path}`, {
       headers: { accept: "application/json" },
       next: { revalidate: 3600 },
     });

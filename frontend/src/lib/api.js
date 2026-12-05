@@ -1,6 +1,7 @@
+import { API_BASE } from "@/lib/env";
 import { notifyStorefrontSync } from "@/lib/realtime";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+export { API_BASE };
 
 const REFRESH_KEY = "ll_refresh_token";
 const LEGACY_TOKEN_KEY = "ll_access_token";

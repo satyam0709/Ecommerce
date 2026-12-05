@@ -36,7 +36,8 @@ const envSchema = z
           .map((origin) => origin.trim())
           .filter((origin) => origin.length > 0),
       )
-      .pipe(z.array(z.url()).min(1, "At least one allowed origin is required")),
+      .pipe(z.array(z.url()).min(1, "At least one allowed origin is required"))
+      .transform((origins) => origins.map((origin) => new URL(origin).origin)),
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
     LOG_LEVEL: z
@@ -158,5 +159,8 @@ if (!parsed.success) {
     .join("\n");
   throw new Error(`Invalid environment configuration:\n${details}\n\nCopy .env.example to .env.`);
 }
-export const env = parsed.data;
+export const env = {
+  ...parsed.data,
+  CORS_ORIGINS: [...new Set([...parsed.data.CORS_ORIGINS, new URL(parsed.data.APP_URL).origin])],
+};
 export const isProduction = env.NODE_ENV === "production";

@@ -2,7 +2,7 @@ import { Montserrat, Playfair_Display } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import { siteConfig } from "@/constants/site";
 import { AuthProvider } from "@/lib/auth";
-import { env } from "@/lib/env";
+import { API_BASE, env } from "@/lib/env";
 import { ShopProvider } from "@/lib/shop";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import "@/styles/tokens.css";
@@ -20,11 +20,9 @@ const display = Playfair_Display({
   weight: ["600", "700"],
 });
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
-
 async function siteDetails() {
   try {
-    const response = await fetch(`${API_URL}/settings`, {
+    const response = await fetch(`${API_BASE}/settings`, {
       headers: { accept: "application/json" },
       next: { revalidate: 300 },
     });

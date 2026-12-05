@@ -1,13 +1,11 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
+import { API_ORIGIN } from "@/lib/env";
 
 const CHANNEL_NAME = "loom-line-sync";
 const AUTH_CHANGED_EVENT = "ll-auth-changed";
-const SOCKET_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1").replace(
-  /\/api\/v1\/?$/,
-  "",
-);
+const SOCKET_URL = API_ORIGIN;
 
 const DEFAULT_SYNC_EVENTS = [
   "cart:updated",
