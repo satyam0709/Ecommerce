@@ -44,5 +44,8 @@
     "prettier": "3.10.1",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }
