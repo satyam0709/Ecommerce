@@ -14,6 +14,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const refresh = useCallback(async () => {
     if (!hasSessionCredential()) {
       clearTokens();
@@ -37,6 +38,7 @@ export function AuthProvider({ children }) {
     void refresh();
   }, [refresh]);
   const setSession = useCallback((session, rememberMe = false) => {
+    setLoggingOut(false);
     setTokens(session.accessToken, session.refreshToken, rememberMe);
     setAdminRouteHint(ADMIN_ROLES.includes(session.user?.role));
     setUser(session.user);
@@ -82,6 +84,7 @@ export function AuthProvider({ children }) {
     [setSession],
   );
   const logout = useCallback(async () => {
+    setLoggingOut(true);
     try {
       const refreshToken = getRefreshToken();
       await apiPost("/auth/logout", refreshToken ? { refreshToken } : {}, { auth: false });
@@ -92,6 +95,7 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
   const logoutAll = useCallback(async () => {
+    setLoggingOut(true);
     await apiPost("/auth/logout-all", {});
     clearTokens();
     setUser(null);
@@ -100,6 +104,7 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       ready,
+      loggingOut,
       isAdmin: Boolean(user && ADMIN_ROLES.includes(user.role)),
       login,
       adminLogin,
@@ -111,7 +116,19 @@ export function AuthProvider({ children }) {
       setSession,
       updateUser: (patch) => setUser((current) => (current ? { ...current, ...patch } : current)),
     }),
-    [user, ready, login, adminLogin, register, googleLogin, logout, logoutAll, refresh, setSession],
+    [
+      user,
+      ready,
+      loggingOut,
+      login,
+      adminLogin,
+      register,
+      googleLogin,
+      logout,
+      logoutAll,
+      refresh,
+      setSession,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils/cn";
 export function AdminShell({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
-  const { user, ready } = useAuth();
+  const { user, ready, loggingOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const isPublicAdminPage = ["/admin/login", "/admin/installation"].includes(pathname);
@@ -47,7 +47,7 @@ export function AdminShell({ children }) {
   );
 
   useEffect(() => {
-    if (!isPublicAdminPage && ready && !user) {
+    if (!isPublicAdminPage && ready && !user && !loggingOut) {
       router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
@@ -57,6 +57,7 @@ export function AdminShell({ children }) {
   }, [
     firstPermittedHref,
     isPublicAdminPage,
+    loggingOut,
     pathname,
     ready,
     router,
