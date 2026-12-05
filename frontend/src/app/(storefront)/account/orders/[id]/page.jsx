@@ -401,20 +401,27 @@ export default function OrderDetailPage() {
                   )}
                 </FormField>
                 <div className="space-y-2">
-                  <label
-                    htmlFor="return-images"
-                    className="flex items-center gap-2 text-label-md text-ink"
-                  >
-                    <ImagePlus aria-hidden="true" className="size-4" />
-                    Photos (optional, up to 3)
-                  </label>
-                  <input
-                    id="return-images"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    disabled={returnImages.length >= 3}
-                    onChange={(event) => {
+                  <span className="block text-label-md text-ink">Photos (optional, up to 3)</span>
+                  <div className="rounded-lg border border-dashed border-line-strong bg-section/40 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        htmlFor="return-images"
+                        className={`inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-label-sm text-ink transition-colors ${
+                          returnImages.length >= 3
+                            ? "cursor-not-allowed opacity-50"
+                            : "cursor-pointer hover:border-line-strong hover:bg-accent-soft"
+                        }`}
+                      >
+                        <ImagePlus aria-hidden="true" className="size-4" />
+                        {returnImages.length >= 3 ? "Maximum 3 photos" : "Upload photos"}
+                        <input
+                          id="return-images"
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="sr-only"
+                          disabled={returnImages.length >= 3}
+                          onChange={(event) => {
                       const files = [...(event.target.files ?? [])].slice(
                         0,
                         Math.max(0, 3 - returnImages.length),
@@ -437,8 +444,13 @@ export default function OrderDetailPage() {
                         .catch(() => setReturnImages((current) => current));
                       event.target.value = "";
                     }}
-                    className="block w-full text-body-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-label-sm file:text-ink"
                   />
+                      </label>
+                      <span className="text-body-sm text-subtle">
+                        {returnImages.length}/3 added
+                      </span>
+                    </div>
+                  </div>
                   {returnImages.length ? (
                     <div className="flex flex-wrap gap-2">
                       {returnImages.map((image, index) => (

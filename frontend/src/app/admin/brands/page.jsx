@@ -8,20 +8,57 @@ function numeric(value) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 const fields = [
-  { name: "name", label: "Name", required: true, placeholder: "e.g. Loom & Line" },
-  { name: "slug", label: "Slug", table: false, hint: "Leave blank to generate from the name." },
-  { name: "logo", label: "Logo URL", table: false },
-  { name: "description", label: "Description", kind: "textarea", table: false },
-  { name: "displayOrder", label: "Display order", kind: "number", transform: numeric },
-  { name: "seo.title", label: "SEO title", form: true, table: false },
+  { section: "Basics", name: "name", label: "Name", required: true, placeholder: "e.g. Loom & Line" },
   {
+    section: "Basics",
+    name: "slug",
+    label: "Slug",
+    table: false,
+    placeholder: "e.g. loom-and-line",
+    hint: "Leave blank to generate from the name.",
+  },
+  {
+    section: "Basics",
+    name: "logo",
+    label: "Logo URL",
+    wide: true,
+    table: false,
+    placeholder: "/uploads/brand-logo.png",
+  },
+  {
+    section: "Basics",
+    name: "description",
+    label: "Description",
+    kind: "textarea",
+    table: false,
+    placeholder: "A short brand story shown on the brand page.",
+  },
+  {
+    section: "Organisation",
+    name: "displayOrder",
+    label: "Display order",
+    kind: "number",
+    transform: numeric,
+  },
+  { section: "Organisation", name: "isActive", label: "Active", kind: "boolean" },
+  {
+    section: "Search engines",
+    name: "seo.title",
+    label: "SEO title",
+    form: true,
+    table: false,
+    wide: true,
+    placeholder: "e.g. Loom & Line Collection",
+  },
+  {
+    section: "Search engines",
     name: "seo.description",
     label: "Meta description",
     kind: "textarea",
     form: true,
     table: false,
+    placeholder: "Concise summary for search engine results.",
   },
-  { name: "isActive", label: "Active", kind: "boolean" },
 ];
 export default function AdminBrandsPage() {
   return (

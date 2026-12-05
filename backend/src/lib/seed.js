@@ -25,7 +25,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp"],
     shortDescription: "Tailored indigo oxford shirt crafted from breathable 100% cotton.",
-    description: "<p>Our Indigo Oxford Button-Down Shirt combines classic tailoring with all-day comfort. Woven from heavyweight combed cotton with a soft garment wash, it pairs effortlessly with chinos or denim.</p>",
+    description:
+      "<p>Our Indigo Oxford Button-Down Shirt combines classic tailoring with all-day comfort. Woven from heavyweight combed cotton with a soft garment wash, it pairs effortlessly with chinos or denim.</p>",
   },
   {
     name: "Army Double-Cloth Short Sleeve Shirt",
@@ -34,9 +35,13 @@ const PRODUCTS = [
     discounted: 1199,
     category: "Shirts",
     brand: "MCS",
-    images: ["/images/products/men/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp"],
-    shortDescription: "Textured army-green double-cloth short sleeve shirt for warm-weather layering.",
-    description: "<p>Designed with a relaxed camp-inspired silhouette, this double-cloth short sleeve shirt offers rich texture and breathable comfort for casual weekends.</p>",
+    images: [
+      "/images/products/men/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp",
+    ],
+    shortDescription:
+      "Textured army-green double-cloth short sleeve shirt for warm-weather layering.",
+    description:
+      "<p>Designed with a relaxed camp-inspired silhouette, this double-cloth short sleeve shirt offers rich texture and breathable comfort for casual weekends.</p>",
   },
   {
     name: "Classic White Crewneck T-Shirt",
@@ -45,9 +50,12 @@ const PRODUCTS = [
     discounted: 549,
     category: "T-Shirts",
     brand: "Loom & Line",
-    images: ["/images/products/men/simple-white-t-shirt-on-soft-blue-background-ai-generative-free-photo.jpg"],
+    images: [
+      "/images/products/men/simple-white-t-shirt-on-soft-blue-background-ai-generative-free-photo.jpg",
+    ],
     shortDescription: "Essential heavyweight organic cotton crewneck tee in crisp white.",
-    description: "<p>A wardrobe staple cut from 220 GSM organic cotton jersey. Pre-shrunk with a reinforced ribbed collar that holds its shape wash after wash.</p>",
+    description:
+      "<p>A wardrobe staple cut from 220 GSM organic cotton jersey. Pre-shrunk with a reinforced ribbed collar that holds its shape wash after wash.</p>",
   },
   {
     name: "Minimalist Everyday Men's Tee",
@@ -58,7 +66,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/men/Tshirt"],
     shortDescription: "Soft-touch everyday cotton t-shirt with a clean modern fit.",
-    description: "<p>Crafted for effortless daily wear, this breathable cotton tee features a tailored shoulder seam and smooth finish.</p>",
+    description:
+      "<p>Crafted for effortless daily wear, this breathable cotton tee features a tailored shoulder seam and smooth finish.</p>",
   },
   {
     name: "Essential Pullover Hoodie",
@@ -69,7 +78,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/men/white-hoodie-mockup-on-a-hanger-photo.jpg"],
     shortDescription: "Cozy brushed-fleece white hoodie with structured hood and kangaroo pocket.",
-    description: "<p>Made from ultra-soft cotton-blend fleece, this minimalist white hoodie delivers warmth without bulk. Ideal for layering across seasons.</p>",
+    description:
+      "<p>Made from ultra-soft cotton-blend fleece, this minimalist white hoodie delivers warmth without bulk. Ideal for layering across seasons.</p>",
   },
   {
     name: "Structured Men's Utility Jacket",
@@ -80,7 +90,8 @@ const PRODUCTS = [
     brand: "MCS",
     images: ["/images/products/men/jacket"],
     shortDescription: "Weather-ready structured utility jacket with clean front placket.",
-    description: "<p>Built for transitional weather, this men's utility jacket features durable woven cotton twill, reinforced stitching, and deep functional pockets.</p>",
+    description:
+      "<p>Built for transitional weather, this men's utility jacket features durable woven cotton twill, reinforced stitching, and deep functional pockets.</p>",
   },
   {
     name: "Slim Fit Men's Denim Jeans",
@@ -91,7 +102,8 @@ const PRODUCTS = [
     brand: "Denim Co",
     images: ["/images/products/men/jeans"],
     shortDescription: "Classic slim-fit stretch denim jeans with subtle vintage wash.",
-    description: "<p>Cut with a modern tapered leg and a hint of elastane for unrestricted movement. Finished with sturdy brass hardware.</p>",
+    description:
+      "<p>Cut with a modern tapered leg and a hint of elastane for unrestricted movement. Finished with sturdy brass hardware.</p>",
   },
   {
     name: "Tailored Men's Chino Trousers",
@@ -102,7 +114,8 @@ const PRODUCTS = [
     brand: "MCS",
     images: ["/images/products/men/pant"],
     shortDescription: "Versatile slim-tapered chino trousers in breathable stretch twill.",
-    description: "<p>From office hours to evening plans, these tailored chinos offer a sharp silhouette and comfortable stretch cotton-twill construction.</p>",
+    description:
+      "<p>From office hours to evening plans, these tailored chinos offer a sharp silhouette and comfortable stretch cotton-twill construction.</p>",
   },
   {
     name: "Heritage Casual Men's Shirt",
@@ -113,7 +126,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/men/2-8.jpg"],
     shortDescription: "Relaxed-fit casual button-up shirt in soft washed cotton.",
-    description: "<p>Effortlessly styled for everyday wear, this heritage casual shirt features a neat collar and breathable weave.</p>",
+    description:
+      "<p>Effortlessly styled for everyday wear, this heritage casual shirt features a neat collar and breathable weave.</p>",
   },
   {
     name: "Urban Streetwear Men's Top",
@@ -124,7 +138,8 @@ const PRODUCTS = [
     brand: "Monarch",
     images: ["/images/products/men/51rkKPruYvL.jpg"],
     shortDescription: "Contemporary men's casual top with a relaxed everyday drape.",
-    description: "<p>Designed for modern street style, this piece pairs a comfortable cut with durable, easy-care cotton fabric.</p>",
+    description:
+      "<p>Designed for modern street style, this piece pairs a comfortable cut with durable, easy-care cotton fabric.</p>",
   },
   {
     name: "Smart Casual Men's Polo & Tee",
@@ -135,7 +150,8 @@ const PRODUCTS = [
     brand: "MCS",
     images: ["/images/products/men/download.webp"],
     shortDescription: "Refined smart-casual men's top suitable for work or weekend.",
-    description: "<p>A versatile addition to any rotation, offering a clean neckline and breathable knit construction.</p>",
+    description:
+      "<p>A versatile addition to any rotation, offering a clean neckline and breathable knit construction.</p>",
   },
   {
     name: "Classic Men's Everyday Shirt",
@@ -146,7 +162,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/men/download (1).webp"],
     shortDescription: "Crisp everyday men's shirt with tailored cuffs and hem.",
-    description: "<p>Woven for breathability and structure, this classic shirt transitions seamlessly from desk to dinner.</p>",
+    description:
+      "<p>Woven for breathability and structure, this classic shirt transitions seamlessly from desk to dinner.</p>",
   },
   {
     name: "Relaxed Fit Men's Loungewear",
@@ -157,7 +174,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/men/download (2).webp"],
     shortDescription: "Ultra-comfortable relaxed-fit men's top for off-duty days.",
-    description: "<p>Soft-washed jersey meets a roomy silhouette for maximum comfort at home or on the move.</p>",
+    description:
+      "<p>Soft-washed jersey meets a roomy silhouette for maximum comfort at home or on the move.</p>",
   },
   {
     name: "Tailored Men's Formal Shirt",
@@ -168,7 +186,8 @@ const PRODUCTS = [
     brand: "Monarch",
     images: ["/images/products/men/istockphoto-934211686-612x612.jpg"],
     shortDescription: "Sharp tailored men's shirt with a smooth, wrinkle-resistant finish.",
-    description: "<p>Crafted for polished occasions, featuring a structured collar and clean button placket.</p>",
+    description:
+      "<p>Crafted for polished occasions, featuring a structured collar and clean button placket.</p>",
   },
   {
     name: "Modern Men's Casual Layer",
@@ -179,7 +198,8 @@ const PRODUCTS = [
     brand: "Denim Co",
     images: ["/images/products/men/OIP.webp"],
     shortDescription: "Lightweight men's casual outer layer for year-round styling.",
-    description: "<p>Easy to throw over any tee or shirt, this modern layer adds instant structure to casual outfits.</p>",
+    description:
+      "<p>Easy to throw over any tee or shirt, this modern layer adds instant structure to casual outfits.</p>",
   },
   {
     name: "Signature Men's Knit Top",
@@ -190,7 +210,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/men/th.webp"],
     shortDescription: "Fine-knit men's top with a soft handfeel and clean silhouette.",
-    description: "<p>Breathable knitwear designed for effortless layering under jackets or wearing solo.</p>",
+    description:
+      "<p>Breathable knitwear designed for effortless layering under jackets or wearing solo.</p>",
   },
 
   // WOMEN'S COLLECTION
@@ -203,7 +224,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg"],
     shortDescription: "Flowing editorial women's dress with an effortless, flattering drape.",
-    description: "<p>Designed to move gracefully, this women's dress features a refined silhouette crafted from lightweight, breathable fabric.</p>",
+    description:
+      "<p>Designed to move gracefully, this women's dress features a refined silhouette crafted from lightweight, breathable fabric.</p>",
   },
   {
     name: "Minimalist Women's Poplin Shirt",
@@ -214,7 +236,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/women/pexels-izafi-18600910.jpg"],
     shortDescription: "Crisp modern women's top with clean lines and relaxed tailoring.",
-    description: "<p>A versatile wardrobe foundation that pairs effortlessly with high-waisted trousers, denim, or skirts.</p>",
+    description:
+      "<p>A versatile wardrobe foundation that pairs effortlessly with high-waisted trousers, denim, or skirts.</p>",
   },
   {
     name: "Artisanal Women's Kurti",
@@ -225,7 +248,8 @@ const PRODUCTS = [
     brand: "Ram Swaroop",
     images: ["/images/products/women/pexels-maghfira-deandra-44055986-7417471.jpg"],
     shortDescription: "Graceful women's kurti crafted from soft, breathable cotton.",
-    description: "<p>Blending traditional elegance with modern comfort, this kurti is ideal for both everyday wear and festive gatherings.</p>",
+    description:
+      "<p>Blending traditional elegance with modern comfort, this kurti is ideal for both everyday wear and festive gatherings.</p>",
   },
   {
     name: "Contemporary Women's Midi Dress",
@@ -236,7 +260,8 @@ const PRODUCTS = [
     brand: "Monarch",
     images: ["/images/products/women/pexels-mart-production-9558711.jpg"],
     shortDescription: "Chic contemporary midi dress with a tailored waist and fluid hem.",
-    description: "<p>Elevated yet effortless, this midi dress transitions smoothly from daytime meetings to evening dinners.</p>",
+    description:
+      "<p>Elevated yet effortless, this midi dress transitions smoothly from daytime meetings to evening dinners.</p>",
   },
   {
     name: "Tailored Women's Studio Top",
@@ -247,7 +272,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/women/pexels-nguyendesigner-17293344.jpg"],
     shortDescription: "Refined women's studio top with a soft drape and modern neckline.",
-    description: "<p>Crafted from smooth, breathable fabric for a polished look that stays comfortable all day.</p>",
+    description:
+      "<p>Crafted from smooth, breathable fabric for a polished look that stays comfortable all day.</p>",
   },
   {
     name: "Women's Classic Tailored Jacket",
@@ -258,7 +284,8 @@ const PRODUCTS = [
     brand: "Monarch",
     images: ["/images/products/women/jacket"],
     shortDescription: "Structured women's jacket designed for effortless layering.",
-    description: "<p>A timeless outerwear piece with clean lapels and a tailored fit that sharpens any outfit.</p>",
+    description:
+      "<p>A timeless outerwear piece with clean lapels and a tailored fit that sharpens any outfit.</p>",
   },
   {
     name: "Women's High-Rise Denim Jeans",
@@ -269,7 +296,8 @@ const PRODUCTS = [
     brand: "Denim Co",
     images: ["/images/products/women/jeans"],
     shortDescription: "Flattering high-rise women's jeans in comfortable stretch denim.",
-    description: "<p>Designed to hold their shape while offering all-day flexibility, these high-rise jeans are an everyday essential.</p>",
+    description:
+      "<p>Designed to hold their shape while offering all-day flexibility, these high-rise jeans are an everyday essential.</p>",
   },
   {
     name: "Women's Crisp Button-Up Shirt",
@@ -280,7 +308,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/women/shirt"],
     shortDescription: "Classic women's button-up shirt in breathable woven cotton.",
-    description: "<p>Crisp, versatile, and endlessly wearable—tuck it into tailored trousers or wear it relaxed over denim.</p>",
+    description:
+      "<p>Crisp, versatile, and endlessly wearable—tuck it into tailored trousers or wear it relaxed over denim.</p>",
   },
   {
     name: "Women's Relaxed Linen-Blend Shirt",
@@ -291,7 +320,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/women/shirt 2"],
     shortDescription: "Breezy relaxed-fit women's shirt for warm-weather sophistication.",
-    description: "<p>Lightweight and airy, this relaxed shirt brings effortless polish to your everyday wardrobe.</p>",
+    description:
+      "<p>Lightweight and airy, this relaxed shirt brings effortless polish to your everyday wardrobe.</p>",
   },
   {
     name: "Women's Signature Evening Top",
@@ -302,7 +332,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/women/2"],
     shortDescription: "Elegant women's top with a refined silhouette for day-to-night wear.",
-    description: "<p>Thoughtfully cut for a flattering fit, this signature top pairs beautifully with statement accessories.</p>",
+    description:
+      "<p>Thoughtfully cut for a flattering fit, this signature top pairs beautifully with statement accessories.</p>",
   },
 
   // GIRLS' COLLECTION (Kids -> Girls)
@@ -315,7 +346,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/girl/frock"],
     shortDescription: "Charming girls' frock with a comfortable cotton lining and flared skirt.",
-    description: "<p>Made for twirling and celebrations, this girls' frock combines soft, skin-friendly cotton with a playful silhouette.</p>",
+    description:
+      "<p>Made for twirling and celebrations, this girls' frock combines soft, skin-friendly cotton with a playful silhouette.</p>",
   },
   {
     name: "Girls' Everyday Half-Sleeve T-Shirt",
@@ -326,7 +358,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/girl/half tshirt"],
     shortDescription: "Soft cotton half-sleeve t-shirt for girls, built for active play.",
-    description: "<p>Breathable, gentle on skin, and easy to wash—this everyday half-sleeve tee keeps up with every adventure.</p>",
+    description:
+      "<p>Breathable, gentle on skin, and easy to wash—this everyday half-sleeve tee keeps up with every adventure.</p>",
   },
   {
     name: "Girls' Cozy Hooded Jacket",
@@ -337,7 +370,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/girl/jacket"],
     shortDescription: "Warm and lightweight girls' jacket for breezy days.",
-    description: "<p>Designed with a soft inner lining and smooth zipper closure to keep her cozy and comfortable outdoors.</p>",
+    description:
+      "<p>Designed with a soft inner lining and smooth zipper closure to keep her cozy and comfortable outdoors.</p>",
   },
   {
     name: "Girls' Quilted Winter Jacket",
@@ -348,7 +382,8 @@ const PRODUCTS = [
     brand: "Monarch",
     images: ["/images/products/girl/jacket 2"],
     shortDescription: "Stylish quilted girls' jacket offering warmth without heavy bulk.",
-    description: "<p>Padded for extra warmth with a neat, comfortable fit that layers easily over sweaters and tees.</p>",
+    description:
+      "<p>Padded for extra warmth with a neat, comfortable fit that layers easily over sweaters and tees.</p>",
   },
   {
     name: "Girls' Stretch Denim Jeans",
@@ -370,7 +405,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/girl/tshirt"],
     shortDescription: "Breathable 100% cotton girls' t-shirt in a comfortable regular fit.",
-    description: "<p>An essential everyday tee for girls, made from combed cotton for lasting softness.</p>",
+    description:
+      "<p>An essential everyday tee for girls, made from combed cotton for lasting softness.</p>",
   },
 
   // BOYS' / KIDS' COLLECTION (Kids -> Boys)
@@ -383,7 +419,8 @@ const PRODUCTS = [
     brand: "MCS",
     images: ["/images/products/kid/jacket"],
     shortDescription: "Durable boys' bomber jacket with ribbed cuffs and warm lining.",
-    description: "<p>Built for school days and weekend outings, this boys' jacket offers wind resistance and easy-zip comfort.</p>",
+    description:
+      "<p>Built for school days and weekend outings, this boys' jacket offers wind resistance and easy-zip comfort.</p>",
   },
   {
     name: "Boys' Puffer Layering Jacket",
@@ -394,7 +431,8 @@ const PRODUCTS = [
     brand: "Monarch",
     images: ["/images/products/kid/jacket 2"],
     shortDescription: "Insulated boys' puffer jacket for crisp mornings and chilly evenings.",
-    description: "<p>Lightweight insulation keeps him warm without restricting movement during play.</p>",
+    description:
+      "<p>Lightweight insulation keeps him warm without restricting movement during play.</p>",
   },
   {
     name: "Boys' Rugged Denim Jeans",
@@ -405,7 +443,8 @@ const PRODUCTS = [
     brand: "Denim Co",
     images: ["/images/products/kid/jeans"],
     shortDescription: "Sturdy boys' denim jeans with reinforced knees and stretch comfort.",
-    description: "<p>Made to handle active days, these boys' jeans pair classic five-pocket styling with soft stretch denim.</p>",
+    description:
+      "<p>Made to handle active days, these boys' jeans pair classic five-pocket styling with soft stretch denim.</p>",
   },
   {
     name: "Boys' Smart Casual Shirt",
@@ -416,7 +455,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/kid/shirt"],
     shortDescription: "Crisp cotton button-down shirt for boys, ideal for family occasions.",
-    description: "<p>Soft-washed cotton keeps him comfortable while looking sharp for parties, school events, and outings.</p>",
+    description:
+      "<p>Soft-washed cotton keeps him comfortable while looking sharp for parties, school events, and outings.</p>",
   },
   {
     name: "Boys' Everyday Crewneck T-Shirt",
@@ -427,7 +467,8 @@ const PRODUCTS = [
     brand: "Loom & Line",
     images: ["/images/products/kid/thsirt"],
     shortDescription: "Soft, breathable cotton t-shirt for boys in a classic crewneck cut.",
-    description: "<p>Lightweight jersey knit that stays soft and comfortable from morning to bedtime.</p>",
+    description:
+      "<p>Lightweight jersey knit that stays soft and comfortable from morning to bedtime.</p>",
   },
   {
     name: "Boys' Weekend Casual Outfit Set",
@@ -438,7 +479,8 @@ const PRODUCTS = [
     brand: "Modella",
     images: ["/images/products/kid/OIP.webp"],
     shortDescription: "Coordinated boys' casual outfit crafted from soft cotton-blend fabric.",
-    description: "<p>Easy to wear and built for play, this boys' weekend set delivers effortless style and all-day comfort.</p>",
+    description:
+      "<p>Easy to wear and built for play, this boys' weekend set delivers effortless style and all-day comfort.</p>",
   },
 ];
 export async function seedDemoData(adminEmail, adminPassword) {
@@ -736,10 +778,7 @@ export async function seedEmailTemplates() {
  * - Never overwrites existing user passwords; only ensures role & roleRef assignment.
  */
 export async function seedRoleAccounts({ admin, staff, user } = {}) {
-  const roleEntries = [
-    ...Object.entries(SYSTEM_ROLES),
-    ["customer", []],
-  ];
+  const roleEntries = [...Object.entries(SYSTEM_ROLES), ["customer", []]];
   const roleMap = new Map();
   for (const [key, permissions] of roleEntries) {
     const slug = slugify(key);

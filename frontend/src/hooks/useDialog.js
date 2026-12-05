@@ -17,7 +17,12 @@ export function useDialog({ open, onClose }) {
     const panel = panelRef.current;
     const focusable = panel?.querySelectorAll(FOCUSABLE_SELECTOR);
     const firstFocusable = focusable?.[0];
-    if (firstFocusable) {
+    const preferred =
+      panel?.querySelector("[data-autofocus]") ??
+      panel?.querySelector("input:not([type='hidden']), textarea, select");
+    if (preferred && !preferred.disabled) {
+      preferred.focus();
+    } else if (firstFocusable) {
       firstFocusable.focus();
     } else {
       panel?.focus();

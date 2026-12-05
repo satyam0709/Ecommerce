@@ -286,7 +286,7 @@ export default function AdminInventoryPage() {
               required
             />
           </div>
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className="space-y-1.5">
             <label htmlFor="adjust-reason" className="block text-label-md text-ink">
               Reason
             </label>

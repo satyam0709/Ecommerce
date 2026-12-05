@@ -19,7 +19,7 @@ export function Modal({ open, onClose, title, description, size = "md", children
     return null;
   }
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6">
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-inverse/45 backdrop-blur-[2px]"
@@ -33,17 +33,17 @@ export function Modal({ open, onClose, title, description, size = "md", children
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative w-full rounded-lg border border-line bg-surface p-6 shadow-float",
+          "relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float sm:max-h-[calc(100dvh-3rem)]",
           sizeStyles[size],
         )}
       >
-        <div className="flex items-start justify-between gap-6">
-          <div className="space-y-1.5">
+        <div className="flex shrink-0 items-start justify-between gap-6 border-b border-line px-5 py-4 sm:px-6 sm:py-5">
+          <div className="min-w-0 space-y-1">
             <h2 id={titleId} className="text-h3">
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="text-body text-muted">
+              <p id={descriptionId} className="text-body-sm text-muted">
                 {description}
               </p>
             ) : null}
@@ -57,8 +57,17 @@ export function Modal({ open, onClose, title, description, size = "md", children
             <X aria-hidden="true" className="size-4" />
           </button>
         </div>
-        <div className="mt-6">{children}</div>
-        {footer ? <div className="mt-6 flex justify-end gap-3">{footer}</div> : null}
+        <div
+          data-lenis-prevent
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 sm:py-6"
+        >
+          {children}
+        </div>
+        {footer ? (
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-surface px-5 py-4 sm:px-6">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </div>,
     document.body,

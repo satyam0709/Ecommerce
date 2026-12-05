@@ -576,17 +576,20 @@ export default function AdminRolesPage() {
                 }
               />
             </div>
-            <div className="flex items-center gap-3 sm:col-span-2">
-              <Switch
-                checked={roleForm.isActive}
-                onCheckedChange={(checked) =>
-                  setRoleForm((current) => ({ ...current, isActive: checked }))
-                }
-                label="Role active"
-              />
-              <span className="text-body text-muted">
-                {roleForm.isActive ? "Active" : "Inactive"}
-              </span>
+            <div className="space-y-1.5 sm:col-span-2">
+              <span className="block text-label-md text-ink">Status</span>
+              <div className="flex h-11 items-center justify-between gap-3 rounded-full border border-line bg-surface px-4">
+                <span className="text-body text-muted">
+                  {roleForm.isActive ? "Active" : "Inactive"}
+                </span>
+                <Switch
+                  checked={roleForm.isActive}
+                  onCheckedChange={(checked) =>
+                    setRoleForm((current) => ({ ...current, isActive: checked }))
+                  }
+                  label="Role active"
+                />
+              </div>
             </div>
           </div>
 
@@ -729,15 +732,20 @@ export default function AdminRolesPage() {
             </div>
             {staffEditing ? (
               <>
-                <div className="flex items-center gap-3">
-                  <Switch
-                    checked={staffForm.isActive}
-                    onCheckedChange={(checked) =>
-                      setStaffForm((current) => ({ ...current, isActive: checked }))
-                    }
-                    label="Account active"
-                  />
-                  <span className="text-body text-muted">Active</span>
+                <div className="space-y-1.5">
+                  <span className="block text-label-md text-ink">Account active</span>
+                  <div className="flex h-11 items-center justify-between gap-3 rounded-full border border-line bg-surface px-4">
+                    <span className="text-body text-muted">
+                      {staffForm.isActive ? "Enabled" : "Disabled"}
+                    </span>
+                    <Switch
+                      checked={staffForm.isActive}
+                      onCheckedChange={(checked) =>
+                        setStaffForm((current) => ({ ...current, isActive: checked }))
+                      }
+                      label="Account active"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="staff-status" className="block text-label-md text-ink">

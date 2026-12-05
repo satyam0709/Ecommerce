@@ -13,22 +13,59 @@ function numeric(value) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 const fields = [
-  { name: "name", label: "Name", required: true, placeholder: "e.g. Menswear" },
-  { name: "slug", label: "Slug", table: false, hint: "Leave blank to generate from the name." },
-  { name: "description", label: "Description", kind: "textarea", table: false },
-  { name: "parentId", label: "Parent category", kind: "select", table: false, options: [] },
-  { name: "image", label: "Category image", kind: "image", table: false },
-  { name: "banner", label: "Category banner", kind: "image", table: false },
-  { name: "displayOrder", label: "Display order", kind: "number", transform: numeric },
-  { name: "seo.title", label: "SEO title", form: true, table: false },
+  { section: "Basics", name: "name", label: "Name", required: true, placeholder: "e.g. Menswear" },
   {
+    section: "Basics",
+    name: "slug",
+    label: "Slug",
+    table: false,
+    placeholder: "e.g. menswear",
+    hint: "Leave blank to generate from the name.",
+  },
+  {
+    section: "Basics",
+    name: "description",
+    label: "Description",
+    kind: "textarea",
+    table: false,
+    placeholder: "A short summary shown on the category page.",
+  },
+  {
+    section: "Organisation",
+    name: "parentId",
+    label: "Parent category",
+    kind: "select",
+    table: false,
+    options: [],
+  },
+  {
+    section: "Organisation",
+    name: "displayOrder",
+    label: "Display order",
+    kind: "number",
+    transform: numeric,
+  },
+  { section: "Organisation", name: "isActive", label: "Active", kind: "boolean", wide: true },
+  { section: "Images", name: "image", label: "Category image", kind: "image", table: false },
+  { section: "Images", name: "banner", label: "Category banner", kind: "image", table: false },
+  {
+    section: "Search engines",
+    name: "seo.title",
+    label: "SEO title",
+    form: true,
+    table: false,
+    wide: true,
+    placeholder: "e.g. Shop Menswear | Loom & Line",
+  },
+  {
+    section: "Search engines",
     name: "seo.description",
     label: "Meta description",
     kind: "textarea",
     form: true,
     table: false,
+    placeholder: "Concise summary for search engine results.",
   },
-  { name: "isActive", label: "Active", kind: "boolean" },
 ];
 function HierarchyBranch({ node, depth = 0 }) {
   const children = node.children ?? [];

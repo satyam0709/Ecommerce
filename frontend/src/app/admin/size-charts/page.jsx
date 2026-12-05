@@ -12,8 +12,15 @@ function parseArray(value) {
   }
 }
 const fields = [
-  { name: "title", label: "Title", required: true, placeholder: "e.g. Men's shirt size guide" },
   {
+    section: "Basics",
+    name: "title",
+    label: "Title",
+    required: true,
+    placeholder: "e.g. Men's shirt size guide",
+  },
+  {
+    section: "Basics",
     name: "unit",
     label: "Unit",
     kind: "select",
@@ -23,13 +30,21 @@ const fields = [
     ],
   },
   {
+    section: "Basics",
     name: "categoryId",
     label: "Category ID",
     table: false,
     hint: "Optional category this chart applies to.",
   },
-  { name: "productId", label: "Product ID", table: false, hint: "Optional product override." },
   {
+    section: "Basics",
+    name: "productId",
+    label: "Product ID",
+    table: false,
+    hint: "Optional product override.",
+  },
+  {
+    section: "Measurements",
     name: "measurements",
     label: "Measurements (JSON array)",
     kind: "json",
@@ -38,7 +53,7 @@ const fields = [
     hint: "Each entry needs a size and a values object keyed by measurement name.",
     transform: parseArray,
   },
-  { name: "isActive", label: "Active", kind: "boolean" },
+  { section: "Visibility", name: "isActive", label: "Active", kind: "boolean", wide: true },
 ];
 export default function AdminSizeChartsPage() {
   return (

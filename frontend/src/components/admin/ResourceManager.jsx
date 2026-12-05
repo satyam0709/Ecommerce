@@ -1,6 +1,6 @@
 "use client";
-import { Download, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Download, ImagePlus, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -61,6 +61,35 @@ function display(value) {
   }
   return text.length > 64 ? `${text.slice(0, 64)}…` : text;
 }
+function groupFields(fields) {
+  const groups = [];
+  for (const field of fields) {
+    const section = field.section ?? "";
+    const current = groups.at(-1);
+    if (current && current.section === section) {
+      current.fields.push(field);
+    } else {
+      groups.push({ section, fields: [field] });
+    }
+  }
+  return groups;
+}
+function isWideField(field) {
+  return field.wide === true || field.kind === "textarea" || field.kind === "json";
+}
+function singularize(label) {
+  const lower = label.toLowerCase();
+  if (lower.endsWith("ies")) {
+    return `${lower.slice(0, -3)}y`;
+  }
+  if (/(?:s|x|z|ch|sh)es$/.test(lower)) {
+    return lower.slice(0, -2);
+  }
+  if (lower.endsWith("s") && !lower.endsWith("ss")) {
+    return lower.slice(0, -1);
+  }
+  return lower;
+}
 export function ResourceManager({
   endpoint,
   title,
@@ -79,6 +108,8 @@ export function ResourceManager({
   transformPayload,
 }) {
   const { toast } = useToast();
+  const formId = useId();
+  const singularTitle = singularize(title);
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -93,6 +124,7 @@ export function ResourceManager({
   const [refreshKey, setRefreshKey] = useState(0);
   const tableFields = useMemo(() => fields.filter((field) => field.table !== false), [fields]);
   const formFields = useMemo(() => fields.filter((field) => field.form !== false), [fields]);
+  const formGroups = useMemo(() => groupFields(formFields), [formFields]);
   const queryString = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), limit: "20" });
     if (search) {
@@ -174,11 +206,7 @@ export function ResourceManager({
     }
   };
   const remove = async (row) => {
-    if (
-      !window.confirm(
-        `Delete this ${title.toLowerCase().replace(/s$/, "")}? This cannot be undone.`,
-      )
-    ) {
+    if (!window.confirm(`Delete this ${singularTitle}? This cannot be undone.`)) {
       return;
     }
     try {
@@ -356,15 +384,12 @@ export function ResourceManager({
           setEditing(null);
           setIsNew(false);
         }}
-        title={
-          isNew
-            ? `Add ${title.toLowerCase().replace(/s$/, "")}`
-            : `Edit ${title.toLowerCase().replace(/s$/, "")}`
-        }
-        size="lg"
+        title={isNew ? `Add ${singularTitle}` : `Edit ${singularTitle}`}
+        size={formFields.length <= 2 ? "sm" : formFields.length <= 4 ? "md" : "lg"}
         footer={
           <>
             <Button
+              type="button"
               variant="secondary"
               onClick={() => {
                 setEditing(null);
@@ -373,120 +398,170 @@ export function ResourceManager({
             >
               Cancel
             </Button>
-            <Button onClick={() => void save()} disabled={saving}>
+            <Button type="submit" form={formId} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </Button>
           </>
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          {formFields.map((field) => {
-            const value = getPath(values, field.name);
-            return (
-              <div
-                key={field.name}
-                className={cn(
-                  "space-y-1.5",
-                  (field.kind === "textarea" || field.kind === "json") && "sm:col-span-2",
-                )}
-              >
-                <label className="block text-label-md text-ink" htmlFor={`field-${field.name}`}>
-                  {field.label}
-                  {field.required ? <span className="ml-1 text-danger">*</span> : null}
-                </label>
-                {field.kind === "boolean" ? (
-                  <div className="flex h-11 items-center gap-3 rounded-full border border-line px-4">
-                    <Switch
-                      checked={Boolean(value)}
-                      onCheckedChange={(checked) => setValue(field, checked)}
-                      label={field.label}
-                    />
-                    <span className="text-body text-muted">{value ? "Enabled" : "Disabled"}</span>
-                  </div>
-                ) : field.kind === "textarea" || field.kind === "json" ? (
-                  <Textarea
-                    id={`field-${field.name}`}
-                    value={
-                      typeof value === "string"
-                        ? value
-                        : value
-                          ? JSON.stringify(value, null, 2)
-                          : ""
-                    }
-                    onChange={(event) => setValue(field, event.target.value)}
-                    placeholder={field.placeholder}
-                    rows={field.kind === "json" ? 6 : 4}
-                    className="font-mono"
-                  />
-                ) : field.kind === "image" ? (
-                  <div className="space-y-2">
-                    {value ? (
-                      <img
-                        src={String(value)}
-                        alt=""
-                        className="h-24 w-full max-w-xs rounded-md border border-line object-cover"
-                      />
-                    ) : null}
-                    <input
-                      id={`field-${field.name}`}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="block text-body-sm"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 5 * 1024 * 1024) {
-                          toast({
-                            title: "Image too large",
-                            description: "Choose an image under 5 MB.",
-                            variant: "error",
-                          });
-                          event.target.value = "";
-                          return;
-                        }
-                        const reader = new FileReader();
-                        reader.onload = () => setValue(field, String(reader.result));
-                        reader.readAsDataURL(file);
-                      }}
-                    />
-                    {value ? (
-                      <Button variant="ghost" size="sm" onClick={() => setValue(field, "")}>
-                        Remove image
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : field.kind === "select" ? (
-                  <Select
-                    id={`field-${field.name}`}
-                    value={value === undefined || value === null ? "" : String(value)}
-                    onChange={(event) => setValue(field, event.target.value)}
-                  >
-                    <option value="">Select…</option>
-                    {field.options?.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <Input
-                    id={`field-${field.name}`}
-                    type={field.kind ?? "text"}
-                    value={value === undefined || value === null ? "" : String(value)}
-                    onChange={(event) => setValue(field, event.target.value)}
-                    placeholder={field.placeholder}
-                    className={fieldStyles}
-                  />
-                )}
-                {field.hint ? <p className="text-body-sm text-subtle">{field.hint}</p> : null}
+        <form
+          id={formId}
+          className="space-y-8"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          {formGroups.map((group, groupIndex) => (
+            <section key={`${group.section}-${groupIndex}`} className="space-y-4">
+              {group.section ? (
+                <div className="flex items-center gap-3">
+                  <h3 className="text-label-sm font-semibold tracking-[0.16em] text-subtle uppercase">
+                    {group.section}
+                  </h3>
+                  <span aria-hidden="true" className="h-px flex-1 bg-line" />
+                </div>
+              ) : null}
+              <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
+                {group.fields.map((field) => {
+                  const value = getPath(values, field.name);
+                  const fieldId = `field-${field.name}`;
+                  return (
+                    <div
+                      key={field.name}
+                      className={cn("space-y-2", isWideField(field) && "sm:col-span-2")}
+                    >
+                      <label className="block text-label-md font-medium text-ink" htmlFor={fieldId}>
+                        {field.label}
+                        {field.required ? <span className="ml-1 text-danger">*</span> : null}
+                      </label>
+                      {field.kind === "boolean" ? (
+                        <div className="flex h-11 items-center justify-between gap-3 rounded-full border border-line bg-surface px-4">
+                          <span className="text-body text-muted">
+                            {value ? "Enabled" : "Disabled"}
+                          </span>
+                          <Switch
+                            checked={Boolean(value)}
+                            onCheckedChange={(checked) => setValue(field, checked)}
+                            label={field.label}
+                          />
+                        </div>
+                      ) : field.kind === "textarea" || field.kind === "json" ? (
+                        <Textarea
+                          id={fieldId}
+                          value={
+                            typeof value === "string"
+                              ? value
+                              : value
+                                ? JSON.stringify(value, null, 2)
+                                : ""
+                          }
+                          onChange={(event) => setValue(field, event.target.value)}
+                          placeholder={field.placeholder}
+                          rows={field.rows ?? (field.kind === "json" ? 6 : 3)}
+                          className={field.kind === "json" ? "font-mono" : "min-h-24"}
+                        />
+                      ) : field.kind === "image" ? (
+                        <div className="rounded-lg border border-dashed border-line-strong bg-section/40 p-3">
+                          <div className="flex items-center gap-3">
+                            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-surface">
+                              {value ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={String(value)}
+                                  alt=""
+                                  className="size-full object-cover"
+                                />
+                              ) : (
+                                <ImagePlus aria-hidden="true" className="size-5 text-subtle" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <label
+                                  htmlFor={fieldId}
+                                  className="inline-flex cursor-pointer items-center rounded-full border border-line bg-surface px-3 py-1.5 text-label-sm text-ink transition-colors hover:border-line-strong hover:bg-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/30"
+                                >
+                                  {value ? "Replace image" : "Upload image"}
+                                  <input
+                                    id={fieldId}
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="sr-only"
+                                    onChange={(event) => {
+                                      const file = event.target.files?.[0];
+                                      if (!file) return;
+                                      if (file.size > 5 * 1024 * 1024) {
+                                        toast({
+                                          title: "Image too large",
+                                          description: "Choose an image under 5 MB.",
+                                          variant: "error",
+                                        });
+                                        event.target.value = "";
+                                        return;
+                                      }
+                                      const reader = new FileReader();
+                                      reader.onload = () => setValue(field, String(reader.result));
+                                      reader.readAsDataURL(file);
+                                    }}
+                                  />
+                                </label>
+                                {value ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setValue(field, "")}
+                                  >
+                                    <Trash2 aria-hidden="true" className="size-3.5" />
+                                    Remove
+                                  </Button>
+                                ) : null}
+                              </div>
+                              <p className="text-body-sm text-subtle">JPG, PNG or WebP · up to 5 MB</p>
+                            </div>
+                          </div>
+                        </div>
+                      ) : field.kind === "select" ? (
+                        <Select
+                          id={fieldId}
+                          value={value === undefined || value === null ? "" : String(value)}
+                          onChange={(event) => setValue(field, event.target.value)}
+                        >
+                          <option value="">Select…</option>
+                          {field.options?.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <Input
+                          id={fieldId}
+                          type={field.kind ?? "text"}
+                          value={value === undefined || value === null ? "" : String(value)}
+                          onChange={(event) => setValue(field, event.target.value)}
+                          placeholder={field.placeholder}
+                          autoComplete="off"
+                          className={fieldStyles}
+                        />
+                      )}
+                      {field.hint ? (
+                        <p className="text-body-sm text-subtle">{field.hint}</p>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
+            </section>
+          ))}
+        </form>
         {error ? (
-          <p role="alert" className="mt-4 text-body-sm text-danger">
+          <div
+            role="alert"
+            className="mt-5 rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-body-sm text-danger"
+          >
             {error}
-          </p>
+          </div>
         ) : null}
       </Modal>
     </div>

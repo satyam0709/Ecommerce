@@ -10,6 +10,7 @@ const fields = [
     name: "status",
     label: "Status",
     kind: "select",
+    wide: true,
     options: [
       { label: "New", value: "new" },
       { label: "Read", value: "read" },

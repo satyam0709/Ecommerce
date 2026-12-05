@@ -112,9 +112,7 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
     assert.equal(staffSearch.status, 200);
     assert.equal(staffSearch.body.data.products.length >= 1, true);
 
-    const userDash = await api
-      .get("/api/v1/dashboard")
-      .set("Authorization", `Bearer ${userToken}`);
+    const userDash = await api.get("/api/v1/dashboard").set("Authorization", `Bearer ${userToken}`);
     assert.equal(userDash.status, 403);
 
     const userSearch = await api
@@ -140,7 +138,10 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
 
   it("handles missing env vars, idempotent re-seeding, password preservation, and duplicate role prevention", async () => {
     const skipped = await seedRoleAccounts({});
-    assert.equal(skipped.every((r) => r.status === "skipped"), true);
+    assert.equal(
+      skipped.every((r) => r.status === "skipped"),
+      true,
+    );
 
     const beforeUser = await User.findOne({ email: "admin@loomline.test" }).lean();
     assert.ok(beforeUser.passwordHash);

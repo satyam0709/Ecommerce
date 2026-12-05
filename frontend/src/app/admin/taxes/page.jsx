@@ -24,9 +24,17 @@ function toStringList(value) {
     .filter(Boolean);
 }
 const fields = [
-  { name: "name", label: "Name", required: true, placeholder: "GST 5%" },
-  { name: "rate", label: "Rate (%)", kind: "number", required: true, placeholder: "5" },
+  { section: "Tax rule", name: "name", label: "Name", required: true, placeholder: "GST 5%" },
   {
+    section: "Tax rule",
+    name: "rate",
+    label: "Rate (%)",
+    kind: "number",
+    required: true,
+    placeholder: "5",
+  },
+  {
+    section: "Tax rule",
     name: "gstType",
     label: "GST type",
     kind: "select",
@@ -36,8 +44,9 @@ const fields = [
       { label: "None", value: "NONE" },
     ],
   },
-  { name: "inclusive", label: "Inclusive", kind: "boolean" },
+  { section: "Tax rule", name: "inclusive", label: "Inclusive", kind: "boolean" },
   {
+    section: "Scope",
     name: "hsnCodes",
     label: "HSN codes",
     kind: "json",
@@ -46,6 +55,7 @@ const fields = [
     table: false,
   },
   {
+    section: "Scope",
     name: "categoryIds",
     label: "Category IDs",
     hint: "Comma-separated category IDs. Leave empty to apply to all categories.",
@@ -53,13 +63,14 @@ const fields = [
     table: false,
   },
   {
+    section: "Scope",
     name: "productIds",
     label: "Product IDs",
     hint: "Comma-separated product IDs. Leave empty to apply to all products.",
     transform: toStringList,
     table: false,
   },
-  { name: "isActive", label: "Active", kind: "boolean" },
+  { section: "Visibility", name: "isActive", label: "Active", kind: "boolean", wide: true },
 ];
 export default function AdminTaxesPage() {
   return (

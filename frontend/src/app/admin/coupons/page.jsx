@@ -8,9 +8,17 @@ function numeric(value) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 const fields = [
-  { name: "code", label: "Code", required: true, placeholder: "SUMMER20" },
-  { name: "description", label: "Description", kind: "textarea", table: false },
+  { section: "Basics", name: "code", label: "Code", required: true, wide: true, placeholder: "SUMMER20" },
   {
+    section: "Basics",
+    name: "description",
+    label: "Description",
+    kind: "textarea",
+    table: false,
+    placeholder: "Internal note or customer-facing offer summary.",
+  },
+  {
+    section: "Discount & limits",
     name: "type",
     label: "Discount type",
     kind: "select",
@@ -20,15 +28,52 @@ const fields = [
       { label: "Percentage", value: "percent" },
     ],
   },
-  { name: "value", label: "Value", kind: "number", required: true, transform: numeric },
-  { name: "minCartAmount", label: "Minimum cart amount", kind: "number", transform: numeric },
-  { name: "maxDiscount", label: "Maximum discount", kind: "number", transform: numeric },
-  { name: "usageLimit", label: "Usage limit (0 = unlimited)", kind: "number", transform: numeric },
+  {
+    section: "Discount & limits",
+    name: "value",
+    label: "Value",
+    kind: "number",
+    required: true,
+    transform: numeric,
+  },
+  {
+    section: "Discount & limits",
+    name: "minCartAmount",
+    label: "Minimum cart amount",
+    kind: "number",
+    transform: numeric,
+  },
+  {
+    section: "Discount & limits",
+    name: "maxDiscount",
+    label: "Maximum discount",
+    kind: "number",
+    transform: numeric,
+  },
+  {
+    section: "Discount & limits",
+    name: "usageLimit",
+    label: "Usage limit (0 = unlimited)",
+    kind: "number",
+    transform: numeric,
+  },
   { name: "usedCount", label: "Used", form: false },
-  { name: "expiresAt", label: "Expires on", kind: "date", table: false },
-  { name: "freeShipping", label: "Free shipping", kind: "boolean", table: false },
-  { name: "firstOrderOnly", label: "First order only", kind: "boolean", table: false },
-  { name: "isActive", label: "Active", kind: "boolean" },
+  { section: "Discount & limits", name: "expiresAt", label: "Expires on", kind: "date", table: false },
+  {
+    section: "Options",
+    name: "freeShipping",
+    label: "Free shipping",
+    kind: "boolean",
+    table: false,
+  },
+  {
+    section: "Options",
+    name: "firstOrderOnly",
+    label: "First order only",
+    kind: "boolean",
+    table: false,
+  },
+  { section: "Options", name: "isActive", label: "Active", kind: "boolean", wide: true },
 ];
 export default function AdminCouponsPage() {
   return (

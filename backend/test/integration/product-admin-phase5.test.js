@@ -187,7 +187,14 @@ describe("Phase 5: Admin Product, Images, and Variations Security", () => {
         regularPrice: 1200,
         hasVariants: true,
         variants: [
-          { size: "S", color: "Black", sku: "POLO-S-BLK", stock: 20, price: 1200, images: [TINY_PNG] },
+          {
+            size: "S",
+            color: "Black",
+            sku: "POLO-S-BLK",
+            stock: 20,
+            price: 1200,
+            images: [TINY_PNG],
+          },
           { size: "M", color: "Black", sku: "POLO-M-BLK", stock: 15, price: 1200 },
           { size: "S", color: "White", sku: "POLO-S-WHT", stock: 12, price: 1250 },
         ],

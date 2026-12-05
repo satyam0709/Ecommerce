@@ -6,10 +6,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { API_BASE } from "@/lib/api";
 const fields = [
-  { name: "from", label: "From path", required: true, placeholder: "/old-page" },
-  { name: "to", label: "To path", required: true, placeholder: "/new-page" },
-  { name: "code", label: "Redirect code", kind: "number", placeholder: "301" },
-  { name: "isActive", label: "Active", kind: "boolean" },
+  { section: "Redirect", name: "from", label: "From path", required: true, placeholder: "/old-page" },
+  { section: "Redirect", name: "to", label: "To path", required: true, placeholder: "/new-page" },
+  { section: "Redirect", name: "code", label: "Redirect code", kind: "number", placeholder: "301" },
+  { section: "Redirect", name: "isActive", label: "Active", kind: "boolean" },
 ];
 export default function AdminSeoPage() {
   return (

@@ -9,12 +9,7 @@ import { Brand, Category, Product } from "../models/catalog.js";
 import { Order, Payment, ReturnRequest } from "../models/commerce.js";
 import { Banner, Page } from "../models/content.js";
 import { User } from "../models/identity.js";
-import {
-  hasPermission,
-  requireAuth,
-  requireAdmin,
-  requirePermission,
-} from "../middleware/auth.js";
+import { hasPermission, requireAuth, requireAdmin, requirePermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { storeDataUrl, removeUpload } from "../lib/upload.js";
 import { reportResponse } from "../lib/export.js";
@@ -50,7 +45,9 @@ function escapeRegex(input) {
 }
 
 systemRouter.get("/search", ...admin, requirePermission("dashboard", "view"), async (req, res) => {
-  const q = String(req.query.q ?? "").trim().slice(0, 80);
+  const q = String(req.query.q ?? "")
+    .trim()
+    .slice(0, 80);
   if (!q) {
     ok(res, req, { orders: [], products: [], customers: [] });
     return;
@@ -63,11 +60,7 @@ systemRouter.get("/search", ...admin, requirePermission("dashboard", "view"), as
   const [orders, products, customers] = await Promise.all([
     canOrders
       ? Order.find({
-          $or: [
-            { orderNumber: rx },
-            { "customer.name": rx },
-            { "customer.email": rx },
-          ],
+          $or: [{ orderNumber: rx }, { "customer.name": rx }, { "customer.email": rx }],
         })
           .sort({ createdAt: -1 })
           .limit(5)
@@ -172,7 +165,10 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
     Order.countDocuments(),
     User.countDocuments({ role: "customer" }),
     Product.countDocuments(),
-    Product.find({ isActive: true }).populate("categoryId", "name").populate("subcategoryId", "name").lean(),
+    Product.find({ isActive: true })
+      .populate("categoryId", "name")
+      .populate("subcategoryId", "name")
+      .lean(),
     Category.find({ parentId: null, isActive: true }).select("name slug").lean(),
     Order.aggregate([
       { $match: orderFilter },
@@ -222,9 +218,15 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
       },
       { $sort: { "_id.year": 1 } },
     ]),
-    ReturnRequest.countDocuments({ status: { $in: ["Pending", "Approved", "pending", "requested"] } }),
-    Order.find({ createdAt: { $gte: windowStart, $lte: windowEnd } }).select("total status").lean(),
-    Order.find({ createdAt: { $gte: prevStart, $lte: prevEnd } }).select("total status").lean(),
+    ReturnRequest.countDocuments({
+      status: { $in: ["Pending", "Approved", "pending", "requested"] },
+    }),
+    Order.find({ createdAt: { $gte: windowStart, $lte: windowEnd } })
+      .select("total status")
+      .lean(),
+    Order.find({ createdAt: { $gte: prevStart, $lte: prevEnd } })
+      .select("total status")
+      .lean(),
     User.countDocuments({ role: "customer", createdAt: { $gte: windowStart, $lte: windowEnd } }),
     User.countDocuments({ role: "customer", createdAt: { $gte: prevStart, $lte: prevEnd } }),
     Product.countDocuments({ createdAt: { $gte: windowStart, $lte: windowEnd } }),
@@ -268,9 +270,10 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
     const totalStock = item.hasVariants
       ? (item.variants ?? []).reduce((sum, variant) => sum + Number(variant.stock ?? 0), 0)
       : Number(item.stock ?? 0);
-    const lowestVariantStock = item.hasVariants && item.variants?.length
-      ? Math.min(...item.variants.map((variant) => Number(variant.stock ?? 0)))
-      : totalStock;
+    const lowestVariantStock =
+      item.hasVariants && item.variants?.length
+        ? Math.min(...item.variants.map((variant) => Number(variant.stock ?? 0)))
+        : totalStock;
     const threshold = Number(item.lowStockThreshold ?? 5);
     const isLow = item.hasVariants
       ? (item.variants ?? []).some((variant) => Number(variant.stock ?? 0) <= threshold)
@@ -291,14 +294,14 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
   const strictLowStock = stockEvaluated
     .filter((item) => item.isLow)
     .sort((a, b) => a.lowestStock - b.lowestStock);
-  const watchStock = stockEvaluated
-    .sort((a, b) => a.lowestStock - b.lowestStock)
-    .slice(0, 6);
+  const watchStock = stockEvaluated.sort((a, b) => a.lowestStock - b.lowestStock).slice(0, 6);
 
   // Hydrate top-selling products with catalog fallback when store has few orders
   const hydratedTop = topProductsAgg.map((entry) => {
     const prod = productById.get(String(entry._id));
-    const catLabel = [prod?.categoryId?.name, prod?.subcategoryId?.name].filter(Boolean).join(" · ");
+    const catLabel = [prod?.categoryId?.name, prod?.subcategoryId?.name]
+      .filter(Boolean)
+      .join(" · ");
     const unitPrice = prod
       ? prod.discountedPrice > 0
         ? prod.discountedPrice
@@ -324,7 +327,11 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
     const seenIds = new Set(hydratedTop.map((t) => t.id));
     const fallbackCatalog = [...activeProductsDocs]
       .filter((p) => !seenIds.has(String(p._id)))
-      .sort((a, b) => Number(b.soldCount ?? 0) - Number(a.soldCount ?? 0) || Number(b.isBestSeller) - Number(a.isBestSeller))
+      .sort(
+        (a, b) =>
+          Number(b.soldCount ?? 0) - Number(a.soldCount ?? 0) ||
+          Number(b.isBestSeller) - Number(a.isBestSeller),
+      )
       .slice(0, 6 - hydratedTop.length);
     for (const p of fallbackCatalog) {
       const catLabel = [p.categoryId?.name, p.subcategoryId?.name].filter(Boolean).join(" · ");
@@ -389,7 +396,10 @@ systemRouter.get("/", ...admin, requirePermission("dashboard", "view"), async (r
 
   // Category distribution (product count + order sales)
   const categoryMap = new Map(
-    categoriesDocs.map((c) => [String(c._id), { id: String(c._id), name: c.name, products: 0, sold: 0 }]),
+    categoriesDocs.map((c) => [
+      String(c._id),
+      { id: String(c._id), name: c.name, products: 0, sold: 0 },
+    ]),
   );
   for (const prod of activeProductsDocs) {
     const cid = String(prod.categoryId?._id ?? prod.categoryId ?? "");

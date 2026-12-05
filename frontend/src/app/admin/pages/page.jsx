@@ -1,8 +1,9 @@
 "use client";
 import { ResourceManager } from "@/components/admin/ResourceManager";
 const fields = [
-  { name: "title", label: "Title", required: true, placeholder: "About us" },
+  { section: "Basics", name: "title", label: "Title", required: true, placeholder: "About us" },
   {
+    section: "Basics",
     name: "slug",
     label: "Slug",
     hint: "Leave blank to generate from the title.",
@@ -10,9 +11,11 @@ const fields = [
     table: false,
   },
   {
+    section: "Basics",
     name: "type",
     label: "Type",
     kind: "select",
+    wide: true,
     options: [
       { label: "About", value: "about" },
       { label: "Contact", value: "contact" },
@@ -26,6 +29,7 @@ const fields = [
     ],
   },
   {
+    section: "Basics",
     name: "content",
     label: "Content",
     kind: "textarea",
@@ -33,18 +37,20 @@ const fields = [
     table: false,
   },
   {
+    section: "Search engines",
     name: "seo.title",
     label: "SEO title",
     hint: "Overrides the default browser title.",
     table: false,
   },
   {
+    section: "Search engines",
     name: "seo.description",
     label: "SEO description",
     hint: "Shown in search results.",
     table: false,
   },
-  { name: "isActive", label: "Active", kind: "boolean" },
+  { section: "Visibility", name: "isActive", label: "Active", kind: "boolean", wide: true },
 ];
 export default function AdminPagesPage() {
   return (

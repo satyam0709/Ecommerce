@@ -1,12 +1,7 @@
 import { Router } from "express";
 import { ok } from "../lib/http.js";
 import { roundMoney } from "../lib/utils.js";
-import {
-  hasPermission,
-  requireAdmin,
-  requireAuth,
-  requirePermission,
-} from "../middleware/auth.js";
+import { hasPermission, requireAdmin, requireAuth, requirePermission } from "../middleware/auth.js";
 import { Category, Product } from "../models/catalog.js";
 import { Order, ReturnRequest } from "../models/commerce.js";
 import { User } from "../models/identity.js";
@@ -191,15 +186,16 @@ adminDashboardRouter.get("/summary", ...guard, async (req, res) => {
       },
     ]),
     User.countDocuments({ role: "customer" }),
-    User.countDocuments({ role: "customer", createdAt: { $gte: effectiveStart, $lte: effectiveEnd } }),
+    User.countDocuments({
+      role: "customer",
+      createdAt: { $gte: effectiveStart, $lte: effectiveEnd },
+    }),
     User.countDocuments({ role: "customer", createdAt: { $gte: prevStart, $lte: prevEnd } }),
     Product.countDocuments(),
     Product.countDocuments({ isActive: true }),
     Product.countDocuments({ createdAt: { $gte: effectiveStart, $lte: effectiveEnd } }),
     Product.countDocuments({ createdAt: { $gte: prevStart, $lte: prevEnd } }),
-    Product.find({ isActive: true })
-      .select("hasVariants variants stock lowStockThreshold")
-      .lean(),
+    Product.find({ isActive: true }).select("hasVariants variants stock lowStockThreshold").lean(),
     ReturnRequest.countDocuments({
       status: { $in: ["Pending", "Approved", "pending", "requested"] },
     }),
@@ -251,7 +247,8 @@ adminDashboardRouter.get("/summary", ...guard, async (req, res) => {
  * GET /sales-chart?range=monthly|yearly&from&to
  */
 adminDashboardRouter.get("/sales-chart", ...guard, async (req, res) => {
-  const range = String(req.query.range ?? "monthly").toLowerCase() === "yearly" ? "yearly" : "monthly";
+  const range =
+    String(req.query.range ?? "monthly").toLowerCase() === "yearly" ? "yearly" : "monthly";
   const { now, to, orderMatch } = parseDateWindow(req.query);
   const targetYear = (to ?? now).getFullYear();
 
@@ -352,9 +349,7 @@ adminDashboardRouter.get("/sales-chart", ...guard, async (req, res) => {
     });
   }
 
-  const dailyMap = new Map(
-    dailyAgg.map((d) => [`${d._id.y}-${d._id.m}-${d._id.d}`, d]),
-  );
+  const dailyMap = new Map(dailyAgg.map((d) => [`${d._id.y}-${d._id.m}-${d._id.d}`, d]));
   const dailySeries = Array.from({ length: 30 }, (_, i) => {
     const dt = new Date(thirtyDaysStart.getTime() + i * 86_400_000);
     const key = `${dt.getFullYear()}-${dt.getMonth() + 1}-${dt.getDate()}`;
@@ -473,11 +468,15 @@ adminDashboardRouter.get("/recent-orders", ...guard, async (req, res) => {
   const orders = await Order.find(orderMatch).sort({ createdAt: -1 }).limit(limit).lean();
   const productIds = [
     ...new Set(
-      orders.flatMap((o) => (o.items ?? []).map((it) => String(it.productId ?? "")).filter(Boolean)),
+      orders.flatMap((o) =>
+        (o.items ?? []).map((it) => String(it.productId ?? "")).filter(Boolean),
+      ),
     ),
   ];
   const products = productIds.length
-    ? await Product.find({ _id: { $in: productIds } }).select("images").lean()
+    ? await Product.find({ _id: { $in: productIds } })
+        .select("images")
+        .lean()
     : [];
   const imageById = new Map(products.map((p) => [String(p._id), p.images?.[0] ?? ""]));
 
@@ -570,15 +569,36 @@ adminDashboardRouter.get("/order-status-breakdown", ...guard, async (req, res) =
   ]);
 
   const byStatus = new Map(statusAgg.map((s) => [s._id, s]));
-  const countOf = (...names) => names.reduce((acc, n) => acc + Number(byStatus.get(n)?.count ?? 0), 0);
+  const countOf = (...names) =>
+    names.reduce((acc, n) => acc + Number(byStatus.get(n)?.count ?? 0), 0);
 
   const statusBreakdown = [
-    { name: "Pending", value: countOf("Order Placed", "Order Confirmed"), color: "#F59E0B", filterStatus: "Order Placed" },
-    { name: "Processing", value: countOf("Processing", "Packed"), color: "#3B82F6", filterStatus: "Processing" },
-    { name: "Shipped", value: countOf("Shipped", "Out for Delivery"), color: "#6366F1", filterStatus: "Shipped" },
+    {
+      name: "Pending",
+      value: countOf("Order Placed", "Order Confirmed"),
+      color: "#F59E0B",
+      filterStatus: "Order Placed",
+    },
+    {
+      name: "Processing",
+      value: countOf("Processing", "Packed"),
+      color: "#3B82F6",
+      filterStatus: "Processing",
+    },
+    {
+      name: "Shipped",
+      value: countOf("Shipped", "Out for Delivery"),
+      color: "#6366F1",
+      filterStatus: "Shipped",
+    },
     { name: "Completed", value: countOf("Delivered"), color: "#10B981", filterStatus: "Delivered" },
     { name: "Cancelled", value: countOf("Cancelled"), color: "#EF4444", filterStatus: "Cancelled" },
-    { name: "Returns / Refunded", value: countOf("Return Requested", "Refunded"), color: "#F97316", filterStatus: "Refunded" },
+    {
+      name: "Returns / Refunded",
+      value: countOf("Return Requested", "Refunded"),
+      color: "#F97316",
+      filterStatus: "Refunded",
+    },
   ];
 
   const paymentColors = {
@@ -609,7 +629,9 @@ adminDashboardRouter.get("/category-sales", ...guard, async (req, res) => {
   const { orderMatch } = parseDateWindow(req.query);
   const [categories, products, orderItemsAgg] = await Promise.all([
     Category.find({ parentId: null, isActive: true }).select("name slug").lean(),
-    Product.find({ isActive: true }).select("categoryId soldCount regularPrice discountedPrice").lean(),
+    Product.find({ isActive: true })
+      .select("categoryId soldCount regularPrice discountedPrice")
+      .lean(),
     Order.aggregate([
       {
         $match: {
@@ -660,7 +682,9 @@ adminDashboardRouter.get("/category-sales", ...guard, async (req, res) => {
  * Global topbar search across orders, products, and customers (RBAC-filtered)
  */
 adminDashboardRouter.get("/search", ...guard, async (req, res) => {
-  const q = String(req.query.q ?? "").trim().slice(0, 80);
+  const q = String(req.query.q ?? "")
+    .trim()
+    .slice(0, 80);
   if (!q) {
     ok(res, req, { orders: [], products: [], customers: [] });
     return;

@@ -35,7 +35,10 @@ import { assertOrderTransition } from "../services/order-lifecycle.js";
 const admin = [requireAuth, requireAdmin];
 function sessionId(req) {
   const raw = req.get?.("x-session-id") ?? req.body?.sessionId ?? "";
-  const cleaned = String(raw).trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const cleaned = String(raw)
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 128);
   return cleaned || "anonymous";
 }
 function emitCartUpdated(cart, totals) {

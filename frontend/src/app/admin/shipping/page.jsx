@@ -31,13 +31,40 @@ const emptyForm = {
   note: "",
 };
 const methodFields = [
-  { name: "name", label: "Name", required: true, placeholder: "Standard delivery" },
-  { name: "description", label: "Description", kind: "textarea", table: false },
-  { name: "price", label: "Price", kind: "number", placeholder: "49" },
-  { name: "freeAbove", label: "Free above", kind: "number", placeholder: "999", table: false },
-  { name: "estimatedDays", label: "Estimated days", placeholder: "3-5 days", table: false },
-  { name: "provider", label: "Provider", placeholder: "self", table: false },
   {
+    section: "Basics",
+    name: "name",
+    label: "Name",
+    required: true,
+    wide: true,
+    placeholder: "Standard delivery",
+  },
+  { section: "Basics", name: "description", label: "Description", kind: "textarea", table: false },
+  { section: "Pricing & delivery", name: "price", label: "Price", kind: "number", placeholder: "49" },
+  {
+    section: "Pricing & delivery",
+    name: "freeAbove",
+    label: "Free above",
+    kind: "number",
+    placeholder: "999",
+    table: false,
+  },
+  {
+    section: "Pricing & delivery",
+    name: "estimatedDays",
+    label: "Estimated days",
+    placeholder: "3-5 days",
+    table: false,
+  },
+  {
+    section: "Pricing & delivery",
+    name: "provider",
+    label: "Provider",
+    placeholder: "self",
+    table: false,
+  },
+  {
+    section: "Coverage & tracking",
     name: "locations",
     label: "Locations",
     kind: "json",
@@ -46,6 +73,7 @@ const methodFields = [
     table: false,
   },
   {
+    section: "Coverage & tracking",
     name: "pincodes",
     label: "Pincodes",
     kind: "json",
@@ -54,13 +82,21 @@ const methodFields = [
     table: false,
   },
   {
+    section: "Coverage & tracking",
     name: "trackingUrlTemplate",
     label: "Tracking URL template",
+    wide: true,
     hint: "Use {trackingNumber} as a placeholder.",
     table: false,
   },
-  { name: "isActive", label: "Active", kind: "boolean" },
-  { name: "displayOrder", label: "Display order", kind: "number", table: false },
+  {
+    section: "Visibility",
+    name: "displayOrder",
+    label: "Display order",
+    kind: "number",
+    table: false,
+  },
+  { section: "Visibility", name: "isActive", label: "Active", kind: "boolean" },
 ];
 const tableHead = "px-4 py-3 font-medium";
 const tableCell = "px-4 py-3 align-top";
