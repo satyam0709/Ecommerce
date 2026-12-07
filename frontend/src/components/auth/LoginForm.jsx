@@ -99,7 +99,11 @@ export function LoginForm({ adminOnly = false }) {
             <div>
               New here?{" "}
               <Link
-                href="/register"
+                href={
+                  explicitNext && next !== "/account"
+                    ? `/register?next=${encodeURIComponent(next)}`
+                    : "/register"
+                }
                 className="ml-1 font-semibold tracking-[0.08em] text-accent uppercase underline-offset-4 hover:underline"
               >
                 Sign up

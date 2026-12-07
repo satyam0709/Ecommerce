@@ -38,6 +38,16 @@ export function ShopProvider({ children }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onAuthChanged = () => {
+      void refresh();
+    };
+    window.addEventListener("ll-auth-changed", onAuthChanged);
+    return () => {
+      window.removeEventListener("ll-auth-changed", onAuthChanged);
+    };
+  }, [refresh]);
   useRealtimeSync(refresh, { intervalMs: 30000 });
   const addToCart = useCallback(
     async (input) => {

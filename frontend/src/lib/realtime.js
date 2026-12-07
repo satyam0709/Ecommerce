@@ -16,6 +16,8 @@ const DEFAULT_SYNC_EVENTS = [
   "inventory:low-stock",
   "inventory:out-of-stock",
   "review:created",
+  "review:published",
+  "review:removed",
   "return:created",
   "contact:created",
 ];

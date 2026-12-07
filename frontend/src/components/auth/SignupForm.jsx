@@ -2,7 +2,7 @@
 
 import { Eye, EyeOff, Lock, Mail, Phone, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AuthCheckbox } from "@/components/auth/AuthCheckbox";
 import { AuthInput } from "@/components/auth/AuthInput";
@@ -16,6 +16,12 @@ import { useAuth } from "@/lib/auth";
 
 export function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawNext = searchParams.get("next") ?? "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/admin")
+      ? rawNext
+      : "";
   const { register } = useAuth();
   const [values, setValues] = useState({
     name: "",
@@ -36,7 +42,11 @@ export function SignupForm() {
     }));
 
   const goNext = (user) =>
-    router.push(["admin", "staff", "superadmin"].includes(user?.role) ? "/admin" : "/account");
+    router.push(
+      ["admin", "staff", "superadmin"].includes(user?.role)
+        ? "/admin"
+        : safeNext || "/account",
+    );
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -60,7 +70,11 @@ export function SignupForm() {
         mobile: values.mobile.trim() || undefined,
         password: values.password,
       });
-      router.push(`/verify?email=${encodeURIComponent(values.email.trim())}`);
+      const verifyQuery = new URLSearchParams({ email: values.email.trim() });
+      if (safeNext) {
+        verifyQuery.set("next", safeNext);
+      }
+      router.push(`/verify?${verifyQuery.toString()}`);
     } catch (cause) {
       setFormError(errorMessage(cause));
     } finally {
@@ -75,7 +89,7 @@ export function SignupForm() {
         <>
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : "/login"}
             className="ml-1 font-semibold tracking-[0.08em] text-accent uppercase hover:underline underline-offset-4"
           >
             Login

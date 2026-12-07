@@ -10,10 +10,16 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { apiPost, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { notifyStorefrontSync } from "@/lib/realtime";
 function VerifyContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { updateUser } = useAuth();
+  const rawNext = searchParams.get("next") ?? "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/admin")
+      ? rawNext
+      : "";
+  const { updateUser, refresh } = useAuth();
   const { toast } = useToast();
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [otp, setOtp] = useState("");
@@ -25,8 +31,10 @@ function VerifyContent() {
     try {
       await apiPost("/auth/verify-email", { email, otp });
       updateUser({ isVerified: true });
+      await refresh();
+      notifyStorefrontSync("auth");
       toast({ title: "Email verified", variant: "success" });
-      router.push("/account");
+      router.push(safeNext || "/account");
     } catch (cause) {
       toast({ title: "Verification failed", description: errorMessage(cause), variant: "error" });
     } finally {

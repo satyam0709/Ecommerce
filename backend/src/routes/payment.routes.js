@@ -4,7 +4,7 @@ import { z } from "zod";
 import { env } from "../config/env.js";
 import { AppError } from "../lib/AppError.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
-import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
+import { requireAuth, requireAdmin, requirePermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import {
   enabledGateways,
@@ -18,7 +18,6 @@ import { Order } from "../models/commerce.js";
 import { logActivity } from "../lib/activity.js";
 import { sendTemplatedMail } from "../lib/mailer.js";
 import { encryptSecret } from "../lib/secrets.js";
-import { verifyGuestOrderToken } from "../services/guest-order.js";
 import {
   capturePayment,
   capturePaymentInTransaction,
@@ -123,7 +122,7 @@ paymentRouter.get(
 );
 paymentRouter.post(
   "/verify",
-  optionalAuth,
+  requireAuth,
   validate({
     body: z
       .object({
@@ -162,11 +161,7 @@ paymentRouter.post(
     ) {
       throw AppError.notFound("Payment not found");
     }
-    if (order.userId) {
-      if (!req.user || String(order.userId) !== req.user.id) {
-        throw AppError.notFound("Payment not found");
-      }
-    } else if (!verifyGuestOrderToken(req.get("x-order-lookup-token"), order)) {
+    if (!order.userId || String(order.userId) !== req.user.id) {
       throw AppError.notFound("Payment not found");
     }
     const expiredReservation =

@@ -3,7 +3,7 @@ import { generateOrderNumber, roundMoney } from "../lib/utils.js";
 import { Cart, Coupon, Order, Payment } from "../models/commerce.js";
 import { Setting } from "../models/system.js";
 import { User } from "../models/identity.js";
-import { computeTotals, resolveLines } from "./cart.js";
+import { computeTotals, mergeGuestCart, resolveLines } from "./cart.js";
 import {
   commitCouponRedemption,
   redeemCoupon,
@@ -11,20 +11,10 @@ import {
 } from "./coupon-redemption.js";
 import { createProviderPayment, assertGatewayEnabled } from "./payment.js";
 import { changeOrderSalesCount, changeOrderStock } from "./inventory.js";
-import { issueGuestOrderToken } from "./guest-order.js";
 import { inTransaction } from "./transaction.js";
 
 const ONLINE_PROVIDERS = new Set(["razorpay", "stripe", "paypal"]);
 export const ONLINE_STOCK_RESERVATION_MS = 15 * 60 * 1000;
-
-function cartFilter(req) {
-  return req.user
-    ? { userId: req.user.id }
-    : {
-        userId: null,
-        sessionId: String(req.body.sessionId ?? req.get("x-session-id") ?? "anonymous"),
-      };
-}
 
 async function releaseFailedCheckout(orderId) {
   await inTransaction(async (session) => {
@@ -58,10 +48,14 @@ async function releaseFailedCheckout(orderId) {
 }
 
 export async function createCheckoutOrder(req) {
+  if (!req.user?.id || !req.user?.email) {
+    throw AppError.unauthorized("Please sign in to place an order");
+  }
   const { paymentMethod } = req.body;
   await assertGatewayEnabled(paymentMethod);
+  await mergeGuestCart(req.user.id, req.body?.sessionId ?? req.get?.("x-session-id"));
   const checkout = await inTransaction(async (session) => {
-    const cart = await Cart.findOne(cartFilter(req)).session(session);
+    const cart = await Cart.findOne({ userId: req.user.id }).session(session);
     if (!cart || cart.items.length === 0) {
       throw AppError.badRequest("Your cart is empty");
     }
@@ -84,15 +78,10 @@ export async function createCheckoutOrder(req) {
         `${unavailable.name} is out of stock. Update your cart and try again.`,
       );
     }
-    const explicitEmail = req.user?.email ?? req.body.shippingAddress.email ?? "";
-    const customerEmail =
-      explicitEmail ||
-      `${req.body.shippingAddress.fullName.toLowerCase().replace(/\s+/g, ".")}@guest.local`;
+    const customerEmail = req.user.email;
     const orderFilter = {
       status: { $ne: "Cancelled" },
-      ...(req.user
-        ? { $or: [{ userId: req.user.id }, { "customer.email": customerEmail }] }
-        : { "customer.email": customerEmail }),
+      $or: [{ userId: req.user.id }, { "customer.email": customerEmail }],
     };
     const orderCount = await Order.countDocuments(orderFilter).session(session);
     const totals = await computeTotals({
@@ -101,14 +90,14 @@ export async function createCheckoutOrder(req) {
       shippingPostalCode: req.body.shippingAddress.postalCode,
       shippingState: req.body.shippingAddress.state,
       code: req.body.code ?? cart.couponCode ?? undefined,
-      userId: req.user?.id ?? null,
-      customerEmail: explicitEmail,
+      userId: req.user.id,
+      customerEmail,
       orderCount,
       session,
     });
     if (totals.couponId) {
       const coupon = await Coupon.findById(totals.couponId).session(session).lean();
-      if (coupon?.perCustomerLimit > 0 && !explicitEmail) {
+      if (coupon?.perCustomerLimit > 0 && !customerEmail) {
         throw AppError.badRequest("An email address is required to use this coupon");
       }
     }
@@ -138,7 +127,7 @@ export async function createCheckoutOrder(req) {
         {
           orderNumber,
           invoiceNumber: `INV-${orderNumber}`,
-          userId: req.user?.id ?? null,
+          userId: req.user.id,
           customer: {
             name: req.body.shippingAddress.fullName,
             email: customerEmail,
@@ -180,7 +169,7 @@ export async function createCheckoutOrder(req) {
       await redeemCoupon({
         couponId: totals.couponId,
         orderId: order._id,
-        customerEmail: explicitEmail,
+        customerEmail,
         discount: totals.discount,
         session,
       });
@@ -204,7 +193,7 @@ export async function createCheckoutOrder(req) {
     cart.items = [];
     cart.couponCode = "";
     await cart.save({ session });
-    if (req.user && req.body.saveAddress) {
+    if (req.body.saveAddress) {
       await User.updateOne(
         { _id: req.user.id },
         {
@@ -263,24 +252,9 @@ export async function createCheckoutOrder(req) {
     throw error;
   }
 
-  let lookupToken;
-  if (!req.user) {
-    lookupToken = issueGuestOrderToken(checkout.order);
-  }
   const site = await Setting.findOne({ key: "site" }).lean();
   return {
-    order: req.user
-      ? checkout.order
-      : {
-          _id: checkout.order._id,
-          orderNumber: checkout.order.orderNumber,
-          status: checkout.order.status,
-          paymentStatus: checkout.order.paymentStatus,
-          total: checkout.order.total,
-          currency: checkout.order.currency,
-          createdAt: checkout.order.createdAt,
-        },
-    lookupToken,
+    order: checkout.order,
     payment: {
       provider: paymentMethod,
       providerOrderId: provider.providerOrderId,

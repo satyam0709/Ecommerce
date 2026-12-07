@@ -83,6 +83,17 @@ export const adminLoginRateLimiter = rateLimit({
     code: "ADMIN_LOGIN_RATE_LIMITED",
   },
 });
+export const reviewRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "test" ? env.RATE_LIMIT_MAX : 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many review submissions. Please try again later.",
+    code: "REVIEW_RATE_LIMITED",
+  },
+});
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const REFRESH_COOKIE = "ll_refresh";
 /**

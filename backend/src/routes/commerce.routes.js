@@ -1,10 +1,11 @@
 import { Router } from "express";
+import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { logActivity } from "../lib/activity.js";
-import { emitToPermission, emitToUser } from "../lib/realtime.js";
+import { emitPublic, emitToPermission, emitToUser } from "../lib/realtime.js";
 import { storeMany } from "../lib/upload.js";
 import {
   requireAuth,
@@ -13,9 +14,16 @@ import {
   optionalAuth,
   hasPermission,
 } from "../middleware/auth.js";
+import { reviewRateLimiter } from "../middleware/security.js";
 import { validate } from "../middleware/validate.js";
 import { adjustStock, assertStock } from "../services/inventory.js";
-import { computeTotals, evaluateCoupon, resolveLines } from "../services/cart.js";
+import {
+  computeTotals,
+  evaluateCoupon,
+  mergeGuestCart,
+  resolveLines,
+  sanitizeSessionId,
+} from "../services/cart.js";
 import {
   Cart,
   Coupon,
@@ -34,12 +42,7 @@ import { inTransaction } from "../services/transaction.js";
 import { assertOrderTransition } from "../services/order-lifecycle.js";
 const admin = [requireAuth, requireAdmin];
 function sessionId(req) {
-  const raw = req.get?.("x-session-id") ?? req.body?.sessionId ?? "";
-  const cleaned = String(raw)
-    .trim()
-    .replace(/[^a-zA-Z0-9_-]/g, "")
-    .slice(0, 128);
-  return cleaned || "anonymous";
+  return sanitizeSessionId(req.get?.("x-session-id") ?? req.body?.sessionId ?? "");
 }
 function emitCartUpdated(cart, totals) {
   if (cart?.userId) {
@@ -52,6 +55,9 @@ function emitCartUpdated(cart, totals) {
 async function currentCart(req) {
   const userId = req.user?.id ?? null;
   const sid = sessionId(req);
+  if (userId && sid && sid !== "anonymous") {
+    await mergeGuestCart(userId, sid);
+  }
   let cart = await Cart.findOne(userId ? { userId } : { userId: null, sessionId: sid });
   if (!cart) {
     cart = await Cart.create({ userId, sessionId: userId ? "" : sid, items: [] });
@@ -326,12 +332,76 @@ couponRouter.use(
   }),
 );
 /* --------------------------------- Reviews -------------------------------- */
+function stripControlChars(input) {
+  let out = "";
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    if ((code >= 32 && code !== 127) || code === 9 || code === 10 || code === 13) {
+      out += input[i];
+    }
+  }
+  return out;
+}
+
+function sanitizePlainText(value) {
+  const withoutTags = String(value ?? "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, "");
+  return stripControlChars(withoutTags).replace(/\s+/g, " ").trim();
+}
+
+function toPublicReview(doc) {
+  const item = typeof doc?.toObject === "function" ? doc.toObject() : doc;
+  const prod = item?.productId;
+  const serializedProduct =
+    prod && typeof prod === "object" && prod._id
+      ? {
+          _id: String(prod._id),
+          name: prod.name ?? "",
+          images: Array.isArray(prod.images) ? prod.images : [],
+          slug: prod.slug ?? "",
+        }
+      : prod
+        ? String(prod)
+        : null;
+  return {
+    _id: String(item._id),
+    productId: serializedProduct,
+    name: item.name,
+    rating: Number(item.rating ?? 5),
+    title: item.title ?? "",
+    comment: item.comment ?? "",
+    images: Array.isArray(item.images) ? item.images : [],
+    isVerifiedPurchase: Boolean(item.isVerifiedPurchase),
+    status: item.status,
+    createdAt: item.createdAt,
+  };
+}
+
+async function recalculateProductRating(productId) {
+  if (!productId) return;
+  const approved = await Review.find({ productId, status: "approved" }).lean();
+  const average = approved.length
+    ? Math.round((approved.reduce((sum, entry) => sum + entry.rating, 0) / approved.length) * 10) /
+      10
+    : 0;
+  await Product.findByIdAndUpdate(productId, {
+    ratingAverage: average,
+    reviewCount: approved.length,
+  });
+}
+
 export const reviewRouter = Router();
 reviewRouter.get("/", optionalAuth, async (req, res) => {
   const query = req.query;
   const filter = {};
   if (query.productId) {
-    filter.productId = query.productId;
+    const pid = String(query.productId);
+    if (!isValidObjectId(pid)) {
+      throw AppError.badRequest("Invalid productId");
+    }
+    filter.productId = pid;
   }
   const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
   if (isAdmin && query.status) {
@@ -340,49 +410,81 @@ reviewRouter.get("/", optionalAuth, async (req, res) => {
     filter.status = "approved";
   }
   const pagination = paginationFrom(req);
-  const [items, total] = await Promise.all([
-    Review.find(filter)
-      .populate("productId", "name images")
-      .sort(pagination.sort)
-      .skip(pagination.skip)
-      .limit(pagination.limit)
-      .lean(),
-    Review.countDocuments(filter),
-  ]);
+  let dbQuery = Review.find(filter)
+    .populate("productId", "name images slug")
+    .sort(pagination.sort)
+    .skip(pagination.skip)
+    .limit(pagination.limit);
+  if (!isAdmin) {
+    dbQuery = dbQuery.select("-email -userId");
+  }
+  const [items, total] = await Promise.all([dbQuery.lean(), Review.countDocuments(filter)]);
   okList(res, req, items, total, pagination);
 });
 reviewRouter.post(
   "/",
+  reviewRateLimiter,
   optionalAuth,
   validate({
     body: z.object({
-      productId: z.string().min(1),
-      name: z.string().min(2),
-      email: z.email().optional(),
+      productId: z
+        .string()
+        .trim()
+        .optional()
+        .nullable()
+        .refine((val) => !val || isValidObjectId(val), "Invalid productId"),
+      name: z
+        .string()
+        .transform(sanitizePlainText)
+        .pipe(z.string().min(2, "Name must be at least 2 characters").max(80)),
+      email: z.preprocess(
+        (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+        z.email().optional(),
+      ),
       rating: z.number().int().min(1).max(5),
-      title: z.string().default(""),
-      comment: z.string().min(5),
-      images: z.array(z.string()).default([]),
+      title: z.string().default("").transform(sanitizePlainText).pipe(z.string().max(120)),
+      comment: z
+        .string()
+        .transform(sanitizePlainText)
+        .pipe(z.string().min(5, "Review must be at least 5 characters").max(1000)),
+      images: z.array(z.string()).max(4).default([]),
     }),
   }),
   async (req, res) => {
+    const productId = req.body.productId ? String(req.body.productId).trim() : null;
+    if (productId) {
+      const productExists = await Product.exists({ _id: productId });
+      if (!productExists) {
+        throw AppError.notFound("Product not found");
+      }
+    }
     const purchased = req.user
-      ? await Order.exists({ userId: req.user.id, "items.productId": req.body.productId })
+      ? await Order.exists(
+          productId
+            ? { userId: req.user.id, "items.productId": productId, status: { $ne: "Cancelled" } }
+            : { userId: req.user.id, status: { $ne: "Cancelled" } },
+        )
       : null;
     const item = await Review.create({
-      ...req.body,
-      images: await storeMany(req.body.images, "review"),
+      productId,
       userId: req.user?.id ?? null,
+      name: req.body.name,
+      email: req.user?.email ?? req.body.email ?? "",
+      rating: req.body.rating,
+      title: req.body.title,
+      comment: req.body.comment,
+      images: await storeMany(req.body.images, "review"),
       isVerifiedPurchase: Boolean(purchased),
       status: "pending",
     });
     emitToPermission("reviews:view", "review:created", {
       reviewId: String(item._id),
-      productId: String(item.productId),
+      productId: item.productId ? String(item.productId) : null,
       rating: item.rating,
       status: item.status,
+      name: item.name,
     });
-    ok(res, req, item, "Review submitted for approval", 201);
+    ok(res, req, toPublicReview(item), "Review submitted for approval", 201);
   },
 );
 reviewRouter.patch(
@@ -390,32 +492,51 @@ reviewRouter.patch(
   ...admin,
   requirePermission("reviews", "update"),
   validate({
-    body: z.object({ status: z.enum(["approved", "rejected"]), comment: z.string().optional() }),
+    body: z.object({
+      status: z.enum(["approved", "rejected"]),
+      comment: z
+        .string()
+        .transform(sanitizePlainText)
+        .pipe(z.string().min(5).max(1000))
+        .optional(),
+    }),
   }),
   async (req, res) => {
-    const review = await Review.findByIdAndUpdate(req.params.id, req.body, {
+    if (!isValidObjectId(req.params.id)) {
+      throw AppError.badRequest("Invalid review ID");
+    }
+    const update = {
+      status: req.body.status,
+      ...(req.body.comment !== undefined ? { comment: req.body.comment } : {}),
+    };
+    const review = await Review.findByIdAndUpdate(req.params.id, update, {
       returnDocument: "after",
     });
     if (!review) {
       throw AppError.notFound("Review not found");
     }
-    await Product.findByIdAndUpdate(review.productId, {
-      ratingAverage: 0,
-    });
-    const approved = await Review.find({ productId: review.productId, status: "approved" }).lean();
-    const average = approved.length
-      ? Math.round((approved.reduce((sum, item) => sum + item.rating, 0) / approved.length) * 10) /
-        10
-      : 0;
-    await Product.findByIdAndUpdate(review.productId, {
-      ratingAverage: average,
-      reviewCount: approved.length,
-    });
+    await recalculateProductRating(review.productId);
+    if (review.status === "approved") {
+      const populated = await Review.findById(review._id)
+        .populate("productId", "name images slug")
+        .select("-email -userId")
+        .lean();
+      emitPublic("review:published", toPublicReview(populated ?? review));
+    } else if (review.status === "rejected") {
+      emitPublic("review:removed", { reviewId: String(review._id) });
+    }
     ok(res, req, review, "Review updated");
   },
 );
 reviewRouter.delete("/:id", ...admin, requirePermission("reviews", "delete"), async (req, res) => {
-  await Review.findByIdAndDelete(req.params.id);
+  if (!isValidObjectId(req.params.id)) {
+    throw AppError.badRequest("Invalid review ID");
+  }
+  const deleted = await Review.findByIdAndDelete(req.params.id);
+  if (deleted?.productId) {
+    await recalculateProductRating(deleted.productId);
+  }
+  emitPublic("review:removed", { reviewId: String(req.params.id) });
   ok(res, req, { id: req.params.id }, "Review deleted");
 });
 /* --------------------------------- Returns -------------------------------- */

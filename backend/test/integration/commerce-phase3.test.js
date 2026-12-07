@@ -48,20 +48,27 @@ async function createProduct(stock = 5) {
   });
 }
 
-async function addToCart(product, sessionId, quantity = 1, couponCode = "") {
-  await Cart.create({
-    sessionId,
-    items: [{ productId: product._id, quantity }],
-    couponCode,
-  });
+async function addToCart(product, buyer = users.customerA, quantity = 1, couponCode = "") {
+  await Cart.findOneAndUpdate(
+    { userId: buyer.user._id },
+    {
+      $set: {
+        userId: buyer.user._id,
+        sessionId: "",
+        items: [{ productId: product._id, quantity }],
+        couponCode,
+      },
+    },
+    { upsert: true, returnDocument: "after" },
+  );
 }
 
-async function checkout(sessionId, email, paymentMethod = "cod", extra = {}) {
+async function checkout(buyer = users.customerA, paymentMethod = "cod", extra = {}) {
   return api
     .post("/api/v1/orders/checkout")
-    .set("X-Session-Id", sessionId)
+    .set("Authorization", authHeader(buyer.token))
     .send({
-      shippingAddress: address(email),
+      shippingAddress: address(buyer.user.email),
       paymentMethod,
       ...extra,
     });
@@ -118,36 +125,56 @@ after(async () => {
 });
 
 describe("Phase 3 checkout, inventory, and payment", () => {
-  it("issues a signed guest order token and requires it to retrieve an order", async () => {
+  it("rejects unauthenticated checkout and disables guest order lookup", async () => {
     const product = await createProduct();
     const sessionId = `guest-${Date.now()}-${sequence}`;
-    await addToCart(product, sessionId);
+    await Cart.create({
+      userId: null,
+      sessionId,
+      items: [{ productId: product._id, quantity: 1 }],
+    });
 
-    const placed = await checkout(sessionId, `guest-${sequence}@test.local`);
+    const anonymousCheckout = await api
+      .post("/api/v1/orders/checkout")
+      .set("X-Session-Id", sessionId)
+      .send({
+        shippingAddress: address(`guest-${sequence}@test.local`),
+        paymentMethod: "cod",
+      });
+    assert.equal(anonymousCheckout.status, 401);
+
+    await addToCart(product, users.customerA);
+    const placed = await checkout(users.customerA);
     assert.equal(placed.status, 201);
-    assert.equal(typeof placed.body.data.lookupToken, "string");
+    assert.equal(placed.body.data.lookupToken, undefined);
 
     const path = `/api/v1/orders/guest/${placed.body.data.order.orderNumber}`;
-    const anonymous = await api.get(path);
-    assert.equal(anonymous.status, 401);
+    const anonymousLookup = await api.get(path);
+    assert.equal(anonymousLookup.status, 401);
 
-    const retrieved = await api.get(path).set("X-Order-Lookup-Token", placed.body.data.lookupToken);
+    const authedGuestLookup = await api
+      .get(path)
+      .set("Authorization", authHeader(users.customerA.token));
+    assert.equal(authedGuestLookup.status, 403);
+
+    const retrieved = await api
+      .get(`/api/v1/orders/${placed.body.data.order._id}`)
+      .set("Authorization", authHeader(users.customerA.token));
     assert.equal(retrieved.status, 200);
     assert.equal(retrieved.body.data.orderNumber, placed.body.data.order.orderNumber);
   });
 
   it("reserves online stock and releases it after a verified failed-payment webhook", async () => {
     const product = await createProduct(2);
-    const sessionId = `online-${Date.now()}-${sequence}`;
     const secret = `phase3-webhook-${sequence}`;
     await PaymentGateway.findOneAndUpdate(
       { provider: "razorpay" },
       { $set: { enabled: true, mode: "test", webhookSecret: secret } },
       { upsert: true, returnDocument: "after" },
     );
-    await addToCart(product, sessionId);
+    await addToCart(product, users.customerA);
 
-    const placed = await checkout(sessionId, `online-${sequence}@test.local`, "razorpay");
+    const placed = await checkout(users.customerA, "razorpay");
     assert.equal(placed.status, 201);
     assert.equal(await Product.findById(product._id).then((value) => value.stock), 1);
     const order = await Order.findOne({ orderNumber: placed.body.data.order.orderNumber });
@@ -191,11 +218,10 @@ describe("Phase 3 checkout, inventory, and payment", () => {
     assert.equal(await Payment.countDocuments({ orderId: order._id }), 1);
   });
 
-  it("verifies guest payments only with the signed order lookup token", async () => {
+  it("verifies online payments only for the authenticated order owner", async () => {
     const product = await createProduct(2);
-    const sessionId = `guest-payment-${Date.now()}-${sequence}`;
-    await addToCart(product, sessionId);
-    const placed = await checkout(sessionId, `guest-payment-${sequence}@test.local`, "razorpay");
+    await addToCart(product, users.customerA);
+    const placed = await checkout(users.customerA, "razorpay");
     assert.equal(placed.status, 201);
 
     const payload = {
@@ -204,11 +230,18 @@ describe("Phase 3 checkout, inventory, and payment", () => {
       providerPaymentId: "demo",
       demo: true,
     };
-    const denied = await api.post("/api/v1/payments/verify").send(payload);
-    assert.equal(denied.status, 404);
+    const unauthenticated = await api.post("/api/v1/payments/verify").send(payload);
+    assert.equal(unauthenticated.status, 401);
+
+    const otherUser = await api
+      .post("/api/v1/payments/verify")
+      .set("Authorization", authHeader(users.customerB.token))
+      .send(payload);
+    assert.equal(otherUser.status, 404);
+
     const verified = await api
       .post("/api/v1/payments/verify")
-      .set("X-Order-Lookup-Token", placed.body.data.lookupToken)
+      .set("Authorization", authHeader(users.customerA.token))
       .send(payload);
     assert.equal(verified.status, 200);
     assert.equal(verified.body.data.paymentStatus, "paid");
@@ -224,9 +257,8 @@ describe("Phase 3 checkout, inventory, and payment", () => {
       usageLimit: 2,
       isActive: true,
     });
-    const sessionId = `expire-${Date.now()}-${sequence}`;
-    await addToCart(product, sessionId, 1, coupon.code);
-    const placed = await checkout(sessionId, `expire-${sequence}@test.local`, "razorpay");
+    await addToCart(product, users.customerA, 1, coupon.code);
+    const placed = await checkout(users.customerA, "razorpay");
     assert.equal(placed.status, 201);
     const order = await Order.findOne({ orderNumber: placed.body.data.order.orderNumber });
     order.stockReservationExpiresAt = new Date(Date.now() - 1_000);
@@ -244,15 +276,14 @@ describe("Phase 3 checkout, inventory, and payment", () => {
 
   it("refunds a verified late capture after an online reservation expires", async () => {
     const product = await createProduct(2);
-    const sessionId = `late-capture-${Date.now()}-${sequence}`;
     const secret = `phase3-late-${sequence}`;
     await PaymentGateway.findOneAndUpdate(
       { provider: "razorpay" },
       { $set: { enabled: true, mode: "test", webhookSecret: secret } },
       { upsert: true, returnDocument: "after" },
     );
-    await addToCart(product, sessionId);
-    const placed = await checkout(sessionId, `late-capture-${sequence}@test.local`, "razorpay");
+    await addToCart(product, users.customerA);
+    const placed = await checkout(users.customerA, "razorpay");
     assert.equal(placed.status, 201);
     const order = await Order.findOne({ orderNumber: placed.body.data.order.orderNumber });
     order.stockReservationExpiresAt = new Date(Date.now() - 1_000);
@@ -358,13 +389,14 @@ describe("Phase 3 checkout, inventory, and payment", () => {
 
   it("allows only one buyer to claim the last COD item without leaving a failed order", async () => {
     const product = await createProduct(1);
-    const firstSession = `race-a-${Date.now()}`;
-    const secondSession = `race-b-${Date.now()}`;
-    await Promise.all([addToCart(product, firstSession), addToCart(product, secondSession)]);
+    await Promise.all([
+      addToCart(product, users.customerA),
+      addToCart(product, users.customerB),
+    ]);
 
     const results = await Promise.all([
-      checkout(firstSession, "buyer-a@test.local"),
-      checkout(secondSession, "buyer-b@test.local"),
+      checkout(users.customerA),
+      checkout(users.customerB),
     ]);
 
     assert.equal(results.filter((result) => result.status === 201).length, 1);
@@ -383,16 +415,14 @@ describe("Phase 3 checkout, inventory, and payment", () => {
       usageLimit: 1,
       isActive: true,
     });
-    const firstSession = `coupon-a-${Date.now()}`;
-    const secondSession = `coupon-b-${Date.now()}`;
     await Promise.all([
-      addToCart(product, firstSession, 1, coupon.code),
-      addToCart(product, secondSession, 1, coupon.code),
+      addToCart(product, users.customerA, 1, coupon.code),
+      addToCart(product, users.customerB, 1, coupon.code),
     ]);
 
     const results = await Promise.all([
-      checkout(firstSession, "coupon-a@test.local"),
-      checkout(secondSession, "coupon-b@test.local"),
+      checkout(users.customerA),
+      checkout(users.customerB),
     ]);
 
     assert.equal(results.filter((result) => result.status === 201).length, 1);
@@ -419,10 +449,9 @@ describe("Phase 3 checkout, inventory, and payment", () => {
       { $set: { value: { state: "Maharashtra" } } },
       { upsert: true, returnDocument: "after" },
     );
-    const sessionId = `gst-${Date.now()}-${sequence}`;
-    await addToCart(product, sessionId);
+    await addToCart(product, users.customerA);
 
-    const placed = await checkout(sessionId, `gst-${sequence}@test.local`, "cod", {
+    const placed = await checkout(users.customerA, "cod", {
       code: coupon.code,
       total: 0,
       tax: 0,
@@ -449,16 +478,15 @@ describe("Phase 3 checkout, inventory, and payment", () => {
       locations: ["Maharashtra"],
       isActive: true,
     });
-    const sessionId = `shipping-${Date.now()}-${sequence}`;
-    await addToCart(product, sessionId);
+    await addToCart(product, users.customerA);
 
-    const missingMethod = await checkout(sessionId, `shipping-${sequence}@test.local`);
+    const missingMethod = await checkout(users.customerA);
     assert.equal(missingMethod.status, 400);
 
-    const wrongPincode = await checkout(sessionId, `shipping-${sequence}@test.local`, "cod", {
+    const wrongPincode = await checkout(users.customerA, "cod", {
       shippingMethodId: method._id,
       shippingAddress: {
-        ...address(`shipping-${sequence}@test.local`),
+        ...address(users.customerA.user.email),
         postalCode: "999999",
         state: "Gujarat",
       },
@@ -474,7 +502,7 @@ describe("Phase 3 checkout, inventory, and payment", () => {
       true,
     );
 
-    const placed = await checkout(sessionId, `shipping-${sequence}@test.local`, "cod", {
+    const placed = await checkout(users.customerA, "cod", {
       shippingMethodId: method._id,
     });
     assert.equal(placed.status, 201);

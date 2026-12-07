@@ -12,7 +12,6 @@ import {
   requireAuth,
   requireAdmin,
   requirePermission,
-  optionalAuth,
   hasPermission,
 } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -20,7 +19,6 @@ import { changeOrderSalesCount, changeOrderStock } from "../services/inventory.j
 import { ORDER_STATUSES, Order, Payment } from "../models/commerce.js";
 import { Setting } from "../models/system.js";
 import { createCheckoutOrder } from "../services/checkout.js";
-import { verifyGuestOrderToken } from "../services/guest-order.js";
 import { assertOrderTransition } from "../services/order-lifecycle.js";
 import { inTransaction } from "../services/transaction.js";
 import { releaseCouponRedemption } from "../services/coupon-redemption.js";
@@ -120,7 +118,7 @@ export async function restoreStock(order, req, type = "cancel") {
 }
 orderRouter.post(
   "/checkout",
-  optionalAuth,
+  requireAuth,
   validate({
     body: z.object({
       shippingAddress: addressSchema,
@@ -156,7 +154,7 @@ orderRouter.post(
         relatedTo: checkout.order.orderNumber,
       });
     }
-    emitToPermission("orders:view", "order:placed", {
+    const placedPayload = {
       orderId: String(checkout.order._id),
       orderNumber: checkout.order.orderNumber,
       total: checkout.order.total,
@@ -164,14 +162,16 @@ orderRouter.post(
       paymentStatus: checkout.order.paymentStatus,
       paymentMethod: checkout.order.paymentMethod,
       createdAt: checkout.order.createdAt,
-    });
+    };
+    emitToPermission("orders:view", "order:placed", placedPayload);
+    emitToUser(String(req.user.id), "order:placed", placedPayload);
+    emitToUser(String(req.user.id), "cart:updated", { itemCount: 0, total: 0 });
     ok(
       res,
       req,
       {
         order: checkout.order,
         payment: checkout.payment,
-        ...(checkout.lookupToken ? { lookupToken: checkout.lookupToken } : {}),
       },
       "Order placed successfully",
       201,
@@ -225,17 +225,8 @@ orderRouter.get("/", requireAuth, async (req, res) => {
   }
   okList(res, req, items, total, pagination);
 });
-orderRouter.get("/guest/:orderNumber", async (req, res) => {
-  const token = req.get("x-order-lookup-token");
-  if (!token) {
-    throw AppError.unauthorized("Guest order lookup token required");
-  }
-  const order = await Order.findOne({ orderNumber: req.params.orderNumber }).lean();
-  if (!order || !verifyGuestOrderToken(token, order)) {
-    throw AppError.notFound("Order not found");
-  }
-  const payments = await Payment.find({ orderId: order._id }).select("-raw").lean();
-  ok(res, req, { ...order, payments });
+orderRouter.get("/guest/:orderNumber", requireAuth, (_req, _res) => {
+  throw AppError.forbidden("Guest order lookup is disabled. Sign in to view your orders.");
 });
 function buildOrderAccessQuery(req) {
   const canViewAll =

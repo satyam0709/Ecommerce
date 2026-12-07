@@ -327,13 +327,13 @@ const returnRequestSchema = new Schema(
 export const ReturnRequest = model("ReturnRequest", returnRequestSchema);
 const reviewSchema = new Schema(
   {
-    productId: { type: Schema.Types.ObjectId, ref: "Product", required: true, index: true },
+    productId: { type: Schema.Types.ObjectId, ref: "Product", default: null, index: true },
     userId: { type: Schema.Types.ObjectId, ref: "User", default: null, index: true },
-    name: { type: String, required: true },
-    email: { type: String, default: "" },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    email: { type: String, default: "", trim: true },
     rating: { type: Number, required: true, min: 1, max: 5 },
-    title: { type: String, default: "" },
-    comment: { type: String, required: true },
+    title: { type: String, default: "", trim: true, maxlength: 120 },
+    comment: { type: String, required: true, trim: true, maxlength: 1000 },
     images: { type: [String], default: [] },
     status: {
       type: String,

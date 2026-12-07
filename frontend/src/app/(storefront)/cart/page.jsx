@@ -10,9 +10,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { apiGet, errorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { money } from "@/lib/format";
 import { useShop } from "@/lib/shop";
 export default function CartPage() {
+  const { user, ready } = useAuth();
   const { cart, cartCount, updateQuantity, updateCartItem, removeFromCart, applyCoupon } =
     useShop();
   const { toast } = useToast();
@@ -273,10 +275,19 @@ export default function CartPage() {
               </div>
             </dl>
 
-            <ButtonLink href="/checkout" size="lg" className="mt-6 w-full">
-              Proceed to checkout
+            <ButtonLink
+              href={ready && !user ? "/login?next=/checkout" : "/checkout"}
+              size="lg"
+              className="mt-6 w-full"
+            >
+              {ready && !user ? "Sign in to checkout" : "Proceed to checkout"}
               <ArrowRight aria-hidden="true" className="size-4" />
             </ButtonLink>
+            {ready && !user ? (
+              <p className="mt-2.5 text-center text-body-sm text-subtle">
+                Your cart items will stay saved when you sign in.
+              </p>
+            ) : null}
             <Link
               href="/shop"
               className="mt-4 block text-center text-body-sm text-muted underline underline-offset-4 hover:text-accent"

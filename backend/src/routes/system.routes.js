@@ -6,7 +6,7 @@ import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { ActivityLog, Installation, Setting } from "../models/system.js";
 import { Brand, Category, Product } from "../models/catalog.js";
-import { Order, Payment, ReturnRequest } from "../models/commerce.js";
+import { Order, Payment, ReturnRequest, Review } from "../models/commerce.js";
 import { Banner, Page } from "../models/content.js";
 import { User } from "../models/identity.js";
 import { hasPermission, requireAuth, requireAdmin, requirePermission } from "../middleware/auth.js";
@@ -886,6 +886,8 @@ const homepageSchema = z.object({
   showBestSellers: z.boolean().default(true),
   showOffers: z.boolean().default(true),
   showBrands: z.boolean().default(true),
+  showProcess: z.boolean().default(true),
+  showReviews: z.boolean().default(true),
   offerTitle: z.string().default("Season offers"),
   offerDescription: z.string().default("Selected pieces, reduced for a limited time."),
 });
@@ -915,6 +917,8 @@ homepageRouter.get("/", async (req, res) => {
     offers,
     pages,
     productCounts,
+    reviews,
+    reviewStatsAgg,
   ] = await Promise.all([
     Banner.find({ isActive: true }).sort({ displayOrder: 1 }).limit(5).lean(),
     Product.find({ isActive: true, ...featuredFilter })
@@ -938,7 +942,23 @@ homepageRouter.get("/", async (req, res) => {
       { $match: { isActive: true } },
       { $group: { _id: "$categoryId", count: { $sum: 1 } } },
     ]),
+    Review.find({ status: "approved" })
+      .populate("productId", "name slug")
+      .select("-email -userId")
+      .sort({ createdAt: -1 })
+      .limit(12)
+      .lean(),
+    Review.aggregate([
+      { $match: { status: "approved" } },
+      { $group: { _id: null, average: { $avg: "$rating" }, total: { $sum: 1 } } },
+    ]),
   ]);
+
+  const statsDoc = reviewStatsAgg?.[0] ?? null;
+  const reviewStats = {
+    average: statsDoc ? Math.round(Number(statsDoc.average ?? 0) * 10) / 10 : 0,
+    total: Number(statsDoc?.total ?? 0),
+  };
 
   const countMap = new Map(productCounts.map((c) => [String(c._id), c.count]));
   const buildTree = (parentId) =>
@@ -1008,6 +1028,8 @@ homepageRouter.get("/", async (req, res) => {
       women: womenProducts.length ? womenProducts : newArrivals.slice(0, 3),
       kids: kidsProducts.length ? kidsProducts : trending.slice(0, 3),
     },
+    reviews,
+    reviewStats,
     sections,
     serverTime: new Date().toISOString(),
   });

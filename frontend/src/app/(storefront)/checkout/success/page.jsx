@@ -1,8 +1,8 @@
 "use client";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -11,8 +11,12 @@ import { useToast } from "@/components/ui/Toast";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { money } from "@/lib/format";
+import { useRealtimeSync } from "@/lib/realtime";
+
 const VERIFIABLE_PROVIDERS = new Set(["razorpay", "stripe", "paypal"]);
+
 function SuccessContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { user, ready } = useAuth();
   const { toast } = useToast();
@@ -29,47 +33,48 @@ function SuccessContent() {
     mode === "demo" && VERIFIABLE_PROVIDERS.has(provider) && Boolean(orderId);
   const [order, setOrder] = useState(null);
   const [verifying, setVerifying] = useState(false);
-  const [lookupToken, setLookupToken] = useState("");
+
   useEffect(() => {
-    if (orderNumber) {
-      setLookupToken(window.sessionStorage.getItem(`loom-line:order-lookup:${orderNumber}`) ?? "");
+    if (ready && !user) {
+      router.replace("/login?next=/account/orders");
     }
-  }, [orderNumber]);
-  useEffect(() => {
-    if (!ready || !orderNumber || (!user && !lookupToken)) return;
+  }, [ready, user, router]);
+
+  const loadOrder = useCallback(() => {
+    if (!ready || !user || !orderId) return () => {};
     let cancelled = false;
-    const path =
-      user && orderId
-        ? `/orders/${encodeURIComponent(orderId)}`
-        : `/orders/guest/${encodeURIComponent(orderNumber)}`;
-    const options = lookupToken
-      ? { auth: false, headers: { "X-Order-Lookup-Token": lookupToken } }
-      : undefined;
-    void apiGet(path, options)
+    void apiGet(`/orders/${encodeURIComponent(orderId)}`)
       .then((data) => {
         if (!cancelled) setOrder(data);
       })
       .catch(() => {
-        // The confirmation still renders even if the order lookup is unavailable.
+        // The confirmation still renders even if the order lookup is temporarily unavailable.
       });
     return () => {
       cancelled = true;
     };
-  }, [lookupToken, orderId, orderNumber, ready, user]);
+  }, [orderId, ready, user]);
+
+  useEffect(() => loadOrder(), [loadOrder]);
+  useRealtimeSync(loadOrder, {
+    enabled: Boolean(ready && user && orderId),
+    intervalMs: 15000,
+    events: ["order:status", "payment:confirmed", "payment:failed"],
+  });
+
   useEffect(() => {
     if (
       !providerOrderId ||
       !orderNumber ||
       !["stripe", "paypal"].includes(provider) ||
       mode === "demo" ||
-      (!user && !lookupToken)
+      !user
     ) {
       return;
     }
     let cancelled = false;
     setVerifying(true);
-    const options = lookupToken ? { headers: { "X-Order-Lookup-Token": lookupToken } } : undefined;
-    void apiPost("/payments/verify", { provider, providerOrderId, orderNumber }, options)
+    void apiPost("/payments/verify", { provider, providerOrderId, orderNumber })
       .then((result) => {
         if (!cancelled) setOrder(result.order);
       })
@@ -88,20 +93,17 @@ function SuccessContent() {
     return () => {
       cancelled = true;
     };
-  }, [providerOrderId, orderNumber, provider, mode, lookupToken, user, toast]);
+  }, [providerOrderId, orderNumber, provider, mode, user, toast]);
+
   const simulatePayment = async () => {
     setVerifying(true);
     try {
-      const result = await apiPost(
-        "/payments/verify",
-        {
-          orderId,
-          provider,
-          providerPaymentId: "demo",
-          demo: true,
-        },
-        lookupToken ? { headers: { "X-Order-Lookup-Token": lookupToken } } : undefined,
-      );
+      const result = await apiPost("/payments/verify", {
+        orderId,
+        provider,
+        providerPaymentId: "demo",
+        demo: true,
+      });
       setOrder(result.order);
       toast({
         title: "Demo payment verified",
@@ -118,6 +120,15 @@ function SuccessContent() {
       setVerifying(false);
     }
   };
+
+  if (!ready) {
+    return <div className="py-24 text-center text-body text-muted">Loading confirmation…</div>;
+  }
+
+  if (!user) {
+    return null;
+  }
+
   return (
     <Container className="py-16 lg:py-24">
       <div className="mx-auto max-w-2xl">
@@ -136,12 +147,14 @@ function SuccessContent() {
           <dl className="grid gap-5 sm:grid-cols-2">
             <div>
               <dt className="text-body-sm text-subtle">Order number</dt>
-              <dd className="mt-1 text-label-lg font-medium text-ink">{orderNumber || "—"}</dd>
+              <dd className="mt-1 text-label-lg font-medium text-ink">
+                {order?.orderNumber || orderNumber || "—"}
+              </dd>
             </div>
             <div>
               <dt className="text-body-sm text-subtle">Payment method</dt>
               <dd className="mt-1 text-label-lg font-medium text-ink capitalize">
-                {provider?.replace("-", " ") || "—"}
+                {(order?.paymentMethod || provider)?.replace("-", " ") || "—"}
               </dd>
             </div>
             <div>
@@ -159,7 +172,7 @@ function SuccessContent() {
               </dd>
             </div>
             {order ? (
-              <div className="sm:col-span-2 border-t border-line pt-4">
+              <div className="border-t border-line pt-4 sm:col-span-2">
                 <dt className="text-body-sm text-subtle">Order total</dt>
                 <dd className="mt-1 text-h3 font-semibold">{money(order.total)}</dd>
               </div>
@@ -187,7 +200,9 @@ function SuccessContent() {
           ) : null}
 
           <div className="mt-8 flex flex-wrap gap-3 border-t border-line pt-6">
-            <ButtonLink href="/account/orders">View your orders</ButtonLink>
+            <ButtonLink href={orderId ? `/account/orders/${encodeURIComponent(orderId)}` : "/account/orders"}>
+              View your order
+            </ButtonLink>
             <ButtonLink href="/shop" variant="secondary">
               Continue shopping
             </ButtonLink>
@@ -204,6 +219,7 @@ function SuccessContent() {
     </Container>
   );
 }
+
 export default function CheckoutSuccessPage() {
   return (
     <Suspense

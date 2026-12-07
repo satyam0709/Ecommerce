@@ -87,6 +87,7 @@ export function CursorHeadCharacter({
   pointerRef,
   greetTrigger,
   isActive = true,
+  showBubble = true,
   greeting = "Hi!",
   subtitle = "Welcome to Loom & Line", // small second line under the greeting
   waveSide = "L", // "L" = the character's left hand (right side of your screen)
@@ -199,77 +200,79 @@ export function CursorHeadCharacter({
       </div>
 
       {/* Animated hover greeting bubble (no voice) */}
-      <div
-        aria-hidden="true"
-        className="z-20"
-        style={{
-          position: "absolute",
-          top: "18px",
-          ...bubblePos,
-          background: "rgba(255, 255, 255, 0.96)",
-          backdropFilter: "blur(8px)",
-          color: "#1c1b18",
-          borderRadius: "20px",
-          padding: "10px 18px 11px",
-          fontSize: "clamp(16px, 1.8vw, 22px)",
-          fontWeight: 700,
-          letterSpacing: "-0.01em",
-          maxWidth: "36%",
-          width: "max-content",
-          boxShadow: "0 12px 30px rgba(0, 0, 0, 0.14)",
-          border: "1px solid rgba(0, 0, 0, 0.06)",
-          pointerEvents: "none",
-          opacity: greet ? 1 : 0,
-          filter: greet ? "blur(0px)" : "blur(3px)",
-          transform: greet
-            ? "translateY(0px) scale(1) rotate(0deg)"
-            : "translateY(10px) scale(0.8) rotate(-3deg)",
-          transition:
-            "opacity 140ms ease, filter 140ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1)",
-        }}
-      >
-        <style>{`@keyframes hc-wave{0%,100%{transform:rotate(0)}25%{transform:rotate(16deg)}50%{transform:rotate(-10deg)}75%{transform:rotate(14deg)}}`}</style>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          {greeting}
-          <span
-            style={{
-              display: "inline-block",
-              transformOrigin: "70% 80%",
-              animation: greet ? "hc-wave 0.9s ease-in-out 2" : "none",
-            }}
-          >
-            👋
-          </span>
-        </div>
-        {subtitle ? (
-          <div
-            style={{
-              marginTop: "2px",
-              fontSize: "clamp(11px, 1.05vw, 13px)",
-              lineHeight: 1.3,
-              whiteSpace: "normal",
-              textWrap: "balance",
-              fontWeight: 500,
-              letterSpacing: "0.01em",
-              color: "#6b675e",
-            }}
-          >
-            {subtitle}
-          </div>
-        ) : null}
-        <span
+      {showBubble ? (
+        <div
+          aria-hidden="true"
+          className="z-20"
           style={{
             position: "absolute",
-            bottom: "-6px",
-            ...(waveSide === "L" ? { right: "22px" } : { left: "22px" }),
-            width: "12px",
-            height: "12px",
+            top: "18px",
+            ...bubblePos,
             background: "rgba(255, 255, 255, 0.96)",
-            transform: "rotate(45deg)",
-            borderRadius: "2px",
+            backdropFilter: "blur(8px)",
+            color: "#1c1b18",
+            borderRadius: "20px",
+            padding: "10px 18px 11px",
+            fontSize: "clamp(16px, 1.8vw, 22px)",
+            fontWeight: 700,
+            letterSpacing: "-0.01em",
+            maxWidth: "36%",
+            width: "max-content",
+            boxShadow: "0 12px 30px rgba(0, 0, 0, 0.14)",
+            border: "1px solid rgba(0, 0, 0, 0.06)",
+            pointerEvents: "none",
+            opacity: greet ? 1 : 0,
+            filter: greet ? "blur(0px)" : "blur(3px)",
+            transform: greet
+              ? "translateY(0px) scale(1) rotate(0deg)"
+              : "translateY(10px) scale(0.8) rotate(-3deg)",
+            transition:
+              "opacity 140ms ease, filter 140ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1)",
           }}
-        />
-      </div>
+        >
+          <style>{`@keyframes hc-wave{0%,100%{transform:rotate(0)}25%{transform:rotate(16deg)}50%{transform:rotate(-10deg)}75%{transform:rotate(14deg)}}`}</style>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            {greeting}
+            <span
+              style={{
+                display: "inline-block",
+                transformOrigin: "70% 80%",
+                animation: greet ? "hc-wave 0.9s ease-in-out 2" : "none",
+              }}
+            >
+              👋
+            </span>
+          </div>
+          {subtitle ? (
+            <div
+              style={{
+                marginTop: "2px",
+                fontSize: "clamp(11px, 1.05vw, 13px)",
+                lineHeight: 1.3,
+                whiteSpace: "normal",
+                textWrap: "balance",
+                fontWeight: 500,
+                letterSpacing: "0.01em",
+                color: "#6b675e",
+              }}
+            >
+              {subtitle}
+            </div>
+          ) : null}
+          <span
+            style={{
+              position: "absolute",
+              bottom: "-6px",
+              ...(waveSide === "L" ? { right: "22px" } : { left: "22px" }),
+              width: "12px",
+              height: "12px",
+              background: "rgba(255, 255, 255, 0.96)",
+              transform: "rotate(45deg)",
+              borderRadius: "2px",
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

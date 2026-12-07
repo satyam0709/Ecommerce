@@ -7,6 +7,8 @@ import { ProductGrid } from "@/components/product/ProductGrid";
 import { Container } from "@/components/ui/Container";
 import { apiGet } from "@/lib/api";
 import { useRealtimeSync } from "@/lib/realtime";
+import { CraftingProcess } from "@/sections/home/CraftingProcess";
+import { CustomerReviews } from "@/sections/home/CustomerReviews";
 import { EditorialSplit } from "@/sections/home/EditorialSplit";
 import { FeaturedCategories } from "@/sections/home/FeaturedCategories";
 import { Hero } from "@/sections/home/Hero";
@@ -82,6 +84,7 @@ export default function HomePage() {
           banners={home.banners}
           categories={liveCategories}
           storyProducts={home.storyProducts}
+          reviewStats={home.reviewStats}
         />
       ) : null}
       <ValuesStrip />
@@ -216,6 +219,20 @@ export default function HomePage() {
             </div>
           </Container>
         </motion.section>
+      ) : null}
+
+      {visible("showProcess") ? <CraftingProcess /> : null}
+
+      {visible("showReviews") ? (
+        <CustomerReviews
+          initialReviews={home.reviews}
+          reviewStats={home.reviewStats}
+          products={[
+            ...(home.featured ?? []),
+            ...(home.newArrivals ?? []),
+            ...(home.bestSellers ?? []),
+          ]}
+        />
       ) : null}
 
       <Newsletter />

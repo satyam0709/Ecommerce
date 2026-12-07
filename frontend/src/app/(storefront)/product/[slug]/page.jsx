@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { siteConfig } from "@/constants/site";
 import { apiGet, apiList, apiPost, errorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { money, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
 import { triggerFlyToCart } from "@/components/ui/FlyToCart";
@@ -28,6 +29,7 @@ export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = typeof params.slug === "string" ? params.slug : "";
+  const { user } = useAuth();
   const { toast } = useToast();
   const { addToCart, addToWishlist, removeFromWishlist, clearCart, wishlist } = useShop();
   const [product, setProduct] = useState(null);
@@ -201,7 +203,7 @@ export default function ProductDetailPage() {
         color: selectedColor,
         quantity,
       });
-      router.push("/checkout");
+      router.push(user ? "/checkout" : "/login?next=/checkout");
     } catch {
       // Toast is shown by useShop.
     } finally {

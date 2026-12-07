@@ -2,44 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, Copy, ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { CursorHeadCharacter } from "@/components/home/CursorHeadCharacter";
+import { Check, Copy, ChevronDown, Star } from "lucide-react";
+import { useEffect, useState } from "react";
 import ScrollStory from "@/components/home/ScrollStory";
-import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { money } from "@/lib/format";
 import { useSiteSettings } from "@/lib/site-settings";
 
 /* ─── Static data ─────────────────────────────────────────────────── */
-
-const CHARACTER_PRESETS = {
-  men: {
-    key: "men",
-    src: "/models/men.glb",
-    label: "Men",
-    buttonLabel: "Shop Men",
-    circleColor: "#E8EBE2",
-    href: "/shop?category=men",
-  },
-  women: {
-    key: "women",
-    src: "/models/women.glb",
-    label: "Women",
-    buttonLabel: "Shop Women",
-    circleColor: "#EFE4D8",
-    href: "/shop?category=women",
-  },
-  child: {
-    key: "child",
-    src: "/models/kids.glb",
-    label: "Kids",
-    buttonLabel: "Shop Kids",
-    circleColor: "#D8CBB8",
-    href: "/shop?category=kids",
-  },
-};
-
-const SILHOUETTE_KEYS = ["men", "women", "child"];
 
 const STORY_CATEGORIES = [
   {
@@ -161,20 +130,43 @@ const SCENE_PRODUCTS = {
       name: "Insulated Bomber",
       color: "Deep Forest",
       price: "₹2,899",
-      image: "/images/products/kid/OIP.webp",
+      image: "/images/products/kid/kids-hero.jpg",
       href: "/shop?category=kids",
+    },
+  ],
+  girls: [
+    {
+      name: "Pleated Everyday Frock",
+      color: "Warm Cream",
+      price: "₹1,499",
+      image: "/images/products/girl/OIP.webp",
+      href: "/shop?category=girls",
+    },
+    {
+      name: "Soft Knit Cardigan",
+      color: "Oatmeal",
+      price: "₹1,899",
+      image: "/images/products/girl/group-kid.jpg",
+      href: "/shop?category=girls",
+    },
+    {
+      name: "Organic Cotton Tee",
+      color: "Sage Olive",
+      price: "₹999",
+      image: "/images/products/girl/OIP.webp",
+      href: "/shop?category=girls",
     },
   ],
 };
 
-/* Scroll-story characters. Defined once at module level so the array is stable. */
+/* Scroll-story group scenes. Defined once at module level so the array is stable. */
 const STORY_CHARACTERS = [
   {
     id: "men",
-    preset: "men",
     label: "Men",
     bg: "#E8EBE2",
-    src: "/models/men.glb",
+    src: "/images/products/men/men-group.jpg",
+    imageClass: "object-top",
     eyebrow: "Curated Runway · 02",
     title: "MEN",
     href: "/shop?category=men",
@@ -183,10 +175,10 @@ const STORY_CHARACTERS = [
   },
   {
     id: "women",
-    preset: "women",
     label: "Women",
     bg: "#EFE4D8",
-    src: "/models/women.glb",
+    src: "/images/products/women/women-group.jpg",
+    imageClass: "object-bottom",
     eyebrow: "Curated Runway · 03",
     title: "WOMEN",
     href: "/shop?category=women",
@@ -195,39 +187,57 @@ const STORY_CHARACTERS = [
   },
   {
     id: "kids",
-    preset: "child",
     label: "Kids",
     bg: "#D8CBB8",
-    src: "/models/kids.glb",
+    src: "/images/products/kid/group-kids.jpg",
+    imageClass: "object-top",
     eyebrow: "Curated Runway · 04",
     title: "KIDS",
     href: "/shop?category=kids",
     muted: "text-tan/70",
     accent: "text-tan",
   },
+  {
+    id: "girls",
+    label: "Girls",
+    bg: "#EFE8DC",
+    src: "/images/products/girl/group-kid.jpg",
+    imageClass: "object-top",
+    eyebrow: "Curated Runway · 05",
+    title: "GIRLS",
+    href: "/shop?category=girls",
+    muted: "text-charcoal/70",
+    accent: "text-accent",
+  },
 ];
 
-/* One scroll-story scene (character + greeting + products).
+/* One scroll-story scene (group lookbook photo + products).
    ScrollStory sets data-active="1" on the scene while it is the current one,
-   and the CSS below uses that to play the wave, the bubble and the card stagger. */
-function StoryScene({ c, pointerRef, liveProducts, currency = "INR" }) {
+   and the CSS below uses that to play the entrance pop and the card stagger. */
+function StoryScene({ c, liveProducts, currency = "INR" }) {
+  const fallbackList = SCENE_PRODUCTS[c.id] ?? [];
+  const seenImages = new Set();
   const dbProducts =
     Array.isArray(liveProducts) && liveProducts.length > 0
-      ? liveProducts.slice(0, 3).map((p) => ({
-          name: p.name,
-          color: p.tags?.[0] || p.sku || c.label,
-          price: money(p.discountedPrice > 0 ? p.discountedPrice : p.price, currency),
-          image:
-            p.images?.[0] ||
-            (c.id === "women"
-              ? "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg"
-              : c.id === "kids"
-                ? "/images/products/kid/OIP.webp"
-                : "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp"),
-          href: p.slug ? `/product/${p.slug}` : c.href,
-        }))
+      ? liveProducts.slice(0, 3).map((p, idx) => {
+          const primaryImg = p.images?.[0];
+          const fallbackImg =
+            fallbackList[idx]?.image ??
+            fallbackList[0]?.image ??
+            "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp";
+          const chosenImage =
+            primaryImg && !seenImages.has(primaryImg) ? primaryImg : fallbackImg;
+          seenImages.add(chosenImage);
+          return {
+            name: p.name,
+            color: p.tags?.[0] || p.sku || c.label,
+            price: money(p.discountedPrice > 0 ? p.discountedPrice : p.price, currency),
+            image: chosenImage,
+            href: p.slug ? `/product/${p.slug}` : c.href,
+          };
+        })
       : null;
-  const products = dbProducts ?? SCENE_PRODUCTS[c.id] ?? [];
+  const products = dbProducts ?? fallbackList;
   return (
     <div className="flex h-full w-full items-center justify-center px-4 pb-6 pt-24 sm:px-8">
       <div
@@ -235,19 +245,15 @@ function StoryScene({ c, pointerRef, liveProducts, currency = "INR" }) {
         style={{ height: "min(78svh,760px)", backgroundColor: c.bg }}
       >
         <div className="grid w-full grid-cols-1 items-center gap-6 p-8 sm:p-12 lg:grid-cols-2 lg:gap-10">
-          {/* Left: character */}
+          {/* Left: group lookbook image */}
           <div className="relative flex flex-col items-center justify-end">
-            <div className="wave-target relative flex h-[40svh] max-h-[460px] w-full items-end justify-center">
-              <div className="pointer-events-none absolute bottom-0 left-1/2 h-8 w-56 -translate-x-1/2 rounded-full bg-black/15 blur-lg" />
-              <CursorHeadCharacter
-                presetKey={c.preset}
+            <div className="wave-target relative flex h-[38svh] max-h-[430px] w-full max-w-[440px] items-center justify-center overflow-hidden rounded-3xl border border-black/10 bg-white/40 shadow-2xl">
+              <Image
                 src={c.src}
-                alt={`${c.label} character`}
-                width={340}
-                height={460}
-                priority
-                pointerRef={pointerRef}
-                className="h-full w-full drop-shadow-2xl select-none"
+                alt={`${c.label} collection lookbook`}
+                fill
+                sizes="(min-width: 1024px) 440px, 90vw"
+                className={`object-cover transition-transform duration-700 ${c.imageClass || "object-center"}`}
               />
             </div>
             <div className="stagger mt-4 text-center" style={{ "--d": "0.25s" }}>
@@ -307,59 +313,37 @@ function StoryScene({ c, pointerRef, liveProducts, currency = "INR" }) {
   );
 }
 
+function SparkleStar({ className = "size-3.5" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" />
+    </svg>
+  );
+}
+
+function formatReviewCount(total) {
+  const count = Number(total ?? 0);
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}K+`;
+  if (count > 0) return `${count}+`;
+  return "Live";
+}
+
 /* ─── Component ───────────────────────────────────────────────────── */
 
-export function Hero({ banners = [], categories: _categories = [], storyProducts = {} } = {}) {
+export function Hero({
+  banners = [],
+  categories: _categories = [],
+  storyProducts = {},
+  reviewStats = null,
+} = {}) {
   const site = useSiteSettings();
   const [copied, setCopied] = useState(false);
-  const [activeSilhouette, setActiveSilhouette] = useState("men");
-  const [userInteracted, setUserInteracted] = useState(false);
-  const [isHoveringVisual, setIsHoveringVisual] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
-  const [greetTick, setGreetTick] = useState(0);
-
-  const reducedMotion = usePrefersReducedMotion();
-
-  const heroPointerRef = useRef({ x: 0, y: 0, active: false });
-  const heroGlowRef = useRef(null);
-
-  /* Full-screen cursor tracking for hero character head & eyes */
-  useEffect(() => {
-    const onMove = (e) => {
-      const w = window.innerWidth || 1;
-      const h = window.innerHeight || 1;
-      const x = Math.max(-1, Math.min(1, (e.clientX / w) * 2 - 1));
-      const y = Math.max(-1, Math.min(1, (e.clientY / h) * 2 - 1));
-      heroPointerRef.current = { x, y, active: true };
-      if (heroGlowRef.current) {
-        heroGlowRef.current.style.transform = `translate3d(${(x * 28).toFixed(1)}px, ${(y * 22).toFixed(1)}px, 0)`;
-      }
-    };
-    const onLeave = () => {
-      heroPointerRef.current = { x: 0, y: 0, active: false };
-      if (heroGlowRef.current) {
-        heroGlowRef.current.style.transform = "translate3d(0px, 0px, 0)";
-      }
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    document.addEventListener("mouseleave", onLeave);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
-
-  /* Hero tab auto-rotation */
-  useEffect(() => {
-    if (userInteracted || isHoveringVisual || reducedMotion) return;
-    const timer = setInterval(() => {
-      setActiveSilhouette((prev) => {
-        const i = SILHOUETTE_KEYS.indexOf(prev);
-        return SILHOUETTE_KEYS[(i + 1) % SILHOUETTE_KEYS.length];
-      });
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [userInteracted, isHoveringVisual, reducedMotion]);
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText("LOOM20");
@@ -376,167 +360,276 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const currentPreset = CHARACTER_PRESETS[activeSilhouette] || CHARACTER_PRESETS.men;
-  const activePillIndex = SILHOUETTE_KEYS.indexOf(activeSilhouette);
+  const rawBannerTitle = banners?.[0]?.title?.trim() ?? "";
+  const heroHashtag =
+    rawBannerTitle && rawBannerTitle.length <= 20
+      ? `#${rawBannerTitle.replace(/^#/, "").toUpperCase()}`
+      : "#NEW SEASON";
 
-  /* ── PART A: the 2-column hero. It lives INSIDE the pinned stage. ── */
+  const hasLiveReviews = Number(reviewStats?.total ?? 0) > 0;
+  const ratingText = hasLiveReviews ? Number(reviewStats.average ?? 5).toFixed(1) : "5.0";
+  const badgeText = formatReviewCount(reviewStats?.total);
+
+  /* ── PART A: 3-character editorial collage hero inside the pinned stage. ── */
   const heroLayer = (
-    <div className="relative flex h-full w-full items-center pt-4 pb-6">
-      <div className="mx-auto w-full max-w-[1200px] px-6">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-          {/* LEFT: text */}
-          <div className="hero-fade-up z-10 flex flex-col justify-center">
-            <div className="mb-4 inline-flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/80 shadow-xs backdrop-blur-xs">
-                <span className="size-1.5 rounded-full bg-accent" />
-                {banners?.[0]?.title || "New Season Runway · 2026"}
+    <div className="relative flex h-full w-full items-center overflow-hidden bg-page pt-3 pb-8 lg:py-6">
+      {/* Decorative double curved ribbon lines & corner sparkles matching reference layout */}
+      <svg
+        viewBox="0 0 1440 780"
+        fill="none"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full text-ink/20"
+      >
+        <path
+          d="M-40 605 C 145 690, 320 620, 470 500 C 660 350, 910 155, 1480 42"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M-40 622 C 150 710, 335 636, 488 514 C 678 364, 926 172, 1480 62"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+      </svg>
+
+      <div className="relative z-10 mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+        <div className="grid grid-cols-3 items-center gap-x-3 gap-y-4 lg:grid-cols-[1.02fr_1fr_0.96fr] lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-2">
+          {/* 1. Top-Left: Editorial serif headline + dark pill CTA */}
+          <div className="hero-fade-up relative col-span-3 pt-1 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:self-end lg:pb-3">
+            <SparkleStar className="mb-2 ml-4 hidden size-4 text-[#c99c3c] sm:block" />
+
+            <h1 className="font-display text-[clamp(2.15rem,4.3vw,4.15rem)] leading-[1.03] font-medium tracking-[-0.025em] text-ink">
+              <span className="block">Thoughtfully</span>
+              <span className="inline-flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+                <span>Tailored</span>
+                <span className="font-display text-[11px] leading-[1.2] font-normal tracking-normal text-muted sm:text-[13px]">
+                  for
+                  <br />
+                  Everyday Wear
+                </span>
               </span>
-            </div>
-            <h1 className="hero-headline text-ink">
-              Everyday essentials, <em>thoughtfully</em> made.
+              <span className="block">Essentials</span>
             </h1>
-            <p className="mt-5 max-w-[480px] text-[17px] leading-[1.65] text-muted">
-              A considered clothing label for everyday wear. Simple silhouettes, honest materials,
-              and pieces designed to stay in rotation across men, women, and kids.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+
+            <div className="relative mt-5 flex items-center gap-4">
               <Link
                 href="/shop"
-                className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-accent px-7 py-4 text-[14px] font-medium tracking-[0.02em] text-white shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md active:translate-y-0"
+                className="group inline-flex items-center gap-4 rounded-full bg-inverse px-6 py-3.5 text-[13px] font-medium tracking-[0.01em] text-on-inverse shadow-[0_14px_28px_-14px_rgb(36_36_32/0.55)] transition-all duration-300 ease-out hover:-translate-y-1 hover:bg-accent hover:shadow-[0_20px_34px_-14px_rgb(36_36_32/0.55)] active:translate-y-0 sm:px-7 sm:text-[14px]"
               >
-                <span>Explore Collection</span>
-                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1.5" />
+                <span>Explore Now</span>
+                <svg
+                  width="38"
+                  height="12"
+                  viewBox="0 0 38 12"
+                  fill="none"
+                  aria-hidden="true"
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                >
+                  <path
+                    d="M1 6H36M36 6L31.5 1.5M36 6L31.5 10.5"
+                    stroke="currentColor"
+                    strokeWidth="1.35"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </Link>
-              <Link
-                href={currentPreset.href}
-                className="group relative inline-flex h-[52px] min-w-[140px] items-center justify-center overflow-hidden rounded-full border-[1.5px] border-accent bg-transparent px-7 text-[14px] font-medium tracking-[0.02em] text-charcoal transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent/10 active:translate-y-0"
-              >
-                {SILHOUETTE_KEYS.map((key) => (
-                  <span
-                    key={key}
-                    className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ${
-                      activeSilhouette === key
-                        ? "translate-y-0 opacity-100"
-                        : "pointer-events-none translate-y-2 opacity-0"
-                    }`}
-                  >
-                    {CHARACTER_PRESETS[key].buttonLabel}
-                  </span>
-                ))}
-              </Link>
-            </div>
-            <div className="mt-8 flex flex-wrap items-center gap-3.5 border-t border-line/60 pt-5">
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="group inline-flex items-center gap-2 rounded-full border border-dashed border-accent bg-accent/5 px-4 py-1.5 text-[13px] font-semibold tracking-wider text-charcoal transition-all duration-200 hover:bg-accent/15 active:scale-95"
-              >
-                <span className="font-mono">CODE: LOOM20</span>
-                {copied ? (
-                  <Check className="size-3.5 text-success" />
-                ) : (
-                  <Copy className="size-3.5 text-accent opacity-80 group-hover:opacity-100" />
-                )}
-              </button>
-              <span className="text-[14px] text-muted">
-                {copied ? (
-                  <span className="font-medium text-success">Copied to clipboard!</span>
-                ) : (
-                  "Get 20% off your first order"
-                )}
-              </span>
+
+              <SparkleStar className="hidden size-3.5 text-[#c99c3c] sm:block" />
             </div>
           </div>
 
-          {/* RIGHT: character visual */}
-          <div
-            className="relative flex flex-col items-center"
-            onMouseEnter={() => setIsHoveringVisual(true)}
-            onMouseLeave={() => setIsHoveringVisual(false)}
-          >
-            <div
-              onPointerEnter={() => setGreetTick((n) => n + 1)}
-              className="relative w-full max-w-[420px] overflow-hidden rounded-[32px] shadow-2xl"
-              style={{ background: currentPreset.circleColor, transition: "background 400ms ease" }}
+          {/* 2. Bottom-Left: Kids photo inside vertical olive oval */}
+          <div className="col-span-1 col-start-1 row-start-2 self-end justify-self-center lg:col-start-1 lg:row-start-2 lg:mt-2 lg:ml-6 lg:self-start lg:justify-self-start">
+            <Link
+              href="/shop?category=kids"
+              aria-label="Shop Kids collection"
+              className="group relative block h-[132px] w-[100px] overflow-hidden rounded-full border border-charcoal/55 bg-[#869648] shadow-[0_16px_32px_-18px_rgb(36_36_32/0.3)] transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_42px_-18px_rgb(36_36_32/0.38)] sm:h-[188px] sm:w-[144px] lg:h-[224px] lg:w-[172px]"
             >
-              <div
-                ref={heroGlowRef}
-                className="pointer-events-none absolute left-1/2 top-[38%] size-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-2xl transition-transform duration-300 ease-out"
-                style={{
-                  background: currentPreset.circleColor,
-                  transition: "background 400ms ease, transform 300ms ease-out",
-                }}
+              <Image
+                src="/images/products/kid/kids-hero.jpg"
+                alt="Kids collection"
+                fill
+                sizes="(min-width: 1024px) 172px, 144px"
+                className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
               />
-              <div className="relative flex h-[min(420px,54svh)] items-end justify-center overflow-hidden">
-                {SILHOUETTE_KEYS.map((key) => {
-                  const p = CHARACTER_PRESETS[key];
-                  const cur = activeSilhouette === key;
-                  return (
-                    <div
-                      key={key}
-                      className={`float-char absolute inset-0 flex items-end justify-center ${cur ? "char-enter" : "char-exit pointer-events-none"}`}
-                    >
-                      <CursorHeadCharacter
-                        presetKey={key}
-                        src={p.src}
-                        alt={`${p.label} character`}
-                        width={340}
-                        height={460}
-                        priority={key === "men"}
-                        pointerRef={heroPointerRef}
-                        greetTrigger={greetTick}
-                        isActive={cur}
-                        className="h-full w-full select-none drop-shadow-xl"
-                      />
-                    </div>
-                  );
-                })}
+              <span className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <span className="rounded-full bg-surface/90 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-ink uppercase shadow-xs">
+                  Kids
+                </span>
+              </span>
+            </Link>
+          </div>
+
+          {/* 3. Center: Women photo inside tall warm-ochre arch + overlapping View button + hashtag */}
+          <div className="col-span-1 col-start-2 row-start-2 justify-self-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+            <div className="relative flex flex-col items-start">
+              <div className="relative">
+                <div className="group relative h-[176px] w-[132px] overflow-hidden rounded-t-full rounded-b-[12px] border border-charcoal/60 bg-[#dfd089] shadow-[0_22px_48px_-24px_rgb(36_36_32/0.32)] transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_30px_56px_-22px_rgb(36_36_32/0.38)] sm:h-[278px] sm:w-[208px] lg:h-[372px] lg:w-[282px] xl:h-[404px] xl:w-[306px]">
+                  <Image
+                    src="/images/products/women/women-hero.jpg"
+                    alt="Women collection"
+                    fill
+                    priority
+                    sizes="(min-width: 1280px) 306px, (min-width: 1024px) 282px, 208px"
+                    className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                  />
+
+                  {/* Invisible anchor for ScrollStory video grow animation */}
+                  <div
+                    data-story-anchor
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-4 left-4 h-[180px] w-[140px] rounded-2xl opacity-0"
+                  />
+                </div>
+
+                {/* Overlapping dark circular "View" CTA */}
+                <Link
+                  href="/shop?category=women"
+                  aria-label="View Women collection"
+                  className="absolute -right-4 bottom-6 z-20 flex size-[52px] items-center justify-center rounded-full bg-inverse font-display text-[13px] font-medium text-on-inverse shadow-[0_14px_28px_-10px_rgb(36_36_32/0.55)] transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-105 hover:bg-accent sm:-right-7 sm:bottom-10 sm:size-[68px] sm:text-[16px] lg:-right-9 lg:bottom-14 lg:size-[84px] lg:text-[19px]"
+                >
+                  View
+                </Link>
               </div>
 
-              {/* Invisible anchor for ScrollStory video grow animation – no visible card shown */}
-              <div
-                data-story-anchor
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-4 left-4 h-[200px] w-[150px] rounded-2xl opacity-0"
+              <p className="mt-2.5 text-[11px] font-semibold tracking-[0.14em] text-ink uppercase sm:text-[12px] lg:text-[13px]">
+                {heroHashtag}
+              </p>
+            </div>
+          </div>
+
+          {/* 4. Top-Right: Men photo inside warm-terracotta circle */}
+          <div className="col-span-1 col-start-3 row-start-2 self-end justify-self-center lg:col-start-3 lg:row-start-1 lg:self-start lg:justify-self-end">
+            <Link
+              href="/shop?category=men"
+              aria-label="Shop Men collection"
+              className="group relative block size-[104px] overflow-hidden rounded-full border border-charcoal/55 bg-[#d5a17c] shadow-[0_16px_34px_-18px_rgb(36_36_32/0.3)] transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_42px_-18px_rgb(36_36_32/0.38)] sm:size-[152px] lg:size-[200px] xl:size-[222px]"
+            >
+              <Image
+                src="/images/products/men/men-hero.jpg"
+                alt="Men collection"
+                fill
+                sizes="(min-width: 1280px) 222px, (min-width: 1024px) 200px, 152px"
+                className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
               />
+              <span className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <span className="rounded-full bg-surface/90 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-ink uppercase shadow-xs">
+                  Men
+                </span>
+              </span>
+            </Link>
+          </div>
+
+          {/* 5. Mid/Bottom-Right: Sparkle orbit + caption + floating Review pill */}
+          <div className="col-span-3 row-start-3 flex flex-col items-center gap-3 lg:col-span-1 lg:col-start-3 lg:row-start-2 lg:items-end lg:self-end">
+            {/* Tilted sparkle ellipse + caption on desktop */}
+            <div className="relative hidden flex-col items-start lg:flex">
+              <svg
+                width="176"
+                height="62"
+                viewBox="0 0 176 62"
+                fill="none"
+                aria-hidden="true"
+                className="-mb-1 self-end text-[#c99c3c]"
+              >
+                <ellipse
+                  cx="88"
+                  cy="31"
+                  rx="76"
+                  ry="11"
+                  transform="rotate(20 88 31)"
+                  stroke="currentColor"
+                  strokeWidth="1.15"
+                  strokeOpacity="0.65"
+                />
+                <path
+                  d="M20 4L22.2 10.2L28.5 12.5L22.2 14.8L20 21L17.8 14.8L11.5 12.5L17.8 10.2L20 4Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M154 38L156 43.2L161 45L156 46.8L154 52L152 46.8L147 45L152 43.2L154 38Z"
+                  fill="currentColor"
+                />
+              </svg>
+
+              <p className="max-w-[235px] font-display text-[12.5px] leading-[1.55] text-muted">
+                *Transform Everyday Silhouettes into Thoughtfully Crafted Wardrobe Staples
+              </p>
             </div>
 
-            <div className="relative mt-3.5 flex items-center rounded-full border border-line bg-surface p-1 shadow-xs">
-              <span
-                className="absolute bottom-1 top-1 rounded-full bg-accent shadow-sm transition-transform duration-300"
-                style={{
-                  width: `calc(${100 / SILHOUETTE_KEYS.length}% - 4px)`,
-                  left: "4px",
-                  transform: `translateX(calc(${activePillIndex} * 100%))`,
-                }}
-              />
-              {SILHOUETTE_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setUserInteracted(true);
-                    setActiveSilhouette(key);
-                  }}
-                  className={`relative z-10 min-w-[80px] rounded-full px-5 py-2 text-[13px] font-semibold transition-colors duration-200 ${
-                    activeSilhouette === key ? "text-white" : "text-ink/70 hover:text-ink"
-                  }`}
-                >
-                  {CHARACTER_PRESETS[key].label}
-                </button>
-              ))}
-            </div>
+            {/* Floating Review Pill */}
+            <a
+              href="#customer-reviews"
+              className="group inline-flex items-center gap-4 rounded-full border border-line/80 bg-surface/95 px-5 py-2.5 shadow-[0_14px_34px_-16px_rgb(36_36_32/0.22)] backdrop-blur-xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_22px_40px_-16px_rgb(36_36_32/0.28)] sm:px-6 sm:py-3"
+            >
+              <div>
+                <p className="font-display text-[11px] leading-none text-muted">Review</p>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <span className="font-display text-[16px] font-semibold text-ink tabular-nums">
+                    {ratingText}
+                  </span>
+                  <div className="flex items-center gap-0.5" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className="size-3.5 fill-[#e5b53a] text-[#e5b53a]"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center -space-x-2">
+                <div className="relative size-8 overflow-hidden rounded-full border-2 border-surface bg-page sm:size-9">
+                  <Image
+                    src="/images/products/men/men-hero.jpg"
+                    alt="Customer avatar"
+                    fill
+                    sizes="36px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <div className="relative size-8 overflow-hidden rounded-full border-2 border-surface bg-page sm:size-9">
+                  <Image
+                    src="/images/products/women/women-hero.jpg"
+                    alt="Customer avatar"
+                    fill
+                    sizes="36px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <div className="relative size-8 overflow-hidden rounded-full border-2 border-surface bg-page sm:size-9">
+                  <Image
+                    src="/images/products/kid/kids-hero.jpg"
+                    alt="Customer avatar"
+                    fill
+                    sizes="36px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <div className="relative z-10 flex size-8 items-center justify-center rounded-full border-2 border-surface bg-[#f5cf64] text-[10px] font-bold text-charcoal shadow-xs sm:size-9 sm:text-[11px]">
+                  {badgeText}
+                </div>
+              </div>
+            </a>
           </div>
         </div>
       </div>
 
+      {/* Bottom-center circular scroll button */}
       {!hasScrolled && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex flex-col items-center gap-1.5 text-center">
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">
-            Scroll to explore
-          </span>
-          <ChevronDown className="scroll-pulse size-5 text-accent" />
-        </div>
+        <button
+          type="button"
+          aria-label="Scroll to explore"
+          onClick={() =>
+            window.scrollBy({ top: Math.round(window.innerHeight * 0.72), behavior: "smooth" })
+          }
+          className="scroll-pulse absolute bottom-3 left-1/2 z-20 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-line-strong bg-surface/90 text-ink/75 shadow-xs transition-colors hover:border-accent hover:text-accent"
+        >
+          <ChevronDown aria-hidden="true" className="size-4" />
+        </button>
       )}
     </div>
   );
@@ -592,16 +685,15 @@ export function Hero({ banners = [], categories: _categories = [], storyProducts
         [data-active="1"] .stagger { opacity:1; transform:none; transition:opacity .5s ease var(--d,0s), transform .5s ease var(--d,0s); }
       `}</style>
 
-      {/* Pinned scroll sequence: video grows out of the LIVE card, then Men → Women → Kids pop in and say hi */}
+      {/* Pinned scroll sequence: video grows out of the LIVE card, then Men → Women → Kids → Girls pop in */}
       <ScrollStory
         hero={heroLayer}
         introVideo="/Walking_video.mp4"
         introOverlay={introOverlay}
         characters={STORY_CHARACTERS}
-        renderScene={(c, _i, { pointerRef }) => (
+        renderScene={(c) => (
           <StoryScene
             c={c}
-            pointerRef={pointerRef}
             liveProducts={storyProducts?.[c.id]}
             currency={site.currency}
           />

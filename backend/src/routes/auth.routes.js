@@ -18,6 +18,7 @@ import { disconnectSessionSockets, disconnectUserSockets } from "../lib/realtime
 import { sendTemplatedMail } from "../lib/mailer.js";
 import { decryptSecret, encryptSecret } from "../lib/secrets.js";
 import { OtpRateLimit, OtpToken, Session, User } from "../models/identity.js";
+import { mergeGuestCart } from "../services/cart.js";
 import { verifyGoogleIdToken } from "../services/google-auth.js";
 import {
   generateRecoveryCodes,
@@ -305,6 +306,7 @@ async function authenticate(req, res, adminOnly) {
     },
   );
   const tokens = await createSession(user, req, req.body.rememberMe);
+  await mergeGuestCart(user._id, req.get("x-session-id"));
   const resolvedUser = await resolveUser(tokens.accessToken);
   const data = {
     user: {
@@ -422,6 +424,7 @@ authRouter.post(
     if (!user) {
       throw AppError.notFound("Account not found");
     }
+    await mergeGuestCart(user._id, req.get("x-session-id"));
     ok(res, req, { id: String(user._id), isVerified: true }, "Email verified successfully");
   },
 );
@@ -698,6 +701,7 @@ authRouter.post(
       throw AppError.unauthorized("Invalid Google credential");
     }
     const tokens = await createSession(user, req);
+    await mergeGuestCart(user._id, req.get("x-session-id"));
     ok(res, req, {
       user: { id: String(user._id), name: user.name, email: user.email, role: user.role },
       ...responseTokens(res, tokens),

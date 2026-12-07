@@ -193,6 +193,11 @@ export async function closeRealtime() {
   });
 }
 
+export function emitPublic(event, payload) {
+  if (!ioInstance) return;
+  ioInstance.emit(event, payload);
+}
+
 export function emitToPermission(permission, event, payload) {
   if (!ioInstance) return;
   ioInstance.to(`perm:${permission}`).emit(event, payload);

@@ -11,9 +11,10 @@ import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { apiDelete, apiList, apiPatch, errorMessage } from "@/lib/api";
 import { shortDate } from "@/lib/format";
+import { useRealtimeSync } from "@/lib/realtime";
 function productLabel(value) {
   if (!value) {
-    return "—";
+    return "Storefront";
   }
   if (typeof value === "string") {
     return value;
@@ -71,6 +72,10 @@ export default function AdminReviewsPage() {
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+  useRealtimeSync(load, {
+    intervalMs: 15000,
+    events: ["review:created", "review:published", "review:removed"],
+  });
   const setReviewStatus = async (id, nextStatus) => {
     setBusyId(id);
     try {

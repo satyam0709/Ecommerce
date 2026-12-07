@@ -1,8 +1,8 @@
 "use client";
-import { ArrowLeft, CreditCard, Truck } from "lucide-react";
+import { ArrowLeft, CreditCard, Lock, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProductPlaceholder, resolveImage } from "@/components/product/ProductCard";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -15,9 +15,10 @@ import { useToast } from "@/components/ui/Toast";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { money } from "@/lib/format";
-import { cn } from "@/lib/utils/cn";
-import { useShop } from "@/lib/shop";
 import { loadRazorpayCheckout } from "@/lib/razorpay";
+import { useShop } from "@/lib/shop";
+import { cn } from "@/lib/utils/cn";
+
 const emptyAddress = {
   fullName: "",
   phone: "",
@@ -28,6 +29,7 @@ const emptyAddress = {
   postalCode: "",
   country: "India",
 };
+
 const PAYMENT_METHODS = [
   { value: "cod", label: "Cash on delivery", hint: "Pay when your order arrives." },
   {
@@ -51,6 +53,7 @@ const PAYMENT_METHODS = [
     hint: "We will share bank details after your order is placed.",
   },
 ];
+
 function AddressFields({ prefix, address, onChange }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -145,12 +148,12 @@ function AddressFields({ prefix, address, onChange }) {
     </div>
   );
 }
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, ready } = useAuth();
   const { cart, clearCart } = useShop();
   const { toast } = useToast();
-  const [guestEmail, setGuestEmail] = useState("");
   const [shipping, setShipping] = useState(emptyAddress);
   const [billing, setBilling] = useState(emptyAddress);
   const [billingSame, setBillingSame] = useState(true);
@@ -160,6 +163,45 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const prefilledRef = useRef(false);
+
+  useEffect(() => {
+    if (ready && !user) {
+      router.replace("/login?next=/checkout");
+    }
+  }, [ready, user, router]);
+
+  useEffect(() => {
+    if (!user || prefilledRef.current) return;
+    prefilledRef.current = true;
+    const validSaved = (user.addresses ?? []).filter((address) =>
+      Boolean(address && typeof address === "object" && "line1" in address),
+    );
+    const preferred = validSaved.find((entry) => entry.isDefault) ?? validSaved[0];
+    if (preferred) {
+      setShipping((current) =>
+        current.line1
+          ? current
+          : {
+              fullName: preferred.fullName ?? user.name ?? "",
+              phone: preferred.phone ?? user.mobile ?? "",
+              line1: preferred.line1 ?? "",
+              line2: preferred.line2 ?? "",
+              city: preferred.city ?? "",
+              state: preferred.state ?? "",
+              postalCode: preferred.postalCode ?? "",
+              country: preferred.country ?? "India",
+            },
+      );
+    } else {
+      setShipping((current) => ({
+        ...current,
+        fullName: current.fullName || user.name || "",
+        phone: current.phone || user.mobile || "",
+      }));
+    }
+  }, [user]);
+
   useEffect(() => {
     let active = true;
     const pincode = shipping.postalCode.replace(/\D/g, "");
@@ -193,11 +235,26 @@ export default function CheckoutPage() {
       window.clearTimeout(timer);
     };
   }, [shipping.postalCode, shipping.state]);
+
   if (!ready) {
     return (
       <Container className="py-20 text-center text-body text-muted">Loading checkout…</Container>
     );
   }
+
+  if (!user) {
+    return (
+      <Container className="py-16">
+        <EmptyState
+          icon={<Lock aria-hidden="true" className="size-8" />}
+          title="Sign in to place your order"
+          description="An account is required to complete checkout, track deliveries, and manage invoices. Your cart items will stay saved."
+          action={<ButtonLink href="/login?next=/checkout">Sign in to continue</ButtonLink>}
+        />
+      </Container>
+    );
+  }
+
   if (!cart.items.length) {
     return (
       <Container className="py-16">
@@ -209,12 +266,17 @@ export default function CheckoutPage() {
       </Container>
     );
   }
+
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!user) {
+      router.replace("/login?next=/checkout");
+      return;
+    }
     setSubmitting(true);
     try {
       const result = await apiPost("/orders/checkout", {
-        shippingAddress: user ? shipping : { ...shipping, email: guestEmail },
+        shippingAddress: shipping,
         billingAddress: billingSame ? shipping : billing,
         shippingMethodId: shippingMethodId || undefined,
         paymentMethod,
@@ -222,16 +284,7 @@ export default function CheckoutPage() {
         saveAddress,
         notes,
       });
-      if (result.lookupToken) {
-        window.sessionStorage.setItem(
-          `loom-line:order-lookup:${result.order.orderNumber}`,
-          result.lookupToken,
-        );
-      }
-      const lookupToken = result.lookupToken;
-      const lookupOptions = lookupToken
-        ? { headers: { "X-Order-Lookup-Token": lookupToken } }
-        : undefined;
+
       if (result.payment.provider === "razorpay" && result.payment.mode !== "demo") {
         const RazorpayCheckout = await loadRazorpayCheckout();
         const checkout = new RazorpayCheckout({
@@ -242,21 +295,17 @@ export default function CheckoutPage() {
           order_id: result.payment.providerOrderId,
           prefill: {
             name: shipping.fullName,
-            email: user?.email ?? guestEmail,
+            email: user.email,
             contact: shipping.phone,
           },
           handler: async (paymentResponse) => {
             try {
-              await apiPost(
-                "/payments/verify",
-                {
-                  orderId: result.order._id,
-                  provider: "razorpay",
-                  providerPaymentId: paymentResponse.razorpay_payment_id,
-                  signature: paymentResponse.razorpay_signature,
-                },
-                lookupOptions,
-              );
+              await apiPost("/payments/verify", {
+                orderId: result.order._id,
+                provider: "razorpay",
+                providerPaymentId: paymentResponse.razorpay_payment_id,
+                signature: paymentResponse.razorpay_signature,
+              });
               await clearCart();
               const query = new URLSearchParams({
                 order: result.order.orderNumber,
@@ -277,20 +326,22 @@ export default function CheckoutPage() {
             ondismiss: () => setSubmitting(false),
           },
         });
-        checkout.on("payment.failed", (event) => {
+        checkout.on("payment.failed", (evt) => {
           toast({
             title: "Payment failed",
-            description: event.error?.description ?? "The provider could not complete payment.",
+            description: evt.error?.description ?? "The provider could not complete payment.",
             variant: "error",
           });
         });
         checkout.open();
         return;
       }
+
       if (result.payment.checkoutUrl) {
         window.location.assign(result.payment.checkoutUrl);
         return;
       }
+
       await clearCart();
       const query = new URLSearchParams({
         order: result.order.orderNumber,
@@ -300,14 +351,19 @@ export default function CheckoutPage() {
       });
       router.push(`/checkout/success?${query.toString()}`);
     } catch (cause) {
+      if (cause?.status === 401) {
+        router.replace("/login?next=/checkout");
+      }
       toast({ title: "Checkout failed", description: errorMessage(cause), variant: "error" });
     } finally {
       setSubmitting(false);
     }
   };
-  const savedAddresses = (user?.addresses ?? []).filter((address) =>
+
+  const savedAddresses = (user.addresses ?? []).filter((address) =>
     Boolean(address && typeof address === "object" && "line1" in address),
   );
+
   return (
     <div className="bg-page py-10 lg:py-14">
       <Container>
@@ -324,36 +380,10 @@ export default function CheckoutPage() {
             <Card padding="md">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-h3">Shipping address</h2>
-                {user ? (
-                  <span className="text-body-sm text-success">Signed in as {user.name}</span>
-                ) : (
-                  <Link
-                    href="/login?next=/checkout"
-                    className="text-body-sm text-accent underline underline-offset-4"
-                  >
-                    Sign in for saved addresses
-                  </Link>
-                )}
+                <span className="text-body-sm text-success">
+                  Signed in as {user.name} ({user.email})
+                </span>
               </div>
-
-              {!user ? (
-                <div className="mt-5 max-w-md">
-                  <FormField id="guest-email" label="Email for order updates" required>
-                    {(field) => (
-                      <Input
-                        {...field}
-                        id="guest-email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={guestEmail}
-                        onChange={(event) => setGuestEmail(event.target.value)}
-                        placeholder="you@example.com"
-                      />
-                    )}
-                  </FormField>
-                </div>
-              ) : null}
 
               {savedAddresses.length ? (
                 <div className="mt-5 max-w-md">
@@ -367,7 +397,16 @@ export default function CheckoutPage() {
                           const index = Number(event.target.value);
                           const address = savedAddresses[index];
                           if (!address) return;
-                          setShipping(address);
+                          setShipping({
+                            fullName: address.fullName ?? user.name ?? "",
+                            phone: address.phone ?? user.mobile ?? "",
+                            line1: address.line1 ?? "",
+                            line2: address.line2 ?? "",
+                            city: address.city ?? "",
+                            state: address.state ?? "",
+                            postalCode: address.postalCode ?? "",
+                            country: address.country ?? "India",
+                          });
                         }}
                         className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-label-md text-ink"
                       >

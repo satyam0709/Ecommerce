@@ -1,11 +1,80 @@
 import { AppError } from "../lib/AppError.js";
+import { emitToUser } from "../lib/realtime.js";
 import { roundMoney } from "../lib/utils.js";
 import { isValidObjectId } from "mongoose";
 import { Product } from "../models/catalog.js";
-import { Coupon, CouponRedemption, ShippingMethod } from "../models/commerce.js";
+import { Cart, Coupon, CouponRedemption, ShippingMethod } from "../models/commerce.js";
 import { Setting } from "../models/system.js";
 import { calculateTax } from "./tax.js";
 import { couponCustomerKey } from "./coupon-redemption.js";
+
+export function sanitizeSessionId(raw) {
+  const cleaned = String(raw ?? "")
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 128);
+  return cleaned || "anonymous";
+}
+
+export async function mergeGuestCart(userId, rawSessionId) {
+  const sid = sanitizeSessionId(rawSessionId);
+  if (!userId || !sid || sid === "anonymous" || sid === "server") {
+    return null;
+  }
+  const guestCart = await Cart.findOneAndDelete({ userId: null, sessionId: sid });
+  if (!guestCart || (guestCart.items.length === 0 && !guestCart.couponCode)) {
+    return null;
+  }
+  let userCart = await Cart.findOne({ userId });
+  if (!userCart) {
+    userCart = await Cart.create({ userId, sessionId: "", items: [] });
+  }
+  const productIds = [...new Set(guestCart.items.map((item) => String(item.productId)))];
+  const products = productIds.length
+    ? await Product.find({ _id: { $in: productIds }, isActive: true }).lean()
+    : [];
+  const productMap = new Map(products.map((p) => [String(p._id), p]));
+
+  for (const guestItem of guestCart.items) {
+    const product = productMap.get(String(guestItem.productId));
+    if (!product) continue;
+    let availableStock = Number(product.stock ?? 0);
+    if (guestItem.variantSku) {
+      const variant = (product.variants ?? []).find(
+        (v) => v.sku === guestItem.variantSku && v.isEnabled !== false,
+      );
+      if (!variant) continue;
+      availableStock = Number(variant.stock ?? 0);
+    }
+    if (availableStock <= 0) continue;
+
+    const existing = userCart.items.find(
+      (item) =>
+        String(item.productId) === String(guestItem.productId) &&
+        item.variantSku === guestItem.variantSku,
+    );
+    if (existing) {
+      existing.quantity = Math.min(99, availableStock, existing.quantity + guestItem.quantity);
+    } else {
+      userCart.items.push({
+        productId: guestItem.productId,
+        variantSku: guestItem.variantSku,
+        size: guestItem.size,
+        color: guestItem.color,
+        quantity: Math.min(99, availableStock, guestItem.quantity),
+      });
+    }
+  }
+
+  if (!userCart.couponCode && guestCart.couponCode) {
+    userCart.couponCode = guestCart.couponCode;
+  }
+  await userCart.save();
+  emitToUser(String(userId), "cart:updated", {
+    itemCount: userCart.items.length,
+  });
+  return userCart;
+}
 export async function resolveLines(inputs, session) {
   const ids = [...new Set(inputs.map((input) => input.productId))];
   const productQuery = Product.find({ _id: { $in: ids } });

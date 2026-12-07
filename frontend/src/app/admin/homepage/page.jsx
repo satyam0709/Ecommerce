@@ -19,6 +19,8 @@ const defaultSections = {
   showBestSellers: true,
   showOffers: true,
   showBrands: true,
+  showProcess: true,
+  showReviews: true,
   offerTitle: "Season offers",
   offerDescription: "Selected pieces, reduced for a limited time.",
 };
@@ -34,6 +36,16 @@ const toggleFields = [
   { name: "showBestSellers", label: "Best sellers", hint: "Show best-selling products." },
   { name: "showOffers", label: "Special offers", hint: "Show discounted products." },
   { name: "showBrands", label: "Brand section", hint: "Show the brand directory strip." },
+  {
+    name: "showProcess",
+    label: "Customization process",
+    hint: "Show the 3-step ordering and crafting journey.",
+  },
+  {
+    name: "showReviews",
+    label: "Customer reviews",
+    hint: "Show live moderated customer testimonials and review form.",
+  },
 ];
 
 function toggleId(list, id) {
