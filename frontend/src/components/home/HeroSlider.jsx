@@ -1,21 +1,32 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CategoryCards } from "@/components/home/CategoryCards";
 import { TrustStrip } from "@/components/home/TrustStrip";
 import { Container } from "@/components/ui/Container";
-import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
+
+const EASE = [0.22, 1, 0.36, 1];
+const AUTO_ADVANCE_MS = 6000;
+const SWIPE_DISTANCE_PX = 80;
+const SWIPE_VELOCITY = 500;
 
 const HERO_SLIDES = [
   {
     id: "everyday-edit",
     image: "/hero/hero-1.webp",
     alt: "Smiling family of four wearing coordinated linen and cotton essentials",
-    objectPosition: "object-[72%_top] md:object-[64%_top] lg:object-[56%_top] xl:object-[60%_top]",
+    objectPosition: "object-[72%_top] md:object-[62%_top] lg:object-[48%_top] xl:object-[50%_top]",
     eyebrow: "THE EVERYDAY EDIT",
     titleRegular: "Style for",
     titleItalic: "Everyone",
@@ -27,7 +38,7 @@ const HERO_SLIDES = [
     id: "sale",
     image: "/hero/hero-2.webp",
     alt: "Couple walking in warm sunlight dressed in a terracotta midi dress and relaxed cream linen shirt",
-    objectPosition: "object-[68%_top] md:object-[64%_top] lg:object-[56%_top] xl:object-[62%_top]",
+    objectPosition: "object-[68%_top] md:object-[62%_top] lg:object-[52%_top] xl:object-[56%_top]",
     eyebrow: "SALE",
     titleRegular: "Smart Looks,",
     titleItalic: "Smaller Prices",
@@ -40,7 +51,7 @@ const HERO_SLIDES = [
     id: "kids-collection",
     image: "/hero/hero-3.webp",
     alt: "Three joyful children laughing in comfortable cotton tees, polo shirt, and floral dress",
-    objectPosition: "object-[70%_top] md:object-[64%_top] lg:object-[56%_top] xl:object-[60%_top]",
+    objectPosition: "object-[70%_top] md:object-[62%_top] lg:object-[52%_top] xl:object-[54%_top]",
     eyebrow: "KIDS COLLECTION",
     titleRegular: "Made for",
     titleItalic: "Playtime",
@@ -50,37 +61,69 @@ const HERO_SLIDES = [
   },
 ];
 
-const AUTO_ADVANCE_MS = 6000;
-const SWIPE_THRESHOLD_PX = 40;
-
 export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded = false }) {
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const [activeIndex, setActiveIndex] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const [[activeIndex, direction, isTransition], setSlide] = useState([0, 1, false]);
   const [isPaused, setIsPaused] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
 
-  const touchStartRef = useRef(null);
+  const sectionRef = useRef(null);
+  const remainingMsRef = useRef(AUTO_ADVANCE_MS);
+  const timerStartRef = useRef(0);
+
   const totalSlides = HERO_SLIDES.length;
+  const activeSlide = HERO_SLIDES[activeIndex];
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktop(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const bgY = useTransform(scrollYProgress, [0, 1], [0, 80]);
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -40]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.3]);
+
+  const parallaxActive = isDesktop && !reducedMotion;
 
   const goTo = useCallback(
-    (index) => {
-      setActiveIndex(((index % totalSlides) + totalSlides) % totalSlides);
+    (index, dir = 1) => {
+      remainingMsRef.current = AUTO_ADVANCE_MS;
+      setSlide([((index % totalSlides) + totalSlides) % totalSlides, dir, true]);
     },
     [totalSlides],
   );
 
   const nextSlide = useCallback(() => {
-    setActiveIndex((current) => (current + 1) % totalSlides);
+    remainingMsRef.current = AUTO_ADVANCE_MS;
+    setSlide(([current]) => [(current + 1) % totalSlides, 1, true]);
   }, [totalSlides]);
 
   const prevSlide = useCallback(() => {
-    setActiveIndex((current) => (current - 1 + totalSlides) % totalSlides);
+    remainingMsRef.current = AUTO_ADVANCE_MS;
+    setSlide(([current]) => [(current - 1 + totalSlides) % totalSlides, -1, true]);
   }, [totalSlides]);
 
   useEffect(() => {
-    if (prefersReducedMotion || isPaused) return undefined;
-    const timer = window.setInterval(nextSlide, AUTO_ADVANCE_MS);
-    return () => window.clearInterval(timer);
-  }, [prefersReducedMotion, isPaused, nextSlide]);
+    if (reducedMotion || isPaused) return undefined;
+    timerStartRef.current = Date.now();
+    const timer = window.setTimeout(() => {
+      remainingMsRef.current = AUTO_ADVANCE_MS;
+      setSlide(([current]) => [(current + 1) % totalSlides, 1, true]);
+    }, remainingMsRef.current);
+
+    return () => {
+      window.clearTimeout(timer);
+      const elapsed = Date.now() - timerStartRef.current;
+      remainingMsRef.current = Math.max(0, remainingMsRef.current - elapsed);
+    };
+  }, [activeIndex, isPaused, reducedMotion, totalSlides]);
 
   const handleKeyDown = (event) => {
     if (event.key === "ArrowLeft") {
@@ -92,30 +135,28 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
     }
   };
 
-  const handleTouchStart = (event) => {
-    const touch = event.touches?.[0];
-    if (!touch) return;
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-  };
-
-  const handleTouchEnd = (event) => {
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    const touch = event.changedTouches?.[0];
-    if (!start || !touch) return;
-
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
-      if (dx < 0) nextSlide();
-      else prevSlide();
+  const handleDragEnd = (_event, info) => {
+    if (reducedMotion) return;
+    if (info.offset.x < -SWIPE_DISTANCE_PX || info.velocity.x < -SWIPE_VELOCITY) {
+      nextSlide();
+    } else if (info.offset.x > SWIPE_DISTANCE_PX || info.velocity.x > SWIPE_VELOCITY) {
+      prevSlide();
     }
   };
 
   const formatCounter = (num) => String(num).padStart(2, "0");
+  const slideSubtitle =
+    activeSlide.id === "sale"
+      ? hasSale
+        ? `Up to ${maxDiscountPercent}% off on selected styles for him and her.`
+        : activeSlide.noSaleSubtitle
+      : activeSlide.subtitle;
+
+  const enterX = reducedMotion || !isTransition ? 0 : 30 * direction;
 
   return (
     <section
+      ref={sectionRef}
       aria-roledescription="carousel"
       aria-label="Featured seasonal collections"
       onMouseEnter={() => setIsPaused(true)}
@@ -127,8 +168,6 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
         }
       }}
       onKeyDown={handleKeyDown}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
       className={cn(
         "relative flex w-full flex-col justify-end overflow-hidden bg-page md:justify-center",
         embedded
@@ -136,190 +175,313 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
           : "border-b border-line min-h-[calc(100svh-var(--header-offset,108px))] lg:h-[clamp(620px,calc(100svh-var(--header-offset,108px)),760px)]",
       )}
     >
+      <style>{`
+        @keyframes heroProgressFill {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+      `}</style>
+
       {/* Invisible anchor for ScrollStory video grow transition */}
       <div
         data-story-anchor
         aria-hidden="true"
         className="pointer-events-none absolute top-[22%] right-[16%] hidden h-[220px] w-[180px] rounded-3xl opacity-0 md:block"
       />
-      {/* Background slides with 600ms cross-fade */}
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        {HERO_SLIDES.map((slide, index) => {
-          const isActive = index === activeIndex;
-          return (
-            <div
-              key={slide.id}
-              className={cn(
-                "absolute inset-0",
-                prefersReducedMotion
-                  ? "transition-none"
-                  : "transition-opacity duration-[600ms] ease-out",
-                isActive ? "opacity-100" : "opacity-0",
-              )}
-            >
-              <Image
-                src={slide.image}
-                alt={slide.alt}
-                fill
-                sizes="100vw"
-                quality={80}
-                priority={index === 0}
-                className={cn("object-cover", slide.objectPosition)}
-              />
-            </div>
-          );
-        })}
 
-        {/* Mobile bottom-up cream readability gradient (keeps faces visible above) */}
+      {/* Background slides with parallax & Ken Burns (first image immediately visible for LCP) */}
+      <motion.div
+        style={parallaxActive ? { y: bgY } : undefined}
+        className="pointer-events-none absolute inset-0"
+        aria-hidden="true"
+      >
+        <AnimatePresence initial={false} mode="sync">
+          <motion.div
+            key={activeSlide.id}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.08 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{
+              opacity: { duration: reducedMotion ? 0.15 : 0.8, ease: EASE },
+              scale: { duration: 8, ease: "easeOut" },
+            }}
+            className="absolute inset-0 will-change-transform"
+          >
+            <Image
+              src={activeSlide.image}
+              alt={activeSlide.alt}
+              fill
+              sizes="100vw"
+              quality={80}
+              priority={activeIndex === 0}
+              className={cn("object-cover", activeSlide.objectPosition)}
+            />
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Mobile bottom-up cream readability gradient */}
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(245_241_232/0.98)_0%,rgb(245_241_232/0.95)_45%,rgb(245_241_232/0.55)_58%,rgb(245_241_232/0.04)_70%)] md:hidden" />
 
-        {/* Desktop left-to-right cream readability gradient (~90% left fading to transparent by ~55%) */}
+        {/* Desktop left-to-right cream readability gradient */}
         <div className="hidden md:block md:absolute md:inset-0 md:bg-[linear-gradient(90deg,rgb(245_241_232/0.96)_0%,rgb(245_241_232/0.88)_34%,rgb(245_241_232/0.42)_49%,rgb(245_241_232/0)_60%)]" />
-      </div>
+      </motion.div>
 
       {/* Foreground Content + Right Category Stack */}
-      <Container
-        className={cn(
-          "relative z-10 flex w-full max-w-[1400px] flex-col justify-end px-5 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-6 lg:px-10",
-          embedded ? "pt-[22svh] pb-5 md:py-6" : "pt-[33svh] pb-7 md:py-12",
-        )}
+      <motion.div
+        drag={reducedMotion ? false : "x"}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.18}
+        dragDirectionLock
+        onDragEnd={handleDragEnd}
+        className="relative z-10 w-full touch-pan-y"
       >
-        {/* Left column: Active slide copy, CTAs, TrustStrip, Slider controls */}
-        <div className="flex w-full max-w-[490px] flex-col lg:max-w-[540px]">
-          <div className="relative grid">
-            {HERO_SLIDES.map((slide, index) => {
-              const isActive = index === activeIndex;
-              const subtitleText =
-                slide.id === "sale"
-                  ? hasSale
-                    ? `Up to ${maxDiscountPercent}% off on selected styles for him and her.`
-                    : slide.noSaleSubtitle
-                  : slide.subtitle;
+        <Container
+          className={cn(
+            "flex w-full max-w-[1520px] flex-col justify-end px-5 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-6 lg:px-8",
+            embedded ? "pt-[22svh] pb-5 md:py-6" : "pt-[33svh] pb-7 md:py-12",
+          )}
+        >
+          {/* Left column: Slide copy, CTAs, TrustStrip, Counter & Controls */}
+          <motion.div
+            style={parallaxActive ? { y: contentY, opacity: contentOpacity } : undefined}
+            className="flex w-full max-w-[490px] flex-col lg:max-w-[540px]"
+          >
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={activeSlide.id}
+                custom={direction}
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 1 }}
+                animate={{ opacity: 1 }}
+                exit={
+                  reducedMotion
+                    ? { opacity: 0, transition: { duration: 0.15 } }
+                    : { opacity: 0, y: -20, transition: { duration: 0.35, ease: EASE } }
+                }
+              >
+                {/* Eyebrow */}
+                <motion.p
+                  initial={reducedMotion ? false : { opacity: 0, y: 16, x: enterX }}
+                  animate={{ opacity: 1, y: 0, x: 0 }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.55,
+                    delay: reducedMotion ? 0 : 0.1,
+                    ease: EASE,
+                  }}
+                  className="text-label-sm font-semibold tracking-[0.2em] text-accent uppercase"
+                >
+                  {activeSlide.eyebrow}
+                </motion.p>
 
-              return (
-                <div
-                  key={slide.id}
-                  aria-hidden={!isActive}
-                  inert={!isActive}
+                {/* H1 Mask Reveal (Line 1 & Line 2) */}
+                <h1
                   className={cn(
-                    "col-start-1 row-start-1",
-                    prefersReducedMotion
-                      ? "transition-none"
-                      : "transition-opacity duration-[600ms] ease-out",
-                    isActive ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0",
+                    "font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink",
+                    embedded ? "mt-2" : "mt-3",
                   )}
                 >
-                  <p className="text-label-sm font-semibold tracking-[0.2em] text-accent uppercase">
-                    {slide.eyebrow}
-                  </p>
+                  <span className="block overflow-hidden">
+                    <motion.span
+                      className="block font-normal"
+                      initial={reducedMotion ? false : { y: "100%", x: enterX }}
+                      animate={{ y: "0%", x: 0 }}
+                      transition={{
+                        duration: reducedMotion ? 0 : 0.65,
+                        delay: reducedMotion ? 0 : 0.18,
+                        ease: EASE,
+                      }}
+                    >
+                      {activeSlide.titleRegular}
+                    </motion.span>
+                  </span>
+                  <span className="block overflow-hidden">
+                    <motion.span
+                      className="block font-normal italic"
+                      initial={reducedMotion ? false : { y: "100%", x: enterX }}
+                      animate={{ y: "0%", x: 0 }}
+                      transition={{
+                        duration: reducedMotion ? 0 : 0.65,
+                        delay: reducedMotion ? 0 : 0.3,
+                        ease: EASE,
+                      }}
+                    >
+                      {activeSlide.titleItalic}
+                    </motion.span>
+                  </span>
+                </h1>
 
-                  {isActive ? (
-                    <h1
-                      className={cn(
-                        "font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink",
-                        embedded ? "mt-2" : "mt-3",
-                      )}
-                    >
-                      <span className="block font-normal">{slide.titleRegular}</span>
-                      <span className="block font-normal italic">{slide.titleItalic}</span>
-                    </h1>
-                  ) : (
-                    <p
-                      aria-hidden="true"
-                      className={cn(
-                        "font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink",
-                        embedded ? "mt-2" : "mt-3",
-                      )}
-                    >
-                      <span className="block font-normal">{slide.titleRegular}</span>
-                      <span className="block font-normal italic">{slide.titleItalic}</span>
-                    </p>
+                {/* Subtitle (darker contrast on beige) */}
+                <motion.p
+                  initial={reducedMotion ? false : { opacity: 0, y: 16, x: enterX }}
+                  animate={{ opacity: 1, y: 0, x: 0 }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.55,
+                    delay: reducedMotion ? 0 : 0.42,
+                    ease: EASE,
+                  }}
+                  className={cn(
+                    "max-w-md text-body font-medium text-ink/85 sm:text-body-lg",
+                    embedded ? "mt-3" : "mt-4",
                   )}
+                >
+                  {slideSubtitle}
+                </motion.p>
 
-                  <p
-                    className={cn(
-                      "max-w-md text-body text-muted sm:text-body-lg",
-                      embedded ? "mt-3" : "mt-4",
-                    )}
-                  >
-                    {subtitleText}
-                  </p>
-
-                  <div
-                    className={cn(
-                      "flex flex-col gap-3 sm:flex-row sm:items-center",
-                      embedded ? "mt-5" : "mt-6 sm:mt-7",
-                    )}
+                {/* Primary & Secondary Buttons */}
+                <div
+                  className={cn(
+                    "flex flex-col gap-3 sm:flex-row sm:items-center",
+                    embedded ? "mt-5" : "mt-6 sm:mt-7",
+                  )}
+                >
+                  <motion.div
+                    initial={reducedMotion ? false : { opacity: 0, y: 16, x: enterX }}
+                    animate={{ opacity: 1, y: 0, x: 0 }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.55,
+                      delay: reducedMotion ? 0 : 0.5,
+                      ease: EASE,
+                    }}
+                    whileHover={reducedMotion ? undefined : { y: -2 }}
+                    whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                    className="w-full sm:w-auto"
                   >
                     <Link
-                      href={slide.primaryCta.href}
-                      tabIndex={isActive ? undefined : -1}
-                      className="inline-flex w-full items-center justify-center rounded-full bg-inverse px-7 py-3.5 text-label-md font-semibold text-on-inverse transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                      href={activeSlide.primaryCta.href}
+                      className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-inverse px-7 py-3.5 text-label-md font-semibold text-on-inverse transition-[background-color,box-shadow] duration-250 hover:bg-accent hover:shadow-[0_14px_28px_-12px_rgb(36_36_32/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                     >
-                      {slide.primaryCta.label}
+                      <span>{activeSlide.primaryCta.label}</span>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-4 transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
+                      />
                     </Link>
+                  </motion.div>
+
+                  <motion.div
+                    initial={reducedMotion ? false : { opacity: 0, y: 16, x: enterX }}
+                    animate={{ opacity: 1, y: 0, x: 0 }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.55,
+                      delay: reducedMotion ? 0 : 0.58,
+                      ease: EASE,
+                    }}
+                    whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                    className="w-full sm:w-auto"
+                  >
                     <Link
-                      href={slide.secondaryCta.href}
-                      tabIndex={isActive ? undefined : -1}
-                      className="inline-flex w-full items-center justify-center rounded-full border border-ink/35 bg-page/75 px-7 py-3.5 text-label-md font-semibold text-ink backdrop-blur-xs transition-colors hover:border-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                      href={activeSlide.secondaryCta.href}
+                      className="inline-flex w-full items-center justify-center rounded-full border border-ink/35 bg-page/75 px-7 py-3.5 text-label-md font-semibold text-ink backdrop-blur-xs transition-colors duration-250 hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                     >
-                      {slide.secondaryCta.label}
+                      {activeSlide.secondaryCta.label}
                     </Link>
-                  </div>
+                  </motion.div>
                 </div>
-              );
-            })}
-          </div>
+              </motion.div>
+            </AnimatePresence>
 
-          {/* TrustStrip below CTAs */}
-          <TrustStrip className={embedded ? "mt-5" : "mt-6 sm:mt-7"} />
+            {/* TrustStrip below CTAs */}
+            <TrustStrip className={embedded ? "mt-5" : "mt-6 sm:mt-7"} />
 
-          {/* Bottom-left counter & round prev/next controls */}
-          <div className={cn("flex items-center gap-4", embedded ? "mt-4" : "mt-5 sm:mt-7")}>
-            <div
-              className="flex items-center gap-2.5 text-label-sm font-semibold tracking-wider text-ink tabular-nums"
-              aria-live="polite"
+            {/* Bottom-left counter, progress indicator & prev/next controls */}
+            <motion.div
+              initial={reducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.6,
+                delay: reducedMotion ? 0 : 0.85,
+                ease: EASE,
+              }}
+              className={cn("flex items-center gap-4", embedded ? "mt-4" : "mt-5 sm:mt-7")}
             >
-              <span>{formatCounter(activeIndex + 1)}</span>
-              <span aria-hidden="true" className="inline-block h-px w-8 bg-ink/45" />
-              <span className="text-muted">{formatCounter(totalSlides)}</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={prevSlide}
-                aria-label="Previous slide"
-                className="inline-flex size-9 items-center justify-center rounded-full border border-ink/35 bg-surface text-ink shadow-sm transition-colors hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              <div
+                className="flex items-center gap-2.5 text-label-sm font-semibold tracking-wider text-ink tabular-nums"
+                aria-live="polite"
               >
-                <ChevronLeft aria-hidden="true" className="size-4" />
-              </button>
-              <button
-                type="button"
-                onClick={nextSlide}
-                aria-label="Next slide"
-                className="inline-flex size-9 items-center justify-center rounded-full border border-ink/35 bg-surface text-ink shadow-sm transition-colors hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
-                <ChevronRight aria-hidden="true" className="size-4" />
-              </button>
-            </div>
+                <div className="relative h-5 w-6 overflow-hidden">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={activeIndex}
+                      initial={reducedMotion ? false : { y: "100%", opacity: 0 }}
+                      animate={{ y: "0%", opacity: 1 }}
+                      exit={reducedMotion ? undefined : { y: "-100%", opacity: 0 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.4, ease: EASE }}
+                      className="absolute inset-0 flex items-center"
+                    >
+                      {formatCounter(activeIndex + 1)}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
 
-            <div className="sr-only" aria-label="Slide selector">
-              {HERO_SLIDES.map((slide, idx) => (
-                <button
-                  key={slide.id}
+                {/* Progress bar between 01 and 03 */}
+                <span
+                  aria-hidden="true"
+                  className="relative inline-block h-[2px] w-10 overflow-hidden rounded-full bg-ink/20"
+                >
+                  {reducedMotion ? (
+                    <span className="block size-full bg-ink" />
+                  ) : (
+                    <span
+                      key={activeIndex}
+                      className="block size-full origin-left bg-ink"
+                      style={{
+                        animation: `heroProgressFill ${AUTO_ADVANCE_MS}ms linear forwards`,
+                        animationPlayState: isPaused ? "paused" : "running",
+                      }}
+                    />
+                  )}
+                </span>
+
+                <span className="text-muted">{formatCounter(totalSlides)}</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <motion.button
                   type="button"
-                  onClick={() => goTo(idx)}
-                  aria-label={`Go to slide ${idx + 1}: ${slide.eyebrow}`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
+                  onClick={prevSlide}
+                  aria-label="Previous slide"
+                  whileHover={reducedMotion ? undefined : { scale: 1.08 }}
+                  whileTap={reducedMotion ? undefined : { scale: 0.94 }}
+                  transition={{ duration: 0.2, ease: EASE }}
+                  className="group inline-flex size-9 items-center justify-center rounded-full border border-ink/35 bg-surface text-ink shadow-sm transition-colors duration-200 hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  <ChevronLeft
+                    aria-hidden="true"
+                    className="size-4 transition-transform duration-200 group-hover:-translate-x-[3px]"
+                  />
+                </motion.button>
+                <motion.button
+                  type="button"
+                  onClick={nextSlide}
+                  aria-label="Next slide"
+                  whileHover={reducedMotion ? undefined : { scale: 1.08 }}
+                  whileTap={reducedMotion ? undefined : { scale: 0.94 }}
+                  transition={{ duration: 0.2, ease: EASE }}
+                  className="group inline-flex size-9 items-center justify-center rounded-full border border-ink/35 bg-surface text-ink shadow-sm transition-colors duration-200 hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform duration-200 group-hover:translate-x-[3px]"
+                  />
+                </motion.button>
+              </div>
 
-        {/* Right column (desktop >=1024px only): 4 stacked category cards */}
-        <CategoryCards />
-      </Container>
+              <div className="sr-only" aria-label="Slide selector">
+                {HERO_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => goTo(idx, idx > activeIndex ? 1 : -1)}
+                    aria-label={`Go to slide ${idx + 1}: ${slide.eyebrow}`}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+
+          {/* Right column (desktop >=1024px only): stays still across slide changes */}
+          <CategoryCards />
+        </Container>
+      </motion.div>
     </section>
   );
 }

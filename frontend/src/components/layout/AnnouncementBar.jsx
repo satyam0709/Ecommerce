@@ -63,7 +63,7 @@ export function AnnouncementBar() {
       aria-label="Store announcement"
       className="relative z-40 border-b border-line bg-section text-ink"
     >
-      <Container className="relative flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 pr-8 text-[11px] sm:px-6 sm:pr-10 sm:text-body-sm lg:px-8">
+      <Container className="relative flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 pr-11 text-[11px] sm:px-6 sm:pr-14 sm:text-body-sm lg:px-8 lg:pr-16">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <span className="shrink-0 rounded-full bg-inverse px-2 py-0.5 text-[9px] font-bold tracking-wider text-on-inverse uppercase sm:px-2.5 sm:text-[10px]">
             FREE DELIVERY
@@ -71,7 +71,7 @@ export function AnnouncementBar() {
           <span className="truncate font-medium text-ink">On orders over {thresholdLabel}</span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 pr-2 sm:pr-3">
           <span className="hidden text-muted sm:inline">New arrivals are here.</span>
           <Link
             href="/shop?sort=latest"
@@ -89,7 +89,7 @@ export function AnnouncementBar() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss announcement"
-          className="absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/10 hover:text-ink sm:right-3"
+          className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/10 hover:text-ink sm:right-3"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>

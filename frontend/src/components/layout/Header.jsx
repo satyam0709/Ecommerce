@@ -97,6 +97,7 @@ export function Header() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState(null);
+  const [scrolled, setScrolled] = useState(false);
   const [liveCategories, setLiveCategories] = useState([]);
   const [suggestions, setSuggestions] = useState({
     products: [],
@@ -132,6 +133,13 @@ export function Header() {
     setMenuOpen(false);
     setSearchOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const onPointerDown = (event) => {
@@ -225,7 +233,10 @@ export function Header() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 border-b border-line bg-page/95 backdrop-blur-md"
+      className={cn(
+        "sticky top-0 z-40 border-b border-line bg-page/95 backdrop-blur-md transition-shadow duration-300",
+        scrolled && "shadow-[0_10px_28px_-14px_rgb(36_36_32/0.18)]",
+      )}
     >
       <Container className="relative flex h-18 items-center justify-between gap-2 px-4 md:px-5 lg:gap-4 lg:px-8">
         {/* Left: Brand Logo */}
@@ -270,9 +281,13 @@ export function Header() {
                 <div className="flex items-center">
                   <Link
                     href={cat.href}
-                    className="whitespace-nowrap py-2 text-[12px] font-medium text-ink transition-colors hover:text-accent lg:text-label-md"
+                    className="group relative whitespace-nowrap py-2 text-[12px] font-medium text-ink transition-colors hover:text-accent lg:text-label-md"
                   >
-                    {cat.label}
+                    <span>{cat.label}</span>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-0 bottom-1 left-0 h-[1.5px] origin-left scale-x-0 bg-ink transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+                    />
                   </Link>
                   <button
                     type="button"
@@ -321,12 +336,16 @@ export function Header() {
 
           <Link
             href="/shop?sort=latest"
-            className="inline-flex items-center gap-1 whitespace-nowrap py-2 text-[12px] font-medium text-ink transition-colors hover:text-accent lg:gap-1.5 lg:text-label-md"
+            className="group relative inline-flex items-center gap-1 whitespace-nowrap py-2 text-[12px] font-medium text-ink transition-colors hover:text-accent lg:gap-1.5 lg:text-label-md"
           >
             <span>New In</span>
             <span className="rounded-full border border-accent/25 bg-accent-soft px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-accent uppercase lg:text-[9px]">
               NEW
             </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 bottom-1 left-0 h-[1.5px] origin-left scale-x-0 bg-ink transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+            />
           </Link>
 
           <Link

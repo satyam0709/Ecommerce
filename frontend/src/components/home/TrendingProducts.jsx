@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -15,7 +16,9 @@ import { money } from "@/lib/format";
 import { useShop } from "@/lib/shop";
 import { cn } from "@/lib/utils/cn";
 
-function TrendingProductCard({ product }) {
+const EASE = [0.22, 1, 0.36, 1];
+
+function TrendingProductCard({ product, index, reducedMotion }) {
   const { addToCart, addToWishlist, removeFromWishlist, wishlist } = useShop();
   const [imageFailed, setImageFailed] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -67,7 +70,17 @@ function TrendingProductCard({ product }) {
   };
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-all duration-300 hover:border-line-strong hover:shadow-float">
+    <motion.article
+      initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{
+        duration: reducedMotion ? 0 : 0.6,
+        delay: reducedMotion ? 0 : (index % 4) * 0.08,
+        ease: EASE,
+      }}
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[border-color,box-shadow] duration-300 hover:border-line-strong hover:shadow-float"
+    >
       <div className="relative aspect-4/5 w-full shrink-0 overflow-hidden bg-section">
         {image && !imageFailed ? (
           // Backend product images may use dynamic upload paths or extensionless public assets.
@@ -77,7 +90,7 @@ function TrendingProductCard({ product }) {
             alt={product.name}
             loading="lazy"
             onError={() => setImageFailed(true)}
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
           />
         ) : (
           <ProductPlaceholder name={product.name} />
@@ -107,8 +120,8 @@ function TrendingProductCard({ product }) {
           <Heart aria-hidden="true" className={cn("size-4", inWishlist && "fill-current")} />
         </button>
 
-        {/* Quick Add: always visible on mobile (<768px), appears on hover/focus on desktop */}
-        <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 transition-all duration-200 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
+        {/* Quick Add: always visible on mobile (<768px), slides up on hover/focus on desktop */}
+        <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:translate-y-4 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
           <button
             type="button"
             disabled={stock <= 0 || adding}
@@ -137,19 +150,30 @@ function TrendingProductCard({ product }) {
           ) : null}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
 export function TrendingProducts({ products = [], loading = false }) {
+  const reducedMotion = useReducedMotion();
+
   if (!loading && products.length === 0) {
     return null;
   }
 
   return (
-    <section aria-labelledby="trending-now-heading" className="border-b border-line bg-page py-14 lg:py-20">
+    <section
+      aria-labelledby="trending-now-heading"
+      className="border-b border-line bg-page py-14 lg:py-20"
+    >
       <Container className="px-5 sm:px-6 lg:px-10">
-        <div className="flex items-end justify-between gap-4">
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: reducedMotion ? 0 : 0.6, ease: EASE }}
+          className="flex items-end justify-between gap-4"
+        >
           <h2
             id="trending-now-heading"
             className="font-display text-h2 font-medium tracking-tight text-ink"
@@ -167,7 +191,7 @@ export function TrendingProducts({ products = [], loading = false }) {
               className="size-4 transition-transform duration-200 group-hover:translate-x-1"
             />
           </Link>
-        </div>
+        </motion.div>
 
         <div className="mt-8 grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
           {loading
@@ -178,8 +202,13 @@ export function TrendingProducts({ products = [], loading = false }) {
                   className="aspect-4/5 animate-pulse rounded-xl border border-line bg-section"
                 />
               ))
-            : products.slice(0, 8).map((product) => (
-                <TrendingProductCard key={product._id} product={product} />
+            : products.slice(0, 8).map((product, index) => (
+                <TrendingProductCard
+                  key={product._id}
+                  product={product}
+                  index={index}
+                  reducedMotion={reducedMotion}
+                />
               ))}
         </div>
       </Container>
