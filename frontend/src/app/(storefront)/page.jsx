@@ -2,7 +2,8 @@
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { TrendingProducts } from "@/components/home/TrendingProducts";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { Container } from "@/components/ui/Container";
 import { apiGet } from "@/lib/api";
@@ -77,16 +78,59 @@ export default function HomePage() {
   const visible = (key) => sections[key] !== false;
   const liveCategories = home.categoryTree?.length ? home.categoryTree : (home.categories ?? []);
 
+  const { hasSale, maxDiscountPercent } = useMemo(() => {
+    const offers = home.offers ?? [];
+    if (!loaded) {
+      return { hasSale: true, maxDiscountPercent: 30 };
+    }
+    const maxPct = offers.reduce((max, item) => {
+      const regular = Number(item.regularPrice ?? 0);
+      const discounted = Number(item.discountedPrice ?? 0);
+      if (regular > 0 && discounted > 0 && discounted < regular) {
+        const pct = Math.round(((regular - discounted) / regular) * 100);
+        return Math.max(max, pct);
+      }
+      return max;
+    }, 0);
+    return {
+      hasSale: offers.length > 0 && maxPct > 0,
+      maxDiscountPercent: maxPct > 0 ? maxPct : 30,
+    };
+  }, [home.offers, loaded]);
+
+  const trendingProducts = useMemo(() => {
+    const merged = [
+      ...(home.trending ?? []),
+      ...(home.bestSellers ?? []),
+      ...(home.newArrivals ?? []),
+    ];
+    const seen = new Set();
+    const withImages = [];
+    const withoutImages = [];
+    for (const product of merged) {
+      if (!product?._id || seen.has(product._id)) continue;
+      seen.add(product._id);
+      if (product.images?.[0]) {
+        withImages.push(product);
+      } else {
+        withoutImages.push(product);
+      }
+    }
+    return [...withImages, ...withoutImages].slice(0, 8);
+  }, [home.trending, home.bestSellers, home.newArrivals]);
+
   return (
     <>
       {visible("showBanners") ? (
         <Hero
-          banners={home.banners}
-          categories={liveCategories}
+          hasSale={hasSale}
+          maxDiscountPercent={maxDiscountPercent}
           storyProducts={home.storyProducts}
-          reviewStats={home.reviewStats}
         />
       ) : null}
+
+      <TrendingProducts products={trendingProducts} loading={!loaded} />
+
       <ValuesStrip />
       <FeaturedCategories categories={liveCategories} />
 

@@ -81,20 +81,22 @@ function ScrollStory({
       // 1) Intro video: the box itself grows from the LIVE card to full screen.
       //    The video inside is object-fit: cover at the box size, so there is no zoom/crop jump.
       const grow = easeInOut(clamp(s / 0.7));
+      const introIn = clamp((s - 0.01) / 0.1);
+      const introOut = 1 - clamp((s - 1) / 0.35);
       intro.style.left = lerp(start.x, 0, grow) + "px";
       intro.style.top = lerp(start.y, 0, grow) + "px";
       intro.style.width = lerp(start.w, vw, grow) + "px";
       intro.style.height = lerp(start.h, vh, grow) + "px";
       intro.style.borderRadius = lerp(start.r, 0, grow) + "px";
-      intro.style.opacity = String(1 - clamp((s - 1) / 0.35));
-      intro.style.visibility = s > 1.4 ? "hidden" : "visible";
+      intro.style.opacity = String(introIn * introOut);
+      intro.style.visibility = s <= 0.01 || s > 1.4 ? "hidden" : "visible";
       if (overlayRef.current) overlayRef.current.style.opacity = String(clamp((grow - 0.55) / 0.45));
 
       // 2) Hero fades out
       const heroOut = clamp(s / 0.5);
       heroEl.style.opacity = String(1 - heroOut);
       heroEl.style.transform = `scale(${1 - heroOut * 0.04})`;
-      heroEl.style.pointerEvents = heroOut > 0.9 ? "none" : "auto";
+      heroEl.style.pointerEvents = heroOut > 0.35 ? "none" : "auto";
 
       // 3) Character scenes
       characters.forEach((_, i) => {
@@ -113,6 +115,7 @@ function ScrollStory({
         el.style.opacity = String(opacity);
         el.style.transform = `translate3d(0,0,0) scale(${scale})`;
         el.style.visibility = opacity <= 1e-3 ? "hidden" : "visible";
+        el.style.pointerEvents = opacity > 0.5 ? "auto" : "none";
         el.style.zIndex = String(10 + i);
 
         const active = t2 >= 0.4 && (isLast ? t2 < 2 : t2 < 0.85);
@@ -138,8 +141,9 @@ function ScrollStory({
 
     const readTarget = () => {
       const rect = section.getBoundingClientRect();
-      const max = Math.max(1, rect.height - window.innerHeight);
-      target = clamp(-rect.top / max);
+      const stickyTop = 72;
+      const max = Math.max(1, rect.height - stage.clientHeight);
+      target = clamp((stickyTop - rect.top) / max);
       if (target < 0.01) measure(); // keep the start card accurate until scrolling begins
     };
 
@@ -186,7 +190,7 @@ function ScrollStory({
   return (
     <section
       ref={sectionRef}
-      style={{ position: "relative", height: `calc(${steps * vhPerStep + 100}svh)` }}
+      style={{ position: "relative", height: `calc(${steps * vhPerStep}svh + calc(100svh - 72px))` }}
     >
       <style>{`
         @keyframes ss-wave { 0%,100%{transform:rotate(0)} 20%{transform:rotate(18deg)} 40%{transform:rotate(-12deg)} 60%{transform:rotate(18deg)} 80%{transform:rotate(-8deg)} }
@@ -200,8 +204,8 @@ function ScrollStory({
         ref={stageRef}
         style={{
           position: "sticky",
-          top: 0,
-          height: "100svh",
+          top: "72px",
+          height: "calc(100svh - 72px)",
           overflow: "hidden",
           background: "var(--bg-page, #f5f2ec)",
         }}
@@ -234,7 +238,7 @@ function ScrollStory({
             }}
           >
             {renderScene ? (
-              renderScene(c, i, { pointerRef: scenePointerRef })
+              renderScene(c, i)
             ) : (
               <>
             <div style={{ position: "relative", height: "82svh", maxWidth: "92vw", aspectRatio: "3 / 4" }}>

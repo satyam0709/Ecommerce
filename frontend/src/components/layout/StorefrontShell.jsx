@@ -1,7 +1,7 @@
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import { Header } from "@/components/layout/Header";
 import { QuoteSplashGate } from "@/components/layout/QuoteSplashGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteSettingsProvider } from "@/lib/site-settings";
 
 export function StorefrontShell({ children }) {
@@ -10,8 +10,10 @@ export function StorefrontShell({ children }) {
       <QuoteSplashGate>
         <div className="flex min-h-dvh flex-col">
           <AnnouncementBar />
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
+          <Header />
+          <main id="main-content" className="flex-1">
+            {children}
+          </main>
           <SiteFooter />
         </div>
       </QuoteSplashGate>

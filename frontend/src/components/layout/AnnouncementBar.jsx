@@ -1,79 +1,99 @@
 "use client";
 import { ArrowRight, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Container } from "@/components/ui/Container";
 import { money } from "@/lib/format";
 import { useSiteSettings } from "@/lib/site-settings";
 
+const STORAGE_KEY = "loom_line_announcement_dismissed";
+
 export function AnnouncementBar() {
   const site = useSiteSettings();
   const [dismissed, setDismissed] = useState(false);
-  const threshold = Number(site.freeShippingThreshold ?? 0);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(STORAGE_KEY) === "true") {
+        setDismissed(true);
+      }
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }, []);
+
+  useEffect(() => {
+    const announcementHeight = dismissed ? "0px" : "36px";
+    document.documentElement.style.setProperty("--announcement-h", announcementHeight);
+    document.documentElement.style.setProperty(
+      "--header-offset",
+      `calc(72px + ${announcementHeight})`,
+    );
+    return () => {
+      document.documentElement.style.removeProperty("--announcement-h");
+      document.documentElement.style.removeProperty("--header-offset");
+    };
+  }, [dismissed]);
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, "true");
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  };
+
+  if (dismissed) {
+    return null;
+  }
+
+  const threshold = Number(site.freeShippingThreshold ?? 999);
+  const currencySymbol = site.currencySymbol || "₹";
+  const thresholdLabel =
+    threshold > 0
+      ? Number.isInteger(threshold)
+        ? `${currencySymbol}${threshold.toLocaleString("en-IN")}`
+        : money(threshold, site.currency || "INR")
+      : "₹999";
 
   return (
-    <AnimatePresence initial={false}>
-      {!dismissed ? (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0, filter: "blur(4px)" }}
-          transition={{ type: "spring", duration: 0.4, bounce: 0 }}
-          className="relative isolate overflow-hidden border-b border-line bg-highlight-soft text-charcoal"
-        >
-          {/* Subtle REQ-style background glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-[max(-7rem,calc(50%-52rem))] -z-10 -translate-y-1/2 transform-gpu blur-2xl"
+    <div
+      role="region"
+      aria-label="Store announcement"
+      className="relative z-40 border-b border-line bg-section text-ink"
+    >
+      <Container className="relative flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 pr-8 text-[11px] sm:px-6 sm:pr-10 sm:text-body-sm lg:px-8">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <span className="shrink-0 rounded-full bg-inverse px-2 py-0.5 text-[9px] font-bold tracking-wider text-on-inverse uppercase sm:px-2.5 sm:text-[10px]">
+            FREE DELIVERY
+          </span>
+          <span className="truncate font-medium text-ink">On orders over {thresholdLabel}</span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="hidden text-muted sm:inline">New arrivals are here.</span>
+          <Link
+            href="/shop?sort=latest"
+            className="group inline-flex items-center gap-1 font-semibold tracking-wide whitespace-nowrap text-ink underline decoration-ink/40 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
           >
-            <div
-              style={{
-                clipPath:
-                  "polygon(74.8% 41.9%, 97.2% 73.2%, 100% 34.9%, 92.5% 0.4%, 87.5% 0%, 75% 28.6%, 58.5% 54.6%, 50.1% 56.8%, 46.9% 44%, 48.3% 17.4%, 24.7% 53.9%, 0% 27.9%, 11.9% 74.2%, 24.9% 54.1%, 68.6% 100%, 74.8% 41.9%)",
-              }}
-              className="aspect-[577/310] w-[32rem] bg-gradient-to-r from-accent/30 to-highlight/30 opacity-40"
+            <span>SHOP NOW</span>
+            <ArrowRight
+              aria-hidden="true"
+              className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
             />
-          </div>
+          </Link>
+        </div>
 
-          <Container className="relative flex flex-wrap items-center justify-between gap-2 py-1.5 pr-8 text-label-sm">
-            <div className="flex items-center gap-2">
-              <span className="rounded bg-highlight px-2 py-0.5 text-[11px] font-bold tracking-wider text-white uppercase">
-                Free delivery
-              </span>
-              <span className="font-semibold tracking-wide">
-                {threshold > 0
-                  ? `On orders over ${money(threshold, site.currency)}`
-                  : "On every order"}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-4">
-              {site.announcement ? (
-                <span className="font-semibold tracking-wide text-charcoal/80">
-                  {site.announcement}
-                </span>
-              ) : null}
-              <Link
-                href="/shop"
-                className="group hidden items-center gap-1 text-[12px] font-semibold underline underline-offset-2 transition-colors hover:text-highlight md:inline-flex"
-              >
-                <span>SHOP NOW</span>
-                <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDismissed(true)}
-              aria-label="Dismiss announcement"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-charcoal/60 transition-colors hover:text-charcoal"
-            >
-              <X className="size-3.5" />
-            </button>
-          </Container>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss announcement"
+          className="absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/10 hover:text-ink sm:right-3"
+        >
+          <X aria-hidden="true" className="size-3.5" />
+        </button>
+      </Container>
+    </div>
   );
 }
