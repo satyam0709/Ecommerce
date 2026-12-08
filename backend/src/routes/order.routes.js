@@ -5,7 +5,7 @@ import { ok, okList, paginationFrom } from "../lib/http.js";
 import { csvResponse } from "../lib/export.js";
 import { createTextPdf } from "../lib/pdf.js";
 import { logActivity } from "../lib/activity.js";
-import { emitOrderStatus, emitToPermission } from "../lib/realtime.js";
+import { emitOrderStatus, emitToPermission, emitToUser } from "../lib/realtime.js";
 import { sendTemplatedMail, sendMail } from "../lib/mailer.js";
 import { roundMoney } from "../lib/utils.js";
 import { requireAuth, requireAdmin, requirePermission, hasPermission } from "../middleware/auth.js";
