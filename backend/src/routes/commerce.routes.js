@@ -5,12 +5,7 @@ import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { logActivity } from "../lib/activity.js";
-import {
-  emitOrderStatus,
-  emitPublic,
-  emitToPermission,
-  emitToUser,
-} from "../lib/realtime.js";
+import { emitOrderStatus, emitPublic, emitToPermission, emitToUser } from "../lib/realtime.js";
 import { storeMany } from "../lib/upload.js";
 import {
   requireAuth,
