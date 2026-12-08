@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-montserrat);
-  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
 
   /* Palette utilities (prefer semantic names in components). */
   --color-cream: var(--palette-cream);
@@ -229,15 +229,23 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    font-family: var(--font-sans);
   }
 
   body {
     min-height: 100dvh;
     background-color: var(--bg-page);
     color: var(--text-primary);
-    font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
   }
 
   h1,

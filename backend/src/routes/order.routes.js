@@ -8,12 +8,7 @@ import { logActivity } from "../lib/activity.js";
 import { emitToPermission, emitToUser } from "../lib/realtime.js";
 import { sendTemplatedMail, sendMail } from "../lib/mailer.js";
 import { roundMoney } from "../lib/utils.js";
-import {
-  requireAuth,
-  requireAdmin,
-  requirePermission,
-  hasPermission,
-} from "../middleware/auth.js";
+import { requireAuth, requireAdmin, requirePermission, hasPermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { changeOrderSalesCount, changeOrderStock } from "../services/inventory.js";
 import { ORDER_STATUSES, Order, Payment } from "../models/commerce.js";

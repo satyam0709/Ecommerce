@@ -494,11 +494,7 @@ reviewRouter.patch(
   validate({
     body: z.object({
       status: z.enum(["approved", "rejected"]),
-      comment: z
-        .string()
-        .transform(sanitizePlainText)
-        .pipe(z.string().min(5).max(1000))
-        .optional(),
+      comment: z.string().transform(sanitizePlainText).pipe(z.string().min(5).max(1000)).optional(),
     }),
   }),
   async (req, res) => {

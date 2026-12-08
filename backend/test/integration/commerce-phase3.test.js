@@ -389,15 +389,9 @@ describe("Phase 3 checkout, inventory, and payment", () => {
 
   it("allows only one buyer to claim the last COD item without leaving a failed order", async () => {
     const product = await createProduct(1);
-    await Promise.all([
-      addToCart(product, users.customerA),
-      addToCart(product, users.customerB),
-    ]);
+    await Promise.all([addToCart(product, users.customerA), addToCart(product, users.customerB)]);
 
-    const results = await Promise.all([
-      checkout(users.customerA),
-      checkout(users.customerB),
-    ]);
+    const results = await Promise.all([checkout(users.customerA), checkout(users.customerB)]);
 
     assert.equal(results.filter((result) => result.status === 201).length, 1);
     assert.equal(await Product.findById(product._id).then((value) => value.stock), 0);
@@ -420,10 +414,7 @@ describe("Phase 3 checkout, inventory, and payment", () => {
       addToCart(product, users.customerB, 1, coupon.code),
     ]);
 
-    const results = await Promise.all([
-      checkout(users.customerA),
-      checkout(users.customerB),
-    ]);
+    const results = await Promise.all([checkout(users.customerA), checkout(users.customerB)]);
 
     assert.equal(results.filter((result) => result.status === 201).length, 1);
     assert.equal(await Coupon.findById(coupon._id).then((value) => value.usedCount), 1);

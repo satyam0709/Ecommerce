@@ -1,4 +1,4 @@
-import { Montserrat, Playfair_Display } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import { siteConfig } from "@/constants/site";
 import { AuthProvider } from "@/lib/auth";
@@ -10,15 +10,8 @@ import "@/styles/globals.css";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
-  variable: "--font-montserrat",
-  display: "swap",
-});
-
-const display = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
+  variable: "--font-montserrat",
   display: "swap",
 });
 
@@ -86,7 +79,7 @@ export default async function RootLayout({ children }) {
   return (
     <html
       lang={site?.language || "en"}
-      className={`${montserrat.variable} ${display.variable}`}
+      className={montserrat.variable}
       suppressHydrationWarning
     >
       <body suppressHydrationWarning>
