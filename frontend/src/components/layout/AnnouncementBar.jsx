@@ -71,7 +71,7 @@ export function AnnouncementBar() {
           <span className="truncate font-medium text-ink">On orders over {thresholdLabel}</span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 pr-2 sm:pr-3">
+        <div className="flex shrink-0 items-center gap-2 pr-4 sm:pr-5">
           <span className="hidden text-muted sm:inline">New arrivals are here.</span>
           <Link
             href="/shop?sort=latest"

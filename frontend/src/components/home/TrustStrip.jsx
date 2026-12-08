@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { PackageCheck, ShieldCheck, Truck } from "lucide-react";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -25,7 +26,7 @@ const TRUST_ITEMS = [
 ];
 
 export function TrustStrip({ className }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <div

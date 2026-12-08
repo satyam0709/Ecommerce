@@ -5,7 +5,7 @@ import { ok, okList, paginationFrom } from "../lib/http.js";
 import { csvResponse } from "../lib/export.js";
 import { createTextPdf } from "../lib/pdf.js";
 import { logActivity } from "../lib/activity.js";
-import { emitToPermission, emitToUser } from "../lib/realtime.js";
+import { emitOrderStatus, emitToPermission } from "../lib/realtime.js";
 import { sendTemplatedMail, sendMail } from "../lib/mailer.js";
 import { roundMoney } from "../lib/utils.js";
 import { requireAuth, requireAdmin, requirePermission, hasPermission } from "../middleware/auth.js";
@@ -337,16 +337,7 @@ orderRouter.patch(
       entityId: String(order._id),
       details: { status: req.body.status },
     });
-    const statusPayload = {
-      orderId: String(order._id),
-      orderNumber: order.orderNumber,
-      status: order.status,
-      paymentStatus: order.paymentStatus,
-    };
-    emitToPermission("orders:view", "order:status", statusPayload);
-    if (order.userId) {
-      emitToUser(order.userId, "order:status", statusPayload);
-    }
+    emitOrderStatus(order);
     ok(res, req, order, "Order status updated");
   },
 );
@@ -387,16 +378,7 @@ orderRouter.post(
       },
       order.orderNumber,
     );
-    const cancelPayload = {
-      orderId: String(order._id),
-      orderNumber: order.orderNumber,
-      status: order.status,
-      paymentStatus: order.paymentStatus,
-    };
-    emitToPermission("orders:view", "order:status", cancelPayload);
-    if (order.userId) {
-      emitToUser(order.userId, "order:status", cancelPayload);
-    }
+    emitOrderStatus(order);
     ok(res, req, order, "Order cancelled");
   },
 );

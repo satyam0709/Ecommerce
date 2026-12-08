@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -13,6 +13,7 @@ import {
 import { Container } from "@/components/ui/Container";
 import { triggerFlyToCart } from "@/components/ui/FlyToCart";
 import { money } from "@/lib/format";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useShop } from "@/lib/shop";
 import { cn } from "@/lib/utils/cn";
 
@@ -155,7 +156,7 @@ function TrendingProductCard({ product, index, reducedMotion }) {
 }
 
 export function TrendingProducts({ products = [], loading = false }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
 
   if (!loading && products.length === 0) {
     return null;

@@ -1,19 +1,14 @@
 "use client";
 
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "motion/react";
+import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CategoryCards } from "@/components/home/CategoryCards";
 import { TrustStrip } from "@/components/home/TrustStrip";
 import { Container } from "@/components/ui/Container";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -26,7 +21,7 @@ const HERO_SLIDES = [
     id: "everyday-edit",
     image: "/hero/hero-1.webp",
     alt: "Smiling family of four wearing coordinated linen and cotton essentials",
-    objectPosition: "object-[72%_top] md:object-[62%_top] lg:object-[48%_top] xl:object-[50%_top]",
+    objectPosition: "object-[72%_top] md:object-[62%_top] lg:object-[85%_top] xl:object-[100%_top]",
     eyebrow: "THE EVERYDAY EDIT",
     titleRegular: "Style for",
     titleItalic: "Everyone",
@@ -62,7 +57,7 @@ const HERO_SLIDES = [
 ];
 
 export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded = false }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
   const [[activeIndex, direction, isTransition], setSlide] = useState([0, 1, false]);
   const [isPaused, setIsPaused] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);

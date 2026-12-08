@@ -16,6 +16,7 @@ import {
 import { Payment, PaymentGateway, PaymentWebhookEvent } from "../models/commerce.js";
 import { Order } from "../models/commerce.js";
 import { logActivity } from "../lib/activity.js";
+import { emitOrderStatus } from "../lib/realtime.js";
 import { sendTemplatedMail } from "../lib/mailer.js";
 import { encryptSecret } from "../lib/secrets.js";
 import {
@@ -218,6 +219,7 @@ paymentRouter.post(
         raw: verifiedPayment.raw,
         req,
       });
+      emitOrderStatus(reconciled.order);
       if (reconciled.refund?.status === "processed") {
         await sendTemplatedMail(
           "refund",
@@ -377,6 +379,7 @@ paymentRouter.post("/webhook/:provider", async (req, res) => {
       });
       return;
     }
+    let refundResult;
     try {
       await inTransaction(async (session) => {
         const result = await reconcileProviderRefundInTransaction({
@@ -388,6 +391,7 @@ paymentRouter.post("/webhook/:provider", async (req, res) => {
           status: refundStatus,
           session,
         });
+        refundResult = result;
         const [event] = await PaymentWebhookEvent.create(
           [{ provider, eventId, paymentId: result.payment._id }],
           { session },
@@ -403,6 +407,9 @@ paymentRouter.post("/webhook/:provider", async (req, res) => {
         return;
       }
       throw error;
+    }
+    if (refundResult && !refundResult.duplicate) {
+      emitOrderStatus(refundResult.order);
     }
     res.status(200).json({ received: true });
     return;
@@ -488,7 +495,7 @@ paymentRouter.post("/webhook/:provider", async (req, res) => {
       (payment.status === "failed" && order.status === "Cancelled"));
   if (isLateCapture) {
     try {
-      await reconcileLatePaymentCapture({
+      const reconciled = await reconcileLatePaymentCapture({
         paymentId: payment._id,
         providerPaymentId: String(
           resource?.id ?? resource?.payment_intent ?? payment.providerPaymentId,
@@ -496,6 +503,7 @@ paymentRouter.post("/webhook/:provider", async (req, res) => {
         raw: { lastWebhook: { eventType, receivedAt: new Date() } },
         req,
       });
+      emitOrderStatus(reconciled.order);
       await inTransaction(async (session) => {
         await PaymentWebhookEvent.create([{ provider, eventId, paymentId: payment._id }], {
           session,
@@ -693,6 +701,7 @@ paymentRouter.post(
       await Promise.all([payment.save({ session }), order.save({ session })]);
       return { payment, order, refund };
     });
+    emitOrderStatus(completed.order);
     await sendTemplatedMail(
       "refund",
       completed.order.customer.email,

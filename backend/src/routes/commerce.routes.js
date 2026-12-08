@@ -5,7 +5,12 @@ import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { logActivity } from "../lib/activity.js";
-import { emitPublic, emitToPermission, emitToUser } from "../lib/realtime.js";
+import {
+  emitOrderStatus,
+  emitPublic,
+  emitToPermission,
+  emitToUser,
+} from "../lib/realtime.js";
 import { storeMany } from "../lib/upload.js";
 import {
   requireAuth,
@@ -649,6 +654,8 @@ returnRouter.post(
       orderNumber: request.orderNumber,
       status: request.status,
     });
+    const updatedOrder = await Order.findById(request.orderId).lean();
+    emitOrderStatus(updatedOrder);
     ok(res, req, request, "Return request submitted", 201);
   },
 );
@@ -807,6 +814,7 @@ returnRouter.patch(
           completed.order.orderNumber,
         );
       }
+      emitOrderStatus(completed.order);
       await logActivity(req, {
         action: "return-refund",
         module: "returns",
@@ -1004,6 +1012,7 @@ shippingRouter.post(
         prepared.order.orderNumber,
       );
     }
+    emitOrderStatus(prepared.order);
     ok(res, req, prepared.shipment, "Shipment created", 201);
   },
 );
@@ -1095,6 +1104,7 @@ shippingRouter.patch(
         }
       }
     }
+    emitOrderStatus(order);
     await logActivity(req, {
       action: "shipment-update",
       module: "shipping",

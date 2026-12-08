@@ -22,6 +22,7 @@ import { money, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
 import { triggerFlyToCart } from "@/components/ui/FlyToCart";
 import { useShop } from "@/lib/shop";
+import { useProductStockSocket } from "@/lib/realtime";
 function unique(values) {
   return [...new Set(values.filter((value) => Boolean(value && value.trim())))];
 }
@@ -146,6 +147,25 @@ export default function ProductDetailPage() {
   const maxStock = selectedVariant
     ? Number(selectedVariant.stock ?? 0)
     : Number(product?.stock ?? 0);
+  useProductStockSocket(
+    product?._id,
+    (update) => {
+      setProduct((current) => {
+        if (!current) return current;
+        if (update.variantSku) {
+          return {
+            ...current,
+            stock: update.totalStock ?? current.stock,
+            variants: current.variants.map((variant) =>
+              variant.sku === update.variantSku ? { ...variant, stock: update.stock } : variant,
+            ),
+          };
+        }
+        return { ...current, stock: update.stock };
+      });
+    },
+    { enabled: Boolean(product?._id) },
+  );
   const galleryImages = useMemo(() => {
     const raw = [...(product?.images ?? []), ...(selectedVariant?.images ?? [])];
     return unique(raw.map(resolveImage));

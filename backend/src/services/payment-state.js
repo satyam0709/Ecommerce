@@ -1,5 +1,5 @@
 import { AppError } from "../lib/AppError.js";
-import { emitToPermission, emitToUser } from "../lib/realtime.js";
+import { emitOrderStatus, emitToPermission, emitToUser } from "../lib/realtime.js";
 import { Order, Payment } from "../models/commerce.js";
 import { changeOrderSalesCount, changeOrderStock } from "./inventory.js";
 import { commitCouponRedemption, releaseCouponRedemption } from "./coupon-redemption.js";
@@ -363,6 +363,7 @@ export function emitPaymentRealtimeEvent({ order, payment, status, reason }) {
   if (order.userId) {
     emitToUser(order.userId, event, payload);
   }
+  emitOrderStatus(order);
 }
 
 export async function capturePayment({ paymentId, providerPaymentId, raw, req }) {

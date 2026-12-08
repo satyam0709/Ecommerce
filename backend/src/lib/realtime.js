@@ -134,43 +134,49 @@ export function initRealtime(httpServer, options = {}) {
     socket.on("product:subscribe", async (payload, ack) => {
       const parsed = productSubSchema.safeParse(payload);
       if (!parsed.success) {
-        ack?.({ ok: false, error: "Invalid productId" });
+        if (typeof ack === "function") ack({ ok: false, error: "Invalid productId" });
         return;
       }
       await socket.join(`product:${parsed.data.productId}`);
-      ack?.({ ok: true, room: `product:${parsed.data.productId}` });
+      if (typeof ack === "function") {
+        ack({ ok: true, room: `product:${parsed.data.productId}` });
+      }
     });
 
     socket.on("product:unsubscribe", async (payload, ack) => {
       const parsed = productSubSchema.safeParse(payload);
       if (!parsed.success) {
-        ack?.({ ok: false, error: "Invalid productId" });
+        if (typeof ack === "function") ack({ ok: false, error: "Invalid productId" });
         return;
       }
       await socket.leave(`product:${parsed.data.productId}`);
-      ack?.({ ok: true });
+      if (typeof ack === "function") ack({ ok: true });
     });
 
     socket.on("auth:refresh", async (payload, ack) => {
       const parsed = authRefreshSchema.safeParse(payload);
       if (!parsed.success) {
-        ack?.({ ok: false, error: "Invalid token payload" });
+        if (typeof ack === "function") ack({ ok: false, error: "Invalid token payload" });
         return;
       }
       try {
         const refreshedUser = await resolveUser(parsed.data.token);
         if (socket.data.user && socket.data.user.id !== refreshedUser.id) {
           socket.emit("auth:revoked", { reason: "user_mismatch" });
-          ack?.({ ok: false, error: "User mismatch" });
+          if (typeof ack === "function") ack({ ok: false, error: "User mismatch" });
           socket.disconnect(true);
           return;
         }
         socket.data.user = refreshedUser;
         await applyUserRooms(socket, refreshedUser);
-        ack?.({ ok: true, permissions: effectivePermissions(refreshedUser) });
+        if (typeof ack === "function") {
+          ack({ ok: true, permissions: effectivePermissions(refreshedUser) });
+        }
       } catch (err) {
         socket.emit("auth:revoked", { reason: "token_invalid" });
-        ack?.({ ok: false, error: err?.message || "Unauthorized" });
+        if (typeof ack === "function") {
+          ack({ ok: false, error: err?.message || "Unauthorized" });
+        }
         socket.disconnect(true);
       }
     });
@@ -206,6 +212,20 @@ export function emitToPermission(permission, event, payload) {
 export function emitToUser(userId, event, payload) {
   if (!ioInstance || !userId) return;
   ioInstance.to(`user:${String(userId)}`).emit(event, payload);
+}
+
+export function emitOrderStatus(order) {
+  if (!order) return;
+  const payload = {
+    orderId: String(order._id),
+    orderNumber: order.orderNumber,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+  };
+  emitToPermission("orders:view", "order:status", payload);
+  if (order.userId) {
+    emitToUser(order.userId, "order:status", payload);
+  }
 }
 
 export function emitToProduct(productId, event, payload) {

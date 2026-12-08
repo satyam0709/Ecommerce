@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -44,12 +45,15 @@ const HERO_CATEGORIES = [
 ];
 
 export function CategoryCards({ className }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <nav
       aria-label="Featured collections by category"
-      className={cn("hidden shrink-0 flex-col gap-2.5 lg:flex", className)}
+      className={cn(
+        "hidden shrink-0 flex-col gap-2.5 lg:flex lg:translate-x-4 xl:translate-x-6 2xl:translate-x-28",
+        className,
+      )}
     >
       {HERO_CATEGORIES.map((category, index) => (
         <motion.div
@@ -58,14 +62,22 @@ export function CategoryCards({ className }) {
           animate={{ opacity: 1, x: 0 }}
           whileHover={reducedMotion ? undefined : { y: -4 }}
           transition={{
-            opacity: { duration: reducedMotion ? 0 : 0.65, delay: reducedMotion ? 0 : 0.5 + index * 0.1, ease: EASE },
-            x: { duration: reducedMotion ? 0 : 0.65, delay: reducedMotion ? 0 : 0.5 + index * 0.1, ease: EASE },
+            opacity: {
+              duration: reducedMotion ? 0 : 0.65,
+              delay: reducedMotion ? 0 : 0.5 + index * 0.1,
+              ease: EASE,
+            },
+            x: {
+              duration: reducedMotion ? 0 : 0.65,
+              delay: reducedMotion ? 0 : 0.5 + index * 0.1,
+              ease: EASE,
+            },
             y: { duration: 0.25, ease: EASE },
           }}
         >
           <Link
             href={category.href}
-            className="group relative block aspect-[7/4] h-24 w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-surface/80 bg-section shadow-float transition-[border-color,box-shadow] duration-300 hover:border-surface hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus xl:h-26 xl:w-44"
+            className="group relative block aspect-[7/4] h-24 w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-surface/80 bg-section shadow-float transition-[border-color,box-shadow] duration-300 hover:border-surface hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Image
               src={category.image}

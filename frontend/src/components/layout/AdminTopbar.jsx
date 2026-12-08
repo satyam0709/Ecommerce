@@ -378,7 +378,7 @@ export function AdminTopbar({ onOpenMenu, sidebarCollapsed = false }) {
           </button>
 
           {alertsOpen ? (
-            <div className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-line bg-surface p-3 shadow-xl">
+            <div className="fixed inset-x-4 top-20 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80">
               <div className="flex items-center justify-between border-b border-line pb-2.5">
                 <p className="text-label-md font-semibold text-ink">Store Alerts</p>
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
