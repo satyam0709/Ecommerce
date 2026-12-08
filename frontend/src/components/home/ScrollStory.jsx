@@ -118,7 +118,7 @@ function ScrollStory({
         el.style.pointerEvents = opacity > 0.5 ? "auto" : "none";
         el.style.zIndex = String(10 + i);
 
-        const active = t2 >= 0.4 && (isLast ? t2 < 2 : t2 < 0.85);
+        const active = t2 >= 0.18 && (isLast ? t2 < 2 : t2 < 0.98);
         if (active !== activeFlags[i]) {
           activeFlags[i] = active;
           el.dataset.active = active ? "1" : "0";

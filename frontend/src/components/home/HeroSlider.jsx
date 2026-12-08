@@ -15,7 +15,7 @@ const HERO_SLIDES = [
     id: "everyday-edit",
     image: "/hero/hero-1.webp",
     alt: "Smiling family of four wearing coordinated linen and cotton essentials",
-    objectPosition: "object-[72%_12%] md:object-[64%_22%] lg:object-[54%_22%] xl:object-[60%_center]",
+    objectPosition: "object-[72%_top] md:object-[64%_top] lg:object-[56%_top] xl:object-[60%_top]",
     eyebrow: "THE EVERYDAY EDIT",
     titleRegular: "Style for",
     titleItalic: "Everyone",
@@ -27,7 +27,7 @@ const HERO_SLIDES = [
     id: "sale",
     image: "/hero/hero-2.webp",
     alt: "Couple walking in warm sunlight dressed in a terracotta midi dress and relaxed cream linen shirt",
-    objectPosition: "object-[68%_12%] md:object-[64%_20%] lg:object-[55%_20%] xl:object-[62%_center]",
+    objectPosition: "object-[68%_top] md:object-[64%_top] lg:object-[56%_top] xl:object-[62%_top]",
     eyebrow: "SALE",
     titleRegular: "Smart Looks,",
     titleItalic: "Smaller Prices",
@@ -40,7 +40,7 @@ const HERO_SLIDES = [
     id: "kids-collection",
     image: "/hero/hero-3.webp",
     alt: "Three joyful children laughing in comfortable cotton tees, polo shirt, and floral dress",
-    objectPosition: "object-[70%_12%] md:object-[64%_20%] lg:object-[55%_20%] xl:object-[60%_center]",
+    objectPosition: "object-[70%_top] md:object-[64%_top] lg:object-[56%_top] xl:object-[60%_top]",
     eyebrow: "KIDS COLLECTION",
     titleRegular: "Made for",
     titleItalic: "Playtime",
@@ -181,7 +181,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
       <Container
         className={cn(
           "relative z-10 flex w-full max-w-[1400px] flex-col justify-end px-5 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-6 lg:px-10",
-          embedded ? "pt-[22svh] pb-5 md:py-8" : "pt-[33svh] pb-7 md:py-12",
+          embedded ? "pt-[22svh] pb-5 md:py-6" : "pt-[33svh] pb-7 md:py-12",
         )}
       >
         {/* Left column: Active slide copy, CTAs, TrustStrip, Slider controls */}
@@ -214,25 +214,43 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   </p>
 
                   {isActive ? (
-                    <h1 className="mt-3 font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink">
+                    <h1
+                      className={cn(
+                        "font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink",
+                        embedded ? "mt-2" : "mt-3",
+                      )}
+                    >
                       <span className="block font-normal">{slide.titleRegular}</span>
                       <span className="block font-normal italic">{slide.titleItalic}</span>
                     </h1>
                   ) : (
                     <p
                       aria-hidden="true"
-                      className="mt-3 font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink"
+                      className={cn(
+                        "font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink",
+                        embedded ? "mt-2" : "mt-3",
+                      )}
                     >
                       <span className="block font-normal">{slide.titleRegular}</span>
                       <span className="block font-normal italic">{slide.titleItalic}</span>
                     </p>
                   )}
 
-                  <p className="mt-4 max-w-md text-body text-muted sm:text-body-lg">
+                  <p
+                    className={cn(
+                      "max-w-md text-body text-muted sm:text-body-lg",
+                      embedded ? "mt-3" : "mt-4",
+                    )}
+                  >
                     {subtitleText}
                   </p>
 
-                  <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center">
+                  <div
+                    className={cn(
+                      "flex flex-col gap-3 sm:flex-row sm:items-center",
+                      embedded ? "mt-5" : "mt-6 sm:mt-7",
+                    )}
+                  >
                     <Link
                       href={slide.primaryCta.href}
                       tabIndex={isActive ? undefined : -1}
@@ -254,10 +272,10 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
           </div>
 
           {/* TrustStrip below CTAs */}
-          <TrustStrip className="mt-6 sm:mt-7" />
+          <TrustStrip className={embedded ? "mt-5" : "mt-6 sm:mt-7"} />
 
           {/* Bottom-left counter & round prev/next controls */}
-          <div className="mt-5 flex items-center gap-4 sm:mt-7">
+          <div className={cn("flex items-center gap-4", embedded ? "mt-4" : "mt-5 sm:mt-7")}>
             <div
               className="flex items-center gap-2.5 text-label-sm font-semibold tracking-wider text-ink tabular-nums"
               aria-live="polite"

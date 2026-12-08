@@ -12,7 +12,7 @@ const HERO_CATEGORIES = [
     href: "/shop?category=women",
     image: "/hero/cat-women.webp",
     alt: "Shop Women collection",
-    objectPosition: "object-[72%_20%]",
+    objectPosition: "object-[72%_top]",
   },
   {
     id: "men",
@@ -20,7 +20,7 @@ const HERO_CATEGORIES = [
     href: "/shop?category=men",
     image: "/hero/cat-men.webp",
     alt: "Shop Men collection",
-    objectPosition: "object-[72%_20%]",
+    objectPosition: "object-[72%_top]",
   },
   {
     id: "kids",
@@ -28,7 +28,7 @@ const HERO_CATEGORIES = [
     href: "/shop?category=kids",
     image: "/hero/cat-kids.webp",
     alt: "Shop Kids collection",
-    objectPosition: "object-[72%_20%]",
+    objectPosition: "object-[72%_top]",
   },
   {
     id: "accessories",
@@ -44,13 +44,13 @@ export function CategoryCards({ className }) {
   return (
     <nav
       aria-label="Featured collections by category"
-      className={cn("hidden shrink-0 flex-col gap-2.5 lg:flex xl:gap-3", className)}
+      className={cn("hidden shrink-0 flex-col gap-2.5 lg:flex", className)}
     >
       {HERO_CATEGORIES.map((category) => (
         <Link
           key={category.id}
           href={category.href}
-          className="group relative block h-[112px] w-[176px] overflow-hidden rounded-2xl border-2 border-surface bg-section shadow-float transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus xl:h-[124px] xl:w-[200px]"
+          className="group relative block aspect-[7/4] h-26 w-44 shrink-0 overflow-hidden rounded-2xl border-2 border-surface bg-section shadow-float transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus xl:h-28 xl:w-49"
         >
           <Image
             src={category.image}
