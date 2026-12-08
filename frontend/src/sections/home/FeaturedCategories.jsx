@@ -115,7 +115,7 @@ export function FeaturedCategories({ categories }) {
             <motion.div key={cat.id} variants={cardReveal}>
               <Link
                 href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                className="group relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-xl border border-line bg-surface p-7 transition-all duration-300 hover:-translate-y-1 hover:border-line-strong hover:shadow-xl"
+                className="group relative flex min-h-[400px] flex-col justify-between overflow-hidden rounded-2xl border border-line/80 bg-surface p-7 shadow-[0_12px_32px_-18px_rgb(36_36_32/0.28)] ring-1 ring-white/10 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_26px_54px_-20px_rgb(36_36_32/0.38)]"
               >
                 <div className="absolute inset-0">
                   <Image
@@ -123,28 +123,30 @@ export function FeaturedCategories({ categories }) {
                     alt={cat.name}
                     fill
                     sizes="(min-width: 768px) 33vw, 100vw"
-                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-charcoal/90 via-charcoal/45 to-charcoal/20 transition-opacity duration-300 group-hover:opacity-85" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-charcoal/15 transition-opacity duration-300 group-hover:opacity-90" />
                 </div>
 
-                <div className="relative z-10 flex items-center justify-between">
-                  <span className="rounded-full border border-white/20 bg-charcoal/40 px-3.5 py-1 text-label-sm font-medium text-white backdrop-blur-md">
+                <div className="relative z-10 flex items-center justify-between gap-3">
+                  <span className="rounded-full border border-white/25 bg-charcoal/45 px-3.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-white uppercase shadow-2xs backdrop-blur-md">
                     {cat.tag}
                   </span>
-                  <span className="text-label-sm font-medium text-white/80">{cat.countLabel}</span>
+                  <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-xs">
+                    {cat.countLabel}
+                  </span>
                 </div>
 
-                <div className="relative z-10">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-h2 font-medium text-white transition-colors group-hover:text-cream">
+                <div className="relative z-10 rounded-xl border border-white/12 bg-charcoal/30 p-4 backdrop-blur-xs transition-colors duration-300 group-hover:border-white/25 group-hover:bg-charcoal/45">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-h2 font-medium tracking-tight text-white transition-colors group-hover:text-cream">
                       {cat.name}
                     </h3>
-                    <div className="flex size-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-300 group-hover:translate-x-1 group-hover:border-white group-hover:bg-white group-hover:text-charcoal">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:border-white group-hover:bg-white group-hover:text-charcoal">
                       <ArrowUpRight className="size-4" />
                     </div>
                   </div>
-                  <p className="mt-3 line-clamp-2 text-body text-white/75">{cat.description}</p>
+                  <p className="mt-2 line-clamp-2 text-body text-white/80">{cat.description}</p>
                 </div>
               </Link>
             </motion.div>

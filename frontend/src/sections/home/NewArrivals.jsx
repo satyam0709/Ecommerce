@@ -2,6 +2,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ProductCardSkeleton } from "@/components/product/ProductCard";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { Container } from "@/components/ui/Container";
 import { apiGet } from "@/lib/api";
@@ -56,12 +57,9 @@ export function NewArrivals({ products: initialProducts }) {
 
         <div className="mt-10">
           {loading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4" aria-busy="true">
               {[0, 1, 2, 3].map((index) => (
-                <div
-                  key={index}
-                  className="aspect-4/5 animate-pulse rounded-lg border border-line bg-section"
-                />
+                <ProductCardSkeleton key={index} />
               ))}
             </div>
           ) : (

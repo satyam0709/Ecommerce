@@ -2,6 +2,7 @@
 import { Grid2X2, List, SlidersHorizontal } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { ProductCardSkeleton } from "@/components/product/ProductCard";
 import { ProductFilters } from "@/components/product/ProductFilters";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { Button } from "@/components/ui/Button";
@@ -205,14 +206,15 @@ function ShopContent() {
 
             {loading ? (
               <div
-                className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                className={cn(
+                  view === "list"
+                    ? "grid grid-cols-1 gap-4 sm:gap-5"
+                    : "grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4",
+                )}
                 aria-busy="true"
               >
-                {[0, 1, 2, 3, 4, 5].map((index) => (
-                  <div
-                    key={index}
-                    className="aspect-4/5 animate-pulse rounded-lg border border-line bg-section"
-                  />
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
+                  <ProductCardSkeleton key={index} layout={view} />
                 ))}
               </div>
             ) : (

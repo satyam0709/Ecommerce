@@ -249,15 +249,28 @@ export default function HomePage() {
               href="/shop"
               linkLabel="Browse the shop"
             />
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
               {home.brands.map((brand) => (
                 <Link
                   key={brand._id}
                   href={`/shop?brandId=${encodeURIComponent(brand._id)}`}
-                  className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg border border-line bg-page px-4 py-5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-sm"
+                  className="group relative flex min-h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-line/90 bg-gradient-to-b from-surface to-page/70 px-4 py-5 text-center shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-accent/40 hover:shadow-[0_18px_36px_-20px_rgb(36_36_32/0.25)]"
                 >
-                  <span className="text-label-md font-medium text-ink">{brand.name}</span>
-                  <span className="text-body-sm text-subtle">Shop {brand.name}</span>
+                  <span className="flex size-9 items-center justify-center rounded-xl border border-accent/15 bg-accent-soft/80 text-label-sm font-bold tracking-wider text-accent uppercase transition-colors duration-300 group-hover:bg-accent group-hover:text-on-accent">
+                    {String(brand.name ?? "LL")
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </span>
+                  <span className="text-label-md font-semibold text-ink transition-colors group-hover:text-accent">
+                    {brand.name}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-subtle transition-colors group-hover:text-ink">
+                    <span>Explore label</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-3 transition-transform duration-200 group-hover:translate-x-0.5"
+                    />
+                  </span>
                 </Link>
               ))}
             </div>

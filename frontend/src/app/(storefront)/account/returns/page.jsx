@@ -104,7 +104,7 @@ export default function ReturnsPage() {
               const orderId =
                 typeof request.orderId === "string" ? request.orderId : request.orderId._id;
               return (
-                <Card key={request._id} padding="md">
+                <Card key={request._id} interactive padding="md">
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
                     <div>
                       <p className="text-body-sm text-subtle">

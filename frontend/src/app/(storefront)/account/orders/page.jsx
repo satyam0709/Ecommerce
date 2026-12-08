@@ -91,7 +91,7 @@ export default function OrdersPage() {
         ) : orders.length ? (
           <div className="space-y-4">
             {orders.map((order) => (
-              <Card key={order._id} padding="md">
+              <Card key={order._id} interactive padding="md">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
                   <div>
                     <p className="text-body-sm text-subtle">Order {order.orderNumber}</p>

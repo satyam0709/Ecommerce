@@ -84,11 +84,18 @@ export function EditorialSplit() {
         >
           {principles.map((principle) => (
             <motion.div key={principle.number} variants={rise}>
-              <Card className="flex gap-5 border border-line bg-page/80 backdrop-blur-xs transition-transform duration-200 hover:-translate-y-0.5">
-                <span className="text-label-sm font-semibold text-accent">{principle.number}</span>
-                <div className="space-y-1">
-                  <h3 className="text-h3 font-medium">{principle.title}</h3>
-                  <p className="text-body text-muted">{principle.description}</p>
+              <Card
+                interactive
+                className="group flex items-start gap-5 border border-line/90 bg-surface/90 backdrop-blur-sm"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-accent/20 bg-accent-soft text-label-sm font-bold tracking-wider text-accent transition-colors duration-300 group-hover:bg-accent group-hover:text-on-accent">
+                  {principle.number}
+                </span>
+                <div className="space-y-1.5">
+                  <h3 className="text-h3 font-medium text-ink transition-colors group-hover:text-accent">
+                    {principle.title}
+                  </h3>
+                  <p className="text-body leading-relaxed text-muted">{principle.description}</p>
                 </div>
               </Card>
             </motion.div>

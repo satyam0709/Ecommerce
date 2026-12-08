@@ -1,6 +1,7 @@
 "use client";
 import { Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ProductCardSkeleton } from "@/components/product/ProductCard";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
@@ -53,6 +54,15 @@ export default function WishlistPage() {
                 discountedPrice: item.discountedPrice ?? fallback?.discountedPrice ?? 0,
                 images: item.images?.length ? item.images : (fallback?.images ?? []),
                 shortDescription: item.shortDescription,
+                stock: item.stock ?? fallback?.stock ?? 10,
+                hasVariants: item.hasVariants ?? fallback?.hasVariants ?? false,
+                variants: item.variants ?? fallback?.variants ?? [],
+                ratingAverage: item.ratingAverage ?? fallback?.ratingAverage ?? 0,
+                reviewCount: item.reviewCount ?? fallback?.reviewCount ?? 0,
+                isNewArrival: item.isNewArrival ?? fallback?.isNewArrival ?? false,
+                isBestSeller: item.isBestSeller ?? fallback?.isBestSeller ?? false,
+                brandId: item.brandId ?? fallback?.brandId,
+                categoryId: item.categoryId ?? fallback?.categoryId,
               };
             });
           setProducts(resolved);
@@ -104,12 +114,9 @@ export default function WishlistPage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4" aria-busy="true">
             {[0, 1, 2, 3].map((index) => (
-              <div
-                key={index}
-                className="aspect-4/5 animate-pulse rounded-lg border border-line bg-section"
-              />
+              <ProductCardSkeleton key={index} />
             ))}
           </div>
         ) : products.length ? (

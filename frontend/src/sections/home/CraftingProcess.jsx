@@ -293,16 +293,20 @@ export function CraftingProcess() {
               <div key={step.number} className="relative flex flex-col">
                 <motion.article
                   variants={cardVariants}
-                  className="group relative flex h-full flex-col items-center rounded-2xl border border-line bg-surface px-6 pt-8 pb-8 text-center shadow-[0_10px_28px_-20px_rgb(36_36_32/0.18)] transition-all duration-300 ease-out hover:-translate-y-2 hover:border-line-strong hover:shadow-[0_24px_42px_-22px_rgb(36_36_32/0.24)]"
+                  className="group relative flex h-full flex-col items-center rounded-2xl border border-line/90 bg-surface px-6 pt-8 pb-8 text-center shadow-[0_10px_28px_-20px_rgb(36_36_32/0.18)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2 hover:border-accent/40 hover:shadow-[0_26px_48px_-22px_rgb(36_36_32/0.28)]"
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute top-5 left-5 flex size-11 items-center justify-center rounded-full bg-inverse font-display text-h3 font-medium text-on-inverse shadow-sm transition-transform duration-300 ease-out group-hover:scale-105 group-hover:bg-accent"
+                    className="absolute top-5 left-5 flex size-10 items-center justify-center rounded-xl border border-charcoal/10 bg-inverse font-display text-label-lg font-semibold text-on-inverse shadow-sm transition-all duration-300 ease-out group-hover:scale-105 group-hover:border-accent group-hover:bg-accent"
                   >
-                    {step.number}
+                    0{step.number}
                   </span>
 
-                  <div className="mt-4 flex h-40 w-full items-center justify-center">
+                  <span className="absolute top-5 right-5 rounded-full border border-line bg-page/80 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-subtle uppercase">
+                    Step {step.number}
+                  </span>
+
+                  <div className="mt-6 flex h-40 w-full items-center justify-center rounded-xl bg-page/55 p-2 transition-colors duration-300 group-hover:bg-accent-soft/45">
                     <Illustration />
                   </div>
 

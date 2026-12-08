@@ -127,7 +127,7 @@ export default function AddressesPage() {
         {addresses.length ? (
           <div className="grid gap-5 md:grid-cols-2">
             {addresses.map((address, index) => (
-              <Card key={address._id ?? `${address.line1}-${index}`} padding="md">
+              <Card key={address._id ?? `${address.line1}-${index}`} interactive padding="md">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-2">
                     <MapPin aria-hidden="true" className="size-5 text-accent" />

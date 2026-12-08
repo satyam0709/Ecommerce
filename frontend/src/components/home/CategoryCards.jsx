@@ -77,7 +77,7 @@ export function CategoryCards({ className }) {
         >
           <Link
             href={category.href}
-            className="group relative block aspect-[7/4] h-24 w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-surface/80 bg-section shadow-float transition-[border-color,box-shadow] duration-300 hover:border-surface hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="group relative block aspect-[7/4] h-24 w-44 shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-section shadow-[0_12px_28px_-14px_rgb(36_36_32/0.35)] ring-1 ring-charcoal/10 transition-[transform,border-color,box-shadow] duration-300 hover:border-white hover:shadow-[0_20px_38px_-14px_rgb(36_36_32/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Image
               src={category.image}
@@ -92,14 +92,13 @@ export function CategoryCards({ className }) {
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-charcoal/85 via-charcoal/25 to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-charcoal/90 via-charcoal/30 to-transparent transition-opacity duration-300 group-hover:opacity-95"
             />
-            <span className="absolute right-3 bottom-2.5 left-3.5 flex items-center gap-1.5 text-label-md font-semibold text-surface">
+            <span className="absolute right-2.5 bottom-2.5 left-3 flex items-center justify-between gap-1.5 text-label-sm font-semibold tracking-wide text-surface">
               <span>{category.label}</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="size-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
-              />
+              <span className="flex size-6 items-center justify-center rounded-full border border-white/25 bg-white/15 backdrop-blur-xs transition-all duration-300 group-hover:border-white group-hover:bg-white group-hover:text-charcoal">
+                <ArrowRight aria-hidden="true" className="size-3" />
+              </span>
             </span>
           </Link>
         </motion.div>

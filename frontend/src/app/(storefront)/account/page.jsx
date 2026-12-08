@@ -463,7 +463,7 @@ export default function AccountPage() {
   return (
     <div className="space-y-6">
         {/* Personal Dashboard Hero Header */}
-        <div className="rounded-3xl border border-line bg-surface p-6 shadow-xs lg:p-8">
+        <div className="rounded-3xl border border-line/90 bg-gradient-to-br from-surface via-surface to-page/75 p-6 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_20px_42px_-28px_rgb(36_36_32/0.22)] lg:p-8">
           <div className="flex flex-wrap items-center justify-between gap-5">
             <div className="flex items-center gap-4">
               <span className="relative flex size-16 shrink-0 items-center justify-center rounded-2xl bg-inverse text-h3 font-semibold text-on-inverse shadow-sm">
@@ -514,11 +514,11 @@ export default function AccountPage() {
           {statCards.map((stat) => {
             const Icon = stat.icon;
             return (
-              <Link key={stat.label} href={stat.href} className="group block">
-                <div className="flex h-full items-start gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all group-hover:-translate-y-0.5 group-hover:border-accent group-hover:shadow-md">
+              <Link key={stat.label} href={stat.href} className="group block h-full">
+                <div className="flex h-full items-start gap-3.5 rounded-2xl border border-line/90 bg-surface p-4 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_16px_34px_-26px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-accent/40 group-hover:shadow-[0_14px_30px_-14px_rgb(36_36_32/0.16)]">
                   <span
                     className={cn(
-                      "inline-flex size-11 shrink-0 items-center justify-center rounded-xl",
+                      "inline-flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105",
                       stat.tone,
                     )}
                   >
@@ -658,11 +658,11 @@ export default function AccountPage() {
               {ACCOUNT_LINKS.map((link) => {
                 const Icon = link.icon;
                 return (
-                  <Link key={link.href} href={link.href} className="group block">
-                    <div className="flex h-full items-start gap-4 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-all group-hover:border-accent group-hover:shadow-md">
+                  <Link key={link.href} href={link.href} className="group block h-full">
+                    <div className="flex h-full items-start gap-4 rounded-2xl border border-line/90 bg-surface p-4 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_16px_34px_-26px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-accent/40 group-hover:shadow-[0_14px_30px_-14px_rgb(36_36_32/0.16)]">
                       <span
                         className={cn(
-                          "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
+                          "inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105",
                           link.tone,
                         )}
                       >

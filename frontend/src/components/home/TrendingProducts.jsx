@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { ProductCard } from "@/components/product/ProductCard";
+import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
@@ -47,12 +47,17 @@ export function TrendingProducts({ products = [], loading = false }) {
           transition={{ duration: reducedMotion ? 0 : 0.6, ease: EASE }}
           className="flex items-end justify-between gap-4"
         >
-          <h2
-            id="trending-now-heading"
-            className="font-display text-h2 font-medium tracking-tight text-ink"
-          >
-            Trending Now
-          </h2>
+          <div>
+            <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
+              Curated Favourites
+            </p>
+            <h2
+              id="trending-now-heading"
+              className="mt-2 font-display text-h2 font-medium tracking-tight text-ink"
+            >
+              Trending Now
+            </h2>
+          </div>
 
           <Link
             href="/shop?sort=popular"
@@ -68,13 +73,7 @@ export function TrendingProducts({ products = [], loading = false }) {
 
         <div className="mt-8 grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
           {loading
-            ? [0, 1, 2, 3].map((idx) => (
-                <div
-                  key={idx}
-                  aria-hidden="true"
-                  className="aspect-4/5 animate-pulse rounded-2xl border border-line bg-section"
-                />
-              ))
+            ? [0, 1, 2, 3].map((idx) => <ProductCardSkeleton key={idx} />)
             : products
                 .slice(0, 8)
                 .map((product, index) => (

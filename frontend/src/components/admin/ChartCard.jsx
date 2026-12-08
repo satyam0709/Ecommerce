@@ -20,17 +20,21 @@ export function ChartCard({
   return (
     <section
       className={cn(
-        "flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-slate-300 hover:shadow-md",
+        "flex flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgb(15_23_42/0.04),0_16px_34px_-22px_rgb(15_23_42/0.16)] transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-slate-300 hover:shadow-[0_18px_38px_-18px_rgb(15_23_42/0.2)]",
         className,
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            {Icon ? <Icon aria-hidden="true" className={cn("size-4.5", iconClassName)} /> : null}
-            <h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
+        <div className="flex items-start gap-2.5">
+          {Icon ? (
+            <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50/80 ring-1 ring-indigo-500/10">
+              <Icon aria-hidden="true" className={cn("size-4", iconClassName)} />
+            </span>
+          ) : null}
+          <div>
+            <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">{title}</h2>
+            {subtitle ? <p className="mt-0.5 text-[12px] text-slate-500">{subtitle}</p> : null}
           </div>
-          {subtitle ? <p className="mt-0.5 text-[12px] text-slate-500">{subtitle}</p> : null}
         </div>
         {action ? <div className="flex items-center gap-2">{action}</div> : null}
       </div>

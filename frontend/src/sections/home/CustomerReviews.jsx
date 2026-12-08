@@ -88,11 +88,11 @@ function ReviewCard({ review }) {
 
   return (
     <div className="pt-6 pb-6">
-      <article className="group relative flex h-full flex-col justify-between rounded-2xl border border-line bg-page px-7 pt-9 pb-7 shadow-[0_10px_28px_-18px_rgb(36_36_32/0.2)] transition-all duration-300 ease-out hover:-translate-y-2 hover:border-accent/45 hover:shadow-[0_24px_44px_-22px_rgb(36_36_32/0.26)]">
+      <article className="group relative flex h-full flex-col justify-between rounded-2xl border border-line/90 bg-surface px-7 pt-9 pb-7 shadow-[0_10px_30px_-18px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2 hover:border-accent/45 hover:shadow-[0_26px_48px_-22px_rgb(36_36_32/0.28)]">
         {/* Top-left olive circular opening-quote badge */}
         <span
           aria-hidden="true"
-          className="absolute -top-4 -left-3 flex size-10 items-center justify-center rounded-full bg-accent font-display text-2xl leading-none text-on-accent shadow-sm transition-transform duration-300 ease-out group-hover:scale-105"
+          className="absolute -top-4 -left-3 flex size-10 items-center justify-center rounded-full bg-accent font-display text-2xl leading-none text-on-accent shadow-sm ring-4 ring-page transition-transform duration-300 ease-out group-hover:scale-105"
         >
           “
         </span>
@@ -101,7 +101,7 @@ function ReviewCard({ review }) {
         <div className="absolute -top-5 -right-2 rounded-2xl border border-line bg-surface p-1.5 shadow-sm transition-transform duration-300 ease-out group-hover:scale-105">
           <div
             className={cn(
-              "flex size-12 items-center justify-center rounded-full text-label-md font-semibold tracking-wide text-white",
+              "flex size-11 items-center justify-center rounded-xl text-label-md font-semibold tracking-wide text-white shadow-2xs",
               avatarTone,
             )}
           >
@@ -112,7 +112,7 @@ function ReviewCard({ review }) {
         {/* Bottom-right closing-quote badge */}
         <span
           aria-hidden="true"
-          className="absolute -right-2 -bottom-4 flex size-9 items-center justify-center rounded-full border border-line bg-page font-display text-xl leading-none text-accent shadow-xs transition-transform duration-300 ease-out group-hover:scale-105"
+          className="absolute -right-2 -bottom-4 flex size-9 items-center justify-center rounded-full border border-line bg-surface font-display text-xl leading-none text-accent shadow-xs transition-transform duration-300 ease-out group-hover:scale-105"
         >
           ”
         </span>
