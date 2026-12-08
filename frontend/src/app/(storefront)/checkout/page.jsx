@@ -10,7 +10,9 @@ import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
+import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -389,7 +391,7 @@ export default function CheckoutPage() {
                 <div className="mt-5 max-w-md">
                   <FormField id="saved-address" label="Use a saved address">
                     {(field) => (
-                      <select
+                      <Select
                         {...field}
                         id="saved-address"
                         defaultValue=""
@@ -408,7 +410,6 @@ export default function CheckoutPage() {
                             country: address.country ?? "India",
                           });
                         }}
-                        className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-label-md text-ink"
                       >
                         <option value="">Enter a new address</option>
                         {savedAddresses.map((address, index) => (
@@ -416,7 +417,7 @@ export default function CheckoutPage() {
                             {address.fullName} — {address.line1}, {address.city}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                   </FormField>
                 </div>
@@ -553,12 +554,11 @@ export default function CheckoutPage() {
             <Card padding="md">
               <FormField id="order-notes" label="Order notes (optional)">
                 {(field) => (
-                  <textarea
+                  <Textarea
                     {...field}
                     rows={3}
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
-                    className="w-full rounded-md border border-line bg-surface px-4 py-3 text-body text-ink placeholder:text-subtle focus:border-accent focus:outline-none"
                   />
                 )}
               </FormField>

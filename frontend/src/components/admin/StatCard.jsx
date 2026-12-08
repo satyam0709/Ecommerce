@@ -16,7 +16,7 @@ export function StatCard({
 }) {
   if (loading) {
     return (
-      <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-3.5">
           <div className="size-11 shrink-0 animate-pulse rounded-xl bg-slate-100" />
           <div className="flex-1 space-y-2">
@@ -30,7 +30,7 @@ export function StatCard({
 
   if (variant === "status") {
     const content = (
-      <div className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#4F46E5]/40 hover:shadow-md">
+      <div className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-4 shadow-sm transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[#4F46E5]/40 hover:shadow-md">
         <div className="flex items-center gap-3.5">
           {Icon ? (
             <span
@@ -60,7 +60,7 @@ export function StatCard({
   const isPositive = pct >= 0;
 
   const kpiContent = (
-    <div className="group h-full rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#4F46E5]/40 hover:shadow-md">
+    <div className="group h-full rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[#4F46E5]/40 hover:shadow-md">
       <div className="flex items-start gap-3.5">
         {Icon ? (
           <span

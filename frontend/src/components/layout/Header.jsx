@@ -197,9 +197,7 @@ export function Header() {
 
   const dropdownCategories = useMemo(() => {
     return FALLBACK_NAV_CATEGORIES.map((fallbackItem) => {
-      const matched = liveCategories.find(
-        (cat) => cat.slug?.toLowerCase() === fallbackItem.key,
-      );
+      const matched = liveCategories.find((cat) => cat.slug?.toLowerCase() === fallbackItem.key);
       if (!matched) return fallbackItem;
       const children =
         Array.isArray(matched.children) && matched.children.length > 0
@@ -502,7 +500,7 @@ export function Header() {
               <form
                 onSubmit={handleSearchSubmit}
                 role="search"
-                className="flex h-11 w-full items-center gap-2 rounded-full border border-line-strong bg-surface px-4 shadow-xs focus-within:border-accent"
+                className="flex h-12 w-full items-center gap-2 rounded-full border border-line-strong bg-surface px-4 shadow-sm transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/10"
               >
                 <Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
                 <input

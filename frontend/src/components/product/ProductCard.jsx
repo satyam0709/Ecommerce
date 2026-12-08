@@ -79,6 +79,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
     ) ?? product.variants?.find((variant) => variant.isEnabled !== false);
   const rating = Number(product.ratingAverage ?? 0);
   const handleQuickAdd = async (event) => {
+    const sourceEl = event?.currentTarget;
     setAdding(true);
     try {
       await addToCart({
@@ -89,8 +90,8 @@ export function ProductCard({ product, className, layout = "grid" }) {
         quantity: 1,
       });
       triggerFlyToCart({
-        sourceEl: event?.currentTarget,
-        imageSrc: product.images?.[0] || "",
+        sourceEl,
+        imageSrc: image || "",
       });
     } catch {
       // addToCart already reports the error via toast.
@@ -108,7 +109,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
   return (
     <article
       className={cn(
-        "group flex h-full overflow-hidden rounded-lg border border-line bg-surface transition-all duration-200 hover:border-line-strong hover:shadow-float",
+        "group flex h-full overflow-hidden rounded-2xl border border-line/80 bg-surface shadow-sm transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-accent/25 hover:shadow-float focus-within:ring-2 focus-within:ring-accent/20",
         isList ? "flex-row" : "flex-col",
         className,
       )}
@@ -126,7 +127,8 @@ export function ProductCard({ product, className, layout = "grid" }) {
             src={image}
             alt={product.name}
             onError={() => setImageFailed(true)}
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+            className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
           />
         ) : (
           <ProductPlaceholder name={product.name} />
@@ -145,7 +147,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
             variant="outline"
             size="sm"
             className={cn(
-              "bg-surface/90 backdrop-blur-xs",
+              "bg-surface/95 shadow-sm backdrop-blur-xs transition-transform duration-200 hover:scale-105",
               inWishlist ? "text-danger" : "hover:border-danger hover:text-danger",
             )}
             onClick={handleWishlist}
@@ -161,7 +163,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
         />
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <Link
           href={`/product/${product.slug}`}
           className="line-clamp-2 text-label-md font-medium text-ink transition-colors hover:text-accent"
@@ -192,7 +194,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
           ) : null}
         </div>
 
-        <div className="mt-3 flex flex-1 items-end justify-between gap-3 border-t border-line pt-3">
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-3">
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-label-lg font-semibold text-ink">{money(effectivePrice)}</span>
             {onSale ? (
@@ -201,17 +203,19 @@ export function ProductCard({ product, className, layout = "grid" }) {
               </span>
             ) : null}
           </div>
-          <button
-            type="button"
-            disabled={stock <= 0 || adding}
-            onClick={() => void handleQuickAdd()}
-            aria-label={`Add ${product.name} to cart`}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ShoppingBag aria-hidden="true" className="size-4" />
-          </button>
         </div>
-        {stock <= 0 ? <p className="mt-2 text-body-sm text-danger">Out of stock</p> : null}
+        <button
+          type="button"
+          disabled={stock <= 0 || adding}
+          onClick={(event) => void handleQuickAdd(event)}
+          aria-label={
+            stock <= 0 ? `${product.name} is out of stock` : `Add ${product.name} to cart`
+          }
+          className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-inverse px-3 text-label-sm font-semibold text-on-inverse shadow-xs transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-sm active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <ShoppingBag aria-hidden="true" className="size-4 shrink-0" />
+          <span>{stock <= 0 ? "Out of stock" : adding ? "Adding…" : "Quick add"}</span>
+        </button>
       </div>
     </article>
   );

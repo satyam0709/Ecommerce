@@ -88,14 +88,14 @@ function PermissionPicker({ available, selected, onChange }) {
                   <label
                     key={permission}
                     htmlFor={`permission-${permission}`}
-                    className="flex cursor-pointer items-center gap-2 text-body-sm text-muted"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-line/80 bg-surface px-3 py-2 text-body-sm text-muted transition-colors hover:border-accent/30 hover:bg-accent-soft/30"
                   >
                     <input
                       id={`permission-${permission}`}
                       type="checkbox"
                       checked={selected.includes(permission)}
                       onChange={() => toggle(permission)}
-                      className="size-4 text-accent accent-current"
+                      className="size-4 shrink-0 text-accent accent-current focus-visible:ring-4 focus-visible:ring-accent/20"
                     />
                     {titleCase(action)}
                   </label>

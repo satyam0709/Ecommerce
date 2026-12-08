@@ -168,7 +168,7 @@ export default function AdminHomepagePage() {
               {products.map((product) => (
                 <label
                   key={product._id}
-                  className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-body"
+                  className="flex items-center gap-3 rounded-lg border border-line/80 bg-surface px-3 py-2.5 text-body shadow-xs transition-colors hover:border-accent/30 hover:bg-accent-soft/30"
                 >
                   <input
                     type="checkbox"
@@ -179,7 +179,7 @@ export default function AdminHomepagePage() {
                         toggleId(sections.featuredProductIds, product._id),
                       )
                     }
-                    className="size-4 accent-[var(--color-accent)]"
+                    className="size-4 shrink-0 accent-[var(--color-accent)] focus-visible:ring-4 focus-visible:ring-accent/20"
                   />
                   <span className="min-w-0 flex-1 truncate text-ink">{product.name}</span>
                   <span className="text-body-sm text-subtle">{product.sku}</span>
@@ -199,7 +199,7 @@ export default function AdminHomepagePage() {
               {categories.map((category) => (
                 <label
                   key={category._id}
-                  className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-body"
+                  className="flex items-center gap-3 rounded-lg border border-line/80 bg-surface px-3 py-2.5 text-body shadow-xs transition-colors hover:border-accent/30 hover:bg-accent-soft/30"
                 >
                   <input
                     type="checkbox"
@@ -210,7 +210,7 @@ export default function AdminHomepagePage() {
                         toggleId(sections.featuredCategoryIds, category._id),
                       )
                     }
-                    className="size-4 accent-[var(--color-accent)]"
+                    className="size-4 shrink-0 accent-[var(--color-accent)] focus-visible:ring-4 focus-visible:ring-accent/20"
                   />
                   <span className="min-w-0 flex-1 truncate text-ink">{category.name}</span>
                   <span className="text-body-sm text-subtle">{category.slug}</span>

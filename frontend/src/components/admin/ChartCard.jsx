@@ -20,7 +20,7 @@ export function ChartCard({
   return (
     <section
       className={cn(
-        "flex flex-col rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]",
+        "flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-slate-300 hover:shadow-md",
         className,
       )}
     >

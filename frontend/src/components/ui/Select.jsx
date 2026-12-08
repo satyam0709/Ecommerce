@@ -8,7 +8,7 @@ export const Select = forwardRef(function Select({ className, children, ...props
       <select
         ref={ref}
         className={cn(
-          "h-11 appearance-none rounded-full py-0 pr-10 pl-4 text-body",
+          "h-12 appearance-none rounded-lg py-0 pr-10 pl-4 text-body",
           fieldStyles,
           className,
         )}

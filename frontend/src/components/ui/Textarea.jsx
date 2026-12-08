@@ -6,7 +6,7 @@ export const Textarea = forwardRef(function Textarea({ className, rows = 4, ...p
     <textarea
       ref={ref}
       rows={rows}
-      className={cn("min-h-32 rounded-md px-4 py-3 text-body", fieldStyles, className)}
+      className={cn("min-h-36 resize-y rounded-lg px-4 py-3 text-body", fieldStyles, className)}
       {...props}
     />
   );

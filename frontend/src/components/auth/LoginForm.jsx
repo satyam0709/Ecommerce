@@ -220,7 +220,7 @@ export function LoginForm({ adminOnly = false }) {
           type="submit"
           size="lg"
           disabled={submitting}
-          className="mx-auto h-14 w-full text-label-lg tracking-[0.25em] uppercase sm:w-3/5"
+          className="h-14 w-full text-label-lg tracking-[0.18em] uppercase"
         >
           {submitting ? "Logging in…" : adminOnly ? "Admin sign in" : "Login"}
         </Button>

@@ -94,7 +94,9 @@ export function AdminTopbar({ onOpenMenu, sidebarCollapsed = false }) {
   useRealtimeSync(loadAlerts, { enabled: canViewDashboard, intervalMs: 25000 });
 
   const pushLiveEvent = useCallback((item) => {
-    setLiveFeed((prev) => [{ id: `${Date.now()}-${Math.random()}`, ts: new Date(), ...item }, ...prev].slice(0, 8));
+    setLiveFeed((prev) =>
+      [{ id: `${Date.now()}-${Math.random()}`, ts: new Date(), ...item }, ...prev].slice(0, 8),
+    );
   }, []);
 
   useSocketEvent("order:placed", (payload) => {
@@ -224,7 +226,7 @@ export function AdminTopbar({ onOpenMenu, sidebarCollapsed = false }) {
                 }}
                 placeholder="Search orders, products, customers…"
                 aria-label="Search orders, products, customers"
-                className="h-10 w-full rounded-full border border-line bg-page pr-16 pl-10 text-body-sm text-ink placeholder:text-subtle focus:border-accent focus:bg-surface focus:outline-none"
+                className="h-11 w-full rounded-full border border-line-strong/70 bg-surface pr-16 pl-10 text-body-sm text-ink shadow-sm placeholder:text-subtle transition-[border-color,box-shadow] focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10"
               />
               {query ? (
                 <button

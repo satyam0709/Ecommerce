@@ -4,8 +4,8 @@ export function FormField({ id, label, hint, error, required, className, childre
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cn("space-y-2", className)}>
-      <label htmlFor={id} className="block text-label-md text-ink">
+    <div className={cn("space-y-2.5", className)}>
+      <label htmlFor={id} className="block text-label-md font-semibold tracking-tight text-ink">
         {label}
         {required ? (
           <span aria-hidden="true" className="ml-1 text-danger">

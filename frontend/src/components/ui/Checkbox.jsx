@@ -11,7 +11,7 @@ export const Checkbox = forwardRef(function Checkbox({ label, className, ...prop
       <input
         ref={ref}
         type="checkbox"
-        className="size-4 rounded-sm border-line accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60"
+        className="size-4 shrink-0 rounded-sm border-line accent-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/20 focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60"
         {...props}
       />
       <span>{label}</span>

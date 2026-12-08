@@ -13,6 +13,7 @@ import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { siteConfig } from "@/constants/site";
@@ -741,7 +742,7 @@ export default function ProductDetailPage() {
                     </FormField>
                     <FormField id="review-rating" label="Rating" required>
                       {(field) => (
-                        <select
+                        <Select
                           {...field}
                           value={reviewForm.rating}
                           onChange={(event) =>
@@ -750,14 +751,13 @@ export default function ProductDetailPage() {
                               rating: Number(event.target.value),
                             }))
                           }
-                          className="h-11 w-full rounded-full border border-line bg-surface px-4 text-body text-ink"
                         >
                           {[5, 4, 3, 2, 1].map((value) => (
                             <option key={value} value={value}>
                               {value} star{value > 1 ? "s" : ""}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       )}
                     </FormField>
                     <FormField id="review-title" label="Title (optional)">

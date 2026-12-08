@@ -33,7 +33,7 @@ export function Modal({ open, onClose, title, description, size = "md", children
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float sm:max-h-[calc(100dvh-3rem)]",
+          "relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-line/80 bg-surface shadow-[0_24px_70px_-28px_rgb(36_36_32/0.35)] sm:max-h-[calc(100dvh-3rem)]",
           sizeStyles[size],
         )}
       >

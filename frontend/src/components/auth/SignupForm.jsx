@@ -43,9 +43,7 @@ export function SignupForm() {
 
   const goNext = (user) =>
     router.push(
-      ["admin", "staff", "superadmin"].includes(user?.role)
-        ? "/admin"
-        : safeNext || "/account",
+      ["admin", "staff", "superadmin"].includes(user?.role) ? "/admin" : safeNext || "/account",
     );
 
   async function handleSubmit(event) {
@@ -195,7 +193,7 @@ export function SignupForm() {
           type="submit"
           size="lg"
           disabled={submitting}
-          className="mx-auto h-14 w-full text-label-lg tracking-[0.25em] uppercase sm:w-3/5"
+          className="h-14 w-full text-label-lg tracking-[0.18em] uppercase"
         >
           {submitting ? "Signing up…" : "Sign up"}
         </Button>

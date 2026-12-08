@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { apiGet, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -129,9 +130,9 @@ export default function CartPage() {
                           {[item.size, item.color].filter(Boolean).join(" / ") || "Standard"}
                         </p>
                         {(variantsByProduct[item.productId]?.length ?? 0) > 0 ? (
-                          <label className="mt-2 block">
+                          <label className="mt-2 block max-w-56">
                             <span className="sr-only">Change size or colour for {item.name}</span>
-                            <select
+                            <Select
                               value={item.variantSku}
                               disabled={lineBusy}
                               onChange={(event) => {
@@ -152,7 +153,7 @@ export default function CartPage() {
                                   ),
                                 );
                               }}
-                              className="max-w-full rounded-md border border-line bg-page px-2 py-1 text-body-sm text-ink"
+                              className="h-10 px-2 text-body-sm"
                             >
                               {variantsByProduct[item.productId]?.map((variant) => (
                                 <option key={variant.sku} value={variant.sku}>
@@ -161,7 +162,7 @@ export default function CartPage() {
                                   {Number(variant.stock ?? 0) <= 0 ? " (out of stock)" : ""}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </label>
                         ) : item.variantSku ? (
                           <p className="text-body-sm text-subtle">{item.variantSku}</p>

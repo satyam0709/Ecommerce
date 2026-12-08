@@ -13,7 +13,7 @@ export function AuthInput({ icon: Icon, trailing, className, ...props }) {
       <Input
         {...props}
         className={cn(
-          "h-14 rounded-lg border-line-strong bg-surface/70 pl-12 text-body shadow-none placeholder:text-subtle",
+          "h-14 rounded-lg border-line-strong bg-surface pl-12 text-body placeholder:text-subtle",
           trailing ? "pr-12" : "pr-4",
           className,
         )}

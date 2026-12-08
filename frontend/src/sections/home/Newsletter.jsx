@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
+import { Input } from "@/components/ui/Input";
 export function Newsletter() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
@@ -23,32 +26,36 @@ export function Newsletter() {
         </p>
 
         {subscribed ? (
-          <div className="mt-8 flex items-center justify-center gap-2 rounded-lg border border-line bg-page p-4 text-ink">
-            <CheckCircle2 className="size-5 text-accent" />
+          <Card
+            variant="muted"
+            padding="sm"
+            className="mt-8 flex items-center justify-center gap-2 text-ink"
+          >
+            <CheckCircle2 aria-hidden="true" className="size-5 shrink-0 text-accent" />
             <span className="text-body font-medium">
               Thank you for joining. Check your inbox for welcome privilege codes.
             </span>
-          </div>
+          </Card>
         ) : (
           <form
             onSubmit={handleSubmit}
             className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center"
           >
-            <input
+            <Input
               type="email"
               required
               placeholder="Enter your email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-11 w-full rounded-md border border-line bg-page px-4 text-body text-ink placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent sm:w-80"
+              className="bg-page sm:w-80"
             />
-            <button
-              type="submit"
-              className="flex h-11 items-center justify-center gap-2 rounded-md bg-inverse px-6 text-label-md font-medium text-on-inverse transition-transform duration-200 hover:opacity-90 active:scale-98"
-            >
+            <Button type="submit" className="group h-12 px-6">
               <span>Subscribe</span>
-              <ArrowRight className="size-4" />
-            </button>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 transition-transform group-hover:translate-x-1"
+              />
+            </Button>
           </form>
         )}
         <p className="mt-4 text-body-sm text-subtle">
