@@ -17,6 +17,7 @@ import {
   wishlistRouter,
 } from "./commerce.routes.js";
 import { orderRouter } from "./order.routes.js";
+import { invoiceRouter } from "./invoice.routes.js";
 import { paymentRouter } from "./payment.routes.js";
 import {
   bannerRouter,
@@ -59,6 +60,7 @@ apiRouter.use("/reviews", reviewRouter);
 apiRouter.use("/returns", returnRouter);
 apiRouter.use("/shipping", shippingRouter);
 apiRouter.use("/orders", orderRouter);
+apiRouter.use("/invoices", invoiceRouter);
 apiRouter.use("/payments", paymentRouter);
 apiRouter.use("/banners", bannerRouter);
 apiRouter.use("/pages", pageRouter);

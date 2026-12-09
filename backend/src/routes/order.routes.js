@@ -3,56 +3,23 @@ import { z } from "zod";
 import { AppError } from "../lib/AppError.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { csvResponse } from "../lib/export.js";
-import { createTextPdf } from "../lib/pdf.js";
 import { logActivity } from "../lib/activity.js";
 import { emitOrderStatus, emitToPermission, emitToUser } from "../lib/realtime.js";
 import { sendTemplatedMail, sendMail } from "../lib/mailer.js";
-import { roundMoney } from "../lib/utils.js";
 import { requireAuth, requireAdmin, requirePermission, hasPermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { changeOrderSalesCount, changeOrderStock } from "../services/inventory.js";
 import { ORDER_STATUSES, Order, Payment } from "../models/commerce.js";
-import { Setting } from "../models/system.js";
 import { createCheckoutOrder } from "../services/checkout.js";
 import { assertOrderTransition } from "../services/order-lifecycle.js";
 import { inTransaction } from "../services/transaction.js";
 import { releaseCouponRedemption } from "../services/coupon-redemption.js";
 import { cancelOrder } from "../services/order-cancellation.js";
+import { ensureInvoiceForOrder } from "../services/invoices.js";
+import { renderInvoiceHtml } from "../services/invoice-template.js";
+import { createInvoicePdf } from "../services/invoice-pdf.js";
 export const orderRouter = Router();
 const admin = [requireAuth, requireAdmin];
-export function invoiceLines(order, site = {}) {
-  const storeName = String(site.name ?? "Store").toUpperCase();
-  const currencySymbol = String(site.currencySymbol ?? "");
-  const amount = (value) => `${currencySymbol}${roundMoney(value).toFixed(2)}`;
-  const date = new Date(order.createdAt);
-  const dateText =
-    site.dateFormat === "MM/DD/YYYY"
-      ? `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}/${date.getFullYear()}`
-      : `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
-  return [
-    `${storeName} - INVOICE`,
-    `Invoice: ${order.invoiceNumber || order.orderNumber}`,
-    `Order: ${order.orderNumber}`,
-    `Date: ${dateText}`,
-    "",
-    `Bill to: ${order.customer.name}`,
-    `${order.shippingAddress.line1}, ${order.shippingAddress.city}`,
-    `${order.shippingAddress.state} - ${order.shippingAddress.postalCode}`,
-    "",
-    "ITEM                                QTY     AMOUNT",
-    ...order.items.flatMap((item) => [
-      `${item.name.slice(0, 34).padEnd(36)}${String(item.quantity).padEnd(8)}${amount(item.total)}`,
-      `  HSN: ${item.hsnCode || "N/A"}  Tax: ${amount(item.tax)}`,
-    ]),
-    "",
-    `Subtotal: ${amount(order.subtotal)}`,
-    `Discount: -${amount(order.discount)}`,
-    `Shipping: ${amount(order.shippingCharges)}`,
-    `CGST: ${amount(order.taxBreakdown.cgst)}  SGST: ${amount(order.taxBreakdown.sgst)}  IGST: ${amount(order.taxBreakdown.igst)}`,
-    `TOTAL: ${amount(order.total)} ${order.currency}`,
-    `Payment: ${order.paymentStatus} via ${order.paymentMethod}`,
-  ];
-}
 const addressSchema = z.object({
   fullName: z.string().min(2),
   email: z.email().optional(),
@@ -243,14 +210,25 @@ orderRouter.get("/:id/invoice.pdf", requireAuth, async (req, res) => {
   if (!order) {
     throw AppError.notFound("Order not found");
   }
-  const site = await Setting.findOne({ key: "site" }).lean();
+  const invoice = await ensureInvoiceForOrder(order._id);
+  const pdf = await createInvoicePdf(invoice);
   res.status(200);
   res.setHeader("Content-Type", "application/pdf");
-  res.setHeader(
-    "Content-Disposition",
-    `inline; filename="${order.invoiceNumber || order.orderNumber}.pdf"`,
-  );
-  res.send(createTextPdf(invoiceLines(order, site?.value ?? {})));
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Content-Disposition", `attachment; filename="${invoice.invoiceNumber}.pdf"`);
+  res.send(pdf);
+});
+orderRouter.get("/:id/invoice", requireAuth, async (req, res) => {
+  const order = await Order.findOne(buildOrderAccessQuery(req)).select("_id").lean();
+  if (!order) {
+    throw AppError.notFound("Order not found");
+  }
+  const invoice = await ensureInvoiceForOrder(order._id);
+  res.status(200);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Disposition", "inline");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.send(await renderInvoiceHtml(invoice));
 });
 orderRouter.post(
   "/:id/invoice/email",
@@ -261,9 +239,9 @@ orderRouter.post(
     if (!order) {
       throw AppError.notFound("Order not found");
     }
-    const site = await Setting.findOne({ key: "site" }).lean();
-    const pdf = createTextPdf(invoiceLines(order, site?.value ?? {}));
-    const filename = `${order.invoiceNumber || order.orderNumber}.pdf`;
+    const invoice = await ensureInvoiceForOrder(order._id);
+    const pdf = await createInvoicePdf(invoice);
+    const filename = `${invoice.invoiceNumber}.pdf`;
     await sendMail({
       to: order.customer.email,
       subject: `Invoice for order ${order.orderNumber}`,

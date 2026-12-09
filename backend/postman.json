@@ -1757,6 +1757,34 @@
           }
         },
         {
+          "name": "Preview order invoice HTML",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/{{orderId}}/invoice"
+          }
+        },
+        {
+          "name": "List invoices (permission: orders:view)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/invoices?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Preview admin invoice HTML (permission: orders:view)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/invoices/{{invoiceId}}"
+          }
+        },
+        {
+          "name": "Download admin invoice PDF (permission: orders:view)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/invoices/{{invoiceId}}.pdf"
+          }
+        },
+        {
           "name": "Email invoice (permission: orders:update)",
           "request": {
             "method": "POST",

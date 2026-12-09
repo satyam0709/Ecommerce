@@ -62,6 +62,13 @@ export const adminNavigation = [
         available: true,
       },
       {
+        label: "Invoices",
+        href: "/admin/invoices",
+        icon: "invoice",
+        permission: "orders:view",
+        available: true,
+      },
+      {
         label: "Returns",
         href: "/admin/returns",
         icon: "returns",

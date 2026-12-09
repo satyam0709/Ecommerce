@@ -12,6 +12,7 @@ import {
 import { createProviderPayment, assertGatewayEnabled } from "./payment.js";
 import { changeOrderSalesCount, changeOrderStock } from "./inventory.js";
 import { inTransaction } from "./transaction.js";
+import { persistInvoiceForOrder } from "./invoices.js";
 
 const ONLINE_PROVIDERS = new Set(["razorpay", "stripe", "paypal"]);
 export const ONLINE_STOCK_RESERVATION_MS = 15 * 60 * 1000;
@@ -126,7 +127,6 @@ export async function createCheckoutOrder(req) {
       [
         {
           orderNumber,
-          invoiceNumber: `INV-${orderNumber}`,
           userId: req.user.id,
           customer: {
             name: req.body.shippingAddress.fullName,
@@ -161,6 +161,8 @@ export async function createCheckoutOrder(req) {
       ],
       { session },
     );
+    const site = await Setting.findOne({ key: "site" }).session(session).lean();
+    await persistInvoiceForOrder(order, { session, site: site?.value ?? {} });
     await changeOrderStock(order, -1, "order", req, session);
     if (!isOnline) {
       await changeOrderSalesCount(order, 1, session);

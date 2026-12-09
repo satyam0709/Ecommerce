@@ -19,7 +19,7 @@ A complete clothing e-commerce platform: responsive Next.js storefront, admin pa
 | 11 | Wishlist with availability and move-to-cart | `/wishlist`; storefront `/wishlist` |
 | 12 | Checkout: guest or signed-in, saved/new addresses, billing, shipping method, coupon, GST, summary, payment selection, confirmation page | `/checkout`, `/orders/checkout`; storefront `/checkout`, `/checkout/success` |
 | 13 | Payments: Razorpay/Stripe/PayPal/COD/bank transfer, gateway config, test/live, transactions, failures, refunds, signed webhooks | `/payments/*`; Admin → Payments |
-| 14 | Orders: search/filter, detail, variants, status workflow, invoice PDF (download/email/print), notes, cancel, tracking | `/orders/*`; Admin → Orders, Account → Orders |
+| 14 | Orders: search/filter, detail, variants, status workflow, saved invoice snapshots with sequential numbering, branded invoice preview/PDF/email, notes, cancel, tracking | `/orders/*`, `/invoices`; Admin → Invoices, Account → Orders |
 | 15 | Shipping methods, charges, free-shipping threshold, location/pincode rules, shipments, courier/tracking, notifications | `/shipping/*`; Admin → Shipping |
 | 16 | Returns: reasons, images, approval/rejection, statuses, refund calculation/tracking, history, restocking | `/returns`, `/payments/refund`; Admin → Returns, Account → Returns |
 | 17 | Coupons: fixed/percent, product/category/customer targeting, minimums, caps, expiry, usage limits, first-order, free shipping | `/coupons`, `/coupons/validate`; Admin → Coupons |
@@ -46,7 +46,8 @@ A complete clothing e-commerce platform: responsive Next.js storefront, admin pa
 | Database | MongoDB 7+/8 with Mongoose 9 |
 | Validation | Zod 4 |
 | Auth | HMAC-signed JWT + scrypt (no external auth service) |
-| PDF/CSV | Dependency-free generators in `backend/src/lib` |
+| Invoice PDF | Shared HTML/CSS template rendered to A4 with Puppeteer-managed Chromium |
+| CSV/report exports | Dependency-free generators in `backend/src/lib` |
 
 ## Structure
 
@@ -64,7 +65,7 @@ E-commerce/
 │  ├─ src/middleware/         # Security, validation, auth, errors, logging
 │  ├─ src/models/             # Mongoose schemas by domain
 │  ├─ src/routes/             # One router per API domain
-│  ├─ src/services/           # Cart, tax, inventory, payment services
+│  ├─ src/services/           # Cart, tax, inventory, payment, invoice services
 │  └─ src/scripts/            # Seed and backup/restore CLIs
 ├─ docs/INSTALL.md            # Installation and operations
 ├─ docs/API.md                # REST API reference
@@ -92,6 +93,8 @@ npm install
 npm run dev
 ```
 
+The backend install downloads Puppeteer's managed Chromium for invoice PDFs. Production installs must allow Puppeteer's install script to run and provide the Chromium runtime libraries required by the host.
+
 - Storefront: http://localhost:3000
 - Admin: http://localhost:3000/admin
 - API health: http://localhost:5000/api/v1/health
@@ -112,4 +115,4 @@ The backend runs directly from `backend/src` with Node.js ESM and needs no compi
 - Payment gateways fall back to a local demo mode when no keys are configured so the full order workflow is testable offline. Real webhook signature verification is implemented for Razorpay, Stripe and PayPal.
 - Email delivery uses an optional webhook/SMTP configuration and otherwise logs to the API console; every message is persisted in `/notifications`.
 - Uploads are stored under `backend/uploads` and served at `/uploads/<file>`.
-- No new npm dependencies were introduced for PDF generation, image handling, or auth.
+- Invoices are snapshotted from persisted order totals and product rows at checkout, numbered atomically per year, and rendered from one shared HTML/CSS template for previews, downloads, and emailed PDFs.

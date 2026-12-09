@@ -13,7 +13,7 @@ import { io as createClient } from "socket.io-client";
 import { createApp } from "../../src/app.js";
 import { signJwt } from "../../src/lib/jwt.js";
 import { closeRealtime, initRealtime } from "../../src/lib/realtime.js";
-import { Cart, Order, Payment } from "../../src/models/commerce.js";
+import { Cart, Invoice, Order, Payment } from "../../src/models/index.js";
 import { Product } from "../../src/models/catalog.js";
 import { Session, User } from "../../src/models/identity.js";
 import { hashPassword } from "../../src/password-for-test.js";
@@ -310,6 +310,10 @@ describe("Authenticated-only order placement & realtime cart/order sync", () => 
       const createdOrder = await Order.findById(checkoutRes.body.data.order._id).lean();
       assert.equal(String(createdOrder.userId), String(users.customerA.user._id));
       assert.equal(createdOrder.customer.email, users.customerA.user.email);
+      const invoice = await Invoice.findOne({ orderId: createdOrder._id }).lean();
+      assert.equal(invoice.invoiceNumber, createdOrder.invoiceNumber);
+      assert.match(invoice.invoiceNumber, /^LL-INV-\d{4}-\d{6}$/u);
+      assert.equal(invoice.total, createdOrder.total);
       assert.equal((await Product.findById(product._id)).stock, 4);
 
       const [adminEvt, buyerEvt, cartClearedEvt] = await Promise.all([

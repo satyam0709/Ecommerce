@@ -6,6 +6,7 @@ import { logger } from "./lib/logger.js";
 import { closeRealtime, initRealtime } from "./lib/realtime.js";
 import { User } from "./models/identity.js";
 import { expireOnlineReservations } from "./services/payment-state.js";
+import { closeInvoiceBrowser } from "./services/invoice-pdf.js";
 const app = createApp();
 const server = createServer(app);
 initRealtime(server);
@@ -92,6 +93,7 @@ async function shutdown(signal) {
         resolve();
       });
     });
+    await closeInvoiceBrowser();
     await disconnectDatabase();
     logger.info("Shutdown complete");
     process.exit(0);

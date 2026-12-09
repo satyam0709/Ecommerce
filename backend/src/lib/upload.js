@@ -11,7 +11,7 @@ const MIME_EXTENSIONS = {
   "image/gif": "gif",
   "video/mp4": "mp4",
 };
-function matchesMime(buffer, mime) {
+export function matchesMime(buffer, mime) {
   if (mime === "image/jpeg" || mime === "image/jpg") {
     return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   }

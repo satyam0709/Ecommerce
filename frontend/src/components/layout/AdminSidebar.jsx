@@ -66,6 +66,7 @@ const iconMap = {
   roles: ShieldCheck,
   activity: Activity,
   profile: UserCog,
+  invoice: FileText,
 };
 
 /**

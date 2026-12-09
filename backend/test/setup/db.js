@@ -14,6 +14,8 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { OtpRateLimit, Session } from "../../src/models/identity.js";
 import { CouponRedemption, PaymentWebhookEvent } from "../../src/models/commerce.js";
+import { Invoice, InvoiceCounter } from "../../src/models/invoice.js";
+import { closeInvoiceBrowser } from "../../src/services/invoice-pdf.js";
 
 /** @type {MongoMemoryReplSet | null} */
 let replSet = null;
@@ -37,6 +39,8 @@ export async function startDatabase() {
     OtpRateLimit.createIndexes(),
     CouponRedemption.createIndexes(),
     PaymentWebhookEvent.createIndexes(),
+    Invoice.createIndexes(),
+    InvoiceCounter.createIndexes(),
   ]);
 }
 
@@ -53,6 +57,7 @@ export async function clearDatabase() {
  * Disconnects Mongoose and stops the in-memory server.
  */
 export async function stopDatabase() {
+  await closeInvoiceBrowser();
   await mongoose.disconnect();
   if (replSet) {
     await replSet.stop();

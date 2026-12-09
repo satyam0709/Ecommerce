@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { resolveImage, ProductPlaceholder } from "@/components/product/ProductCard";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -226,6 +226,13 @@ export default function OrderDetailPage() {
               <Download aria-hidden="true" className="size-4" />
               Download invoice
             </Button>
+            <ButtonLink
+              href={`/account/orders/${encodeURIComponent(order._id)}/invoice`}
+              variant="tertiary"
+              size="sm"
+            >
+              View invoice
+            </ButtonLink>
             {canCancel ? (
               <Button
                 variant="danger"
@@ -420,29 +427,29 @@ export default function OrderDetailPage() {
                           className="sr-only"
                           disabled={returnImages.length >= 3}
                           onChange={(event) => {
-                      const files = [...(event.target.files ?? [])].slice(
-                        0,
-                        Math.max(0, 3 - returnImages.length),
-                      );
-                      void Promise.all(
-                        files.map(
-                          (file) =>
-                            new Promise((resolve, reject) => {
-                              const reader = new FileReader();
-                              reader.onload = () => resolve(String(reader.result));
-                              reader.onerror = () =>
-                                reject(new Error(`Could not read ${file.name}`));
-                              reader.readAsDataURL(file);
-                            }),
-                        ),
-                      )
-                        .then((encoded) =>
-                          setReturnImages((current) => [...current, ...encoded].slice(0, 3)),
-                        )
-                        .catch(() => setReturnImages((current) => current));
-                      event.target.value = "";
-                    }}
-                  />
+                            const files = [...(event.target.files ?? [])].slice(
+                              0,
+                              Math.max(0, 3 - returnImages.length),
+                            );
+                            void Promise.all(
+                              files.map(
+                                (file) =>
+                                  new Promise((resolve, reject) => {
+                                    const reader = new FileReader();
+                                    reader.onload = () => resolve(String(reader.result));
+                                    reader.onerror = () =>
+                                      reject(new Error(`Could not read ${file.name}`));
+                                    reader.readAsDataURL(file);
+                                  }),
+                              ),
+                            )
+                              .then((encoded) =>
+                                setReturnImages((current) => [...current, ...encoded].slice(0, 3)),
+                              )
+                              .catch(() => setReturnImages((current) => current));
+                            event.target.value = "";
+                          }}
+                        />
                       </label>
                       <span className="text-body-sm text-subtle">
                         {returnImages.length}/3 added

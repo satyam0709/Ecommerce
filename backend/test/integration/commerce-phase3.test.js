@@ -15,7 +15,8 @@ import {
 } from "../../src/models/commerce.js";
 import { Product } from "../../src/models/catalog.js";
 import { Setting, TaxRate } from "../../src/models/system.js";
-import { invoiceLines } from "../../src/routes/order.routes.js";
+import { buildInvoiceSnapshot } from "../../src/services/invoices.js";
+import { renderInvoiceHtml } from "../../src/services/invoice-template.js";
 import { expireOnlineReservations } from "../../src/services/payment-state.js";
 import { api, authHeader, seedTestUsers } from "../setup/harness.js";
 import { startDatabase, stopDatabase } from "../setup/db.js";
@@ -569,15 +570,14 @@ describe("Phase 3 checkout, inventory, and payment", () => {
         },
       ],
     });
-    const lines = invoiceLines(order);
-    assert.equal(
-      lines.some((line) => line.includes("HSN: 610910")),
-      true,
-    );
-    assert.equal(
-      lines.some((line) => line.includes("Tax:") && line.includes("18.00")),
-      true,
-    );
+    const invoice = buildInvoiceSnapshot(order, {
+      invoiceNumber: "LL-INV-2026-000001",
+      issuedAt: new Date("2026-12-09T00:00:00.000Z"),
+      site: { name: "Loom & Line" },
+    });
+    const html = await renderInvoiceHtml(invoice);
+    assert.match(html, /HSN 610910/u);
+    assert.match(html, /₹18\.00/u);
   });
 
   it("cancels transactionally, restores inventory, and records an idempotent demo refund", async () => {

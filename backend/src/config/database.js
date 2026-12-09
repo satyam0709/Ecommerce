@@ -3,6 +3,7 @@ import { env, isProduction } from "./env.js";
 import { logger } from "../lib/logger.js";
 import { OtpRateLimit, Session } from "../models/identity.js";
 import { CouponRedemption, PaymentWebhookEvent } from "../models/commerce.js";
+import { Invoice, InvoiceCounter } from "../models/invoice.js";
 const stateNames = {
   0: "disconnected",
   1: "connected",
@@ -43,6 +44,8 @@ async function ensureRequiredIndexes() {
     OtpRateLimit.createIndexes(),
     CouponRedemption.createIndexes(),
     PaymentWebhookEvent.createIndexes(),
+    Invoice.createIndexes(),
+    InvoiceCounter.createIndexes(),
   ]);
 }
 export async function disconnectDatabase() {
