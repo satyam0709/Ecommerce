@@ -242,7 +242,7 @@ orderRouter.post(
     const invoice = await ensureInvoiceForOrder(order._id);
     const pdf = await createInvoicePdf(invoice);
     const filename = `${invoice.invoiceNumber}.pdf`;
-    await sendMail({
+    const delivery = await sendMail({
       to: order.customer.email,
       subject: `Invoice for order ${order.orderNumber}`,
       body: `Hello ${order.customer.name}, your invoice for order ${order.orderNumber} is attached.`,
@@ -250,6 +250,11 @@ orderRouter.post(
       relatedTo: String(order._id),
       attachments: [{ filename, content: pdf.toString("base64"), contentType: "application/pdf" }],
     });
+    if (!delivery.sent) {
+      throw new AppError("Invoice email could not be delivered", 502, {
+        code: "INVOICE_EMAIL_DELIVERY_FAILED",
+      });
+    }
     await logActivity(req, {
       action: "invoice-email",
       module: "orders",

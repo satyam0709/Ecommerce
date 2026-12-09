@@ -93,7 +93,7 @@ npm install
 npm run dev
 ```
 
-The backend install downloads Puppeteer's managed Chromium for invoice PDFs. Production installs must allow Puppeteer's install script to run and provide the Chromium runtime libraries required by the host.
+Invoice PDFs use Puppeteer's managed Chromium locally and a bundled Chromium runtime on Linux deployments. The backend requires Node.js 22.17 or newer.
 
 - Storefront: http://localhost:3000
 - Admin: http://localhost:3000/admin

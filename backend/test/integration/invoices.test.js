@@ -257,6 +257,22 @@ describe("Persistent invoices", () => {
     assert.equal(Buffer.from(attachment.content, "base64").subarray(0, 5).toString(), "%PDF-");
   });
 
+  it("reports invoice email delivery failures instead of returning success", async () => {
+    const order = await createOrder(users.customerA.user);
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: false, status: 401 });
+
+    try {
+      const response = await api
+        .post(`/api/v1/orders/${order._id}/invoice/email`)
+        .set("Authorization", authHeader(users.staff.token));
+      assert.equal(response.status, 502);
+      assert.equal(response.body.code, "INVOICE_EMAIL_DELIVERY_FAILED");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("creates a multipage A4 PDF for long invoices", async () => {
     const order = await createOrder(users.customerA.user, {
       items: Array.from({ length: 42 }, (_, index) => ({

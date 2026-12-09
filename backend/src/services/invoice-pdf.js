@@ -1,3 +1,5 @@
+import { AppError } from "../lib/AppError.js";
+import { logger } from "../lib/logger.js";
 import puppeteer from "puppeteer";
 import { renderInvoiceHtml } from "./invoice-template.js";
 
@@ -24,13 +26,16 @@ function releasePdfSlot() {
 
 async function getBrowser() {
   if (!browserPromise) {
-    browserPromise = puppeteer.launch({
-      headless: true,
-      args:
-        process.platform === "linux"
-          ? ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
-          : [],
-    });
+    let launchOptions = { headless: true };
+    if (process.platform === "linux") {
+      const { default: chromium } = await import("@sparticuz/chromium");
+      launchOptions = {
+        args: chromium.args,
+        executablePath: await chromium.executablePath(),
+        headless: true,
+      };
+    }
+    browserPromise = puppeteer.launch(launchOptions);
   }
   try {
     return await browserPromise;
@@ -61,6 +66,12 @@ export async function createInvoicePdf(invoice) {
     } finally {
       await page.close();
     }
+  } catch (error) {
+    logger.error({ err: error }, "Invoice PDF rendering failed");
+    throw new AppError("Invoice PDF rendering is temporarily unavailable", 503, {
+      code: "INVOICE_PDF_UNAVAILABLE",
+      cause: error,
+    });
   } finally {
     releasePdfSlot();
   }
