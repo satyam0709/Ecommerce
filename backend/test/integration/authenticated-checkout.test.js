@@ -253,6 +253,7 @@ describe("Authenticated-only order placement & realtime cart/order sync", () => 
 
     // Connect sockets for admin, buyer (customerA), and unrelated customerB
     const adminSocket = await connectSocket(users.superadmin.token);
+    const staffSocket = await connectSocket(users.staff.token);
     const buyerSocket = await connectSocket(users.customerA.token);
     const otherSocket = await connectSocket(users.customerB.token);
 
@@ -320,8 +321,71 @@ describe("Authenticated-only order placement & realtime cart/order sync", () => 
       assert.equal(buyerEvt.orderNumber, createdOrder.orderNumber);
       assert.equal(cartClearedEvt.itemCount, 0);
       await Promise.all([noOtherPlaced, noOtherCart]);
+
+      const customerStatusUpdate = await request(app)
+        .patch(`/api/v1/orders/${createdOrder._id}/status`)
+        .set("Authorization", authHeader(users.customerA.token))
+        .send({ status: "Order Placed", location: "New Delhi" });
+      assert.equal(customerStatusUpdate.status, 403);
+
+      const insecureTrackingLink = await request(app)
+        .patch(`/api/v1/orders/${createdOrder._id}/status`)
+        .set("Authorization", authHeader(users.superadmin.token))
+        .send({ status: "Order Placed", trackingUrl: "http://carrier.test/track/123" });
+      assert.equal(insecureTrackingLink.status, 422);
+
+      const adminStatus = waitForEvent(adminSocket, "order:status");
+      const staffStatus = waitForEvent(staffSocket, "order:status");
+      const buyerStatus = waitForEvent(buyerSocket, "order:status");
+      const noOtherStatus = assertNoEvent(otherSocket, "order:status");
+      const trackingUpdate = await request(app)
+        .patch(`/api/v1/orders/${createdOrder._id}/status`)
+        .set("Authorization", authHeader(users.staff.token))
+        .send({
+          status: "Order Confirmed",
+          note: "Parcel received at the sorting center",
+          location: "New Delhi sorting center",
+          courierName: "Example Courier",
+          trackingNumber: "EX123456789",
+          trackingUrl: "https://carrier.test/track/EX123456789",
+        });
+      assert.equal(trackingUpdate.status, 200);
+      assert.equal(trackingUpdate.body.data.status, "Order Confirmed");
+      assert.equal(trackingUpdate.body.data.trackingNumber, "EX123456789");
+      assert.equal(trackingUpdate.body.data.timeline.at(-1).location, "New Delhi sorting center");
+
+      const [adminUpdate, staffUpdate, buyerUpdate] = await Promise.all([
+        adminStatus,
+        staffStatus,
+        buyerStatus,
+      ]);
+      for (const payload of [adminUpdate, staffUpdate, buyerUpdate]) {
+        assert.equal(payload.orderId, String(createdOrder._id));
+        assert.equal(payload.trackingNumber, "EX123456789");
+        assert.equal(payload.latestEvent.location, "New Delhi sorting center");
+        assert.equal(
+          new Date(payload.latestEvent.at).getTime(),
+          new Date(trackingUpdate.body.data.timeline.at(-1).at).getTime(),
+        );
+      }
+      await noOtherStatus;
+
+      await Order.updateOne({ _id: createdOrder._id }, { $set: { status: "Out for Delivery" } });
+      const delivered = await request(app)
+        .patch(`/api/v1/orders/${createdOrder._id}/status`)
+        .set("Authorization", authHeader(users.superadmin.token))
+        .send({ status: "Delivered", location: "Delivered to customer" });
+      assert.equal(delivered.status, 200);
+      const deliveredOrder = await Order.findById(createdOrder._id).lean();
+      const deliveredEvent = deliveredOrder.timeline.at(-1);
+      assert.equal(deliveredEvent.status, "Delivered");
+      assert.equal(
+        new Date(deliveredOrder.deliveredAt).getTime(),
+        new Date(deliveredEvent.at).getTime(),
+      );
     } finally {
       adminSocket.disconnect();
+      staffSocket.disconnect();
       buyerSocket.disconnect();
       otherSocket.disconnect();
     }

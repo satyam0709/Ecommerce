@@ -9,10 +9,12 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { OrderTracking } from "@/components/order/OrderTracking";
 import { Select } from "@/components/ui/Select";
 import { apiList } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { money, ORDER_STATUSES, shortDate } from "@/lib/format";
+import { useSocketEvent } from "@/lib/realtime";
 export default function OrdersPage() {
   const router = useRouter();
   const { user, ready } = useAuth();
@@ -44,6 +46,37 @@ export default function OrdersPage() {
       cancelled = true;
     };
   }, [ready, user, status]);
+  useSocketEvent(
+    "order:status",
+    (payload) => {
+      setOrders((current) =>
+        current.flatMap((order) => {
+          if (String(order._id) !== String(payload?.orderId)) return [order];
+          if (status !== "all" && payload.status !== status) return [];
+          const timeline = order.timeline ?? [];
+          const latestEvent = payload.latestEvent;
+          const nextTimeline = latestEvent
+            ? [
+                ...timeline.filter((event) => String(event.at) !== String(latestEvent.at)),
+                latestEvent,
+              ]
+            : timeline;
+          return [
+            {
+              ...order,
+              status: payload.status,
+              trackingNumber: payload.trackingNumber,
+              courierName: payload.courierName,
+              trackingUrl: payload.trackingUrl,
+              deliveredAt: payload.deliveredAt,
+              timeline: nextTimeline,
+            },
+          ];
+        }),
+      );
+    },
+    { enabled: Boolean(ready && user) },
+  );
   if (!ready)
     return (
       <Container className="py-20 text-center text-body text-muted">Loading orders…</Container>
@@ -146,6 +179,7 @@ export default function OrdersPage() {
                     </Link>
                   </div>
                 </div>
+                <OrderTracking order={order} compact />
               </Card>
             ))}
           </div>

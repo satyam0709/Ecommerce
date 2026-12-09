@@ -118,6 +118,7 @@ const orderTimelineSchema = new Schema(
   {
     status: { type: String, required: true },
     note: { type: String, default: "" },
+    location: { type: String, default: "" },
     at: { type: Date, default: Date.now },
     by: { type: String, default: "system" },
   },

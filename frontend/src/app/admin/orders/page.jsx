@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { apiGet, apiList, apiPatch, apiPost, errorMessage } from "@/lib/api";
 import { ORDER_STATUSES, money, shortDate } from "@/lib/format";
+import { useSocketEvent } from "@/lib/realtime";
 const paymentStatuses = [
   { label: "Pending", value: "pending" },
   { label: "Paid", value: "paid" },
@@ -48,6 +49,10 @@ export default function AdminOrdersPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [newStatus, setNewStatus] = useState(ORDER_STATUSES[0] ?? "Order Placed");
   const [statusNote, setStatusNote] = useState("");
+  const [trackingLocation, setTrackingLocation] = useState("");
+  const [courierName, setCourierName] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -93,11 +98,15 @@ export default function AdminOrdersPage() {
       setSelectedId(id);
       setDetail(null);
       setStatusNote("");
+      setTrackingLocation("");
       setNote("");
       setDetailLoading(true);
       try {
         const order = await refreshDetail(id);
         setNewStatus(order.status ?? ORDER_STATUSES[0] ?? "Order Placed");
+        setCourierName(order.courierName ?? "");
+        setTrackingNumber(order.trackingNumber ?? "");
+        setTrackingUrl(order.trackingUrl ?? "");
       } catch (error) {
         toast({
           title: "Could not load order",
@@ -119,16 +128,44 @@ export default function AdminOrdersPage() {
     if (nextSearch) setSearch(nextSearch);
     if (nextOrderId) void openOrder(nextOrderId);
   }, [openOrder]);
+  useSocketEvent(
+    "order:status",
+    (payload) => {
+      setRefreshKey((key) => key + 1);
+      if (selectedId && String(payload?.orderId) === String(selectedId)) {
+        void refreshDetail(selectedId).catch((error) =>
+          toast({
+            title: "Could not refresh order tracking",
+            description: errorMessage(error),
+            variant: "error",
+          }),
+        );
+      }
+    },
+    { enabled: true },
+  );
   const saveStatus = async () => {
     if (!selectedId || !newStatus) {
       return;
     }
     setBusy(true);
     try {
-      await apiPatch(`/orders/${selectedId}/status`, { status: newStatus, note: statusNote });
+      await apiPatch(`/orders/${selectedId}/status`, {
+        status: newStatus,
+        note: statusNote,
+        ...(newStatus === "Cancelled" || newStatus === "Refunded"
+          ? {}
+          : {
+              location: trackingLocation,
+              courierName,
+              trackingNumber,
+              trackingUrl,
+            }),
+      });
       toast({ title: "Order status updated", variant: "success" });
       await refreshDetail(selectedId);
       setStatusNote("");
+      setTrackingLocation("");
       setRefreshKey((key) => key + 1);
     } catch (error) {
       toast({
@@ -428,6 +465,16 @@ export default function AdminOrdersPage() {
                   <p className="text-body-sm text-muted">
                     {detail.courierName ?? "Courier"} · {detail.trackingNumber}
                   </p>
+                  {detail.trackingUrl?.startsWith("https://") ? (
+                    <a
+                      href={detail.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex text-body-sm font-medium text-accent underline underline-offset-2"
+                    >
+                      Open courier tracking
+                    </a>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -485,7 +532,33 @@ export default function AdminOrdersPage() {
                 <Input
                   value={statusNote}
                   onChange={(event) => setStatusNote(event.target.value)}
-                  placeholder="Optional status note"
+                  aria-label="Customer-visible tracking note"
+                  placeholder="Customer-visible update note"
+                />
+                <Input
+                  value={trackingLocation}
+                  onChange={(event) => setTrackingLocation(event.target.value)}
+                  aria-label="Current shipment location"
+                  placeholder="Current location (optional)"
+                />
+                <Input
+                  value={courierName}
+                  onChange={(event) => setCourierName(event.target.value)}
+                  aria-label="Courier name"
+                  placeholder="Courier name"
+                />
+                <Input
+                  value={trackingNumber}
+                  onChange={(event) => setTrackingNumber(event.target.value)}
+                  aria-label="Tracking number"
+                  placeholder="Tracking number"
+                />
+                <Input
+                  value={trackingUrl}
+                  onChange={(event) => setTrackingUrl(event.target.value)}
+                  aria-label="Secure courier tracking URL"
+                  type="url"
+                  placeholder="HTTPS courier tracking URL"
                 />
                 <Button size="sm" disabled={busy} onClick={() => void saveStatus()}>
                   Save status

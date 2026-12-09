@@ -1451,6 +1451,13 @@
           }
         },
         {
+          "name": "List pending reviews for moderation (permission: reviews:view)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reviews?status=pending&page=1&limit=20"
+          }
+        },
+        {
           "name": "Submit review",
           "request": {
             "method": "POST",
@@ -1763,7 +1770,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"Processing\",\n  \"note\": \"Order processing started\"\n}",
+              "raw": "{\n  \"status\": \"Order Confirmed\",\n  \"note\": \"Order confirmed; shipment tracking will follow\",\n  \"location\": \"Fulfillment center\",\n  \"courierName\": \"Example Courier\",\n  \"trackingNumber\": \"EX123456789\",\n  \"trackingUrl\": \"https://carrier.example/track/EX123456789\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

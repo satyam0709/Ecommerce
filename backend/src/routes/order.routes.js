@@ -285,10 +285,33 @@ orderRouter.patch(
   ...admin,
   requirePermission("orders", "update"),
   validate({
-    body: z.object({ status: z.enum(ORDER_STATUSES), note: z.string().default("") }),
+    body: z.object({
+      status: z.enum(ORDER_STATUSES),
+      note: z.string().trim().max(500).default(""),
+      location: z.string().trim().max(200).default(""),
+      courierName: z.string().trim().max(100).optional(),
+      trackingNumber: z.string().trim().max(120).optional(),
+      trackingUrl: z
+        .string()
+        .trim()
+        .max(2048)
+        .optional()
+        .refine((value) => {
+          if (value === undefined) return true;
+          if (!value) return true;
+          try {
+            return new URL(value).protocol === "https:";
+          } catch {
+            return false;
+          }
+        }, "Tracking URL must use HTTPS"),
+    }),
   }),
   async (req, res) => {
     let order;
+    let statusChanged = req.body.status === "Cancelled";
+    let orderChanged = statusChanged;
+    let trackingChanged = false;
     if (req.body.status === "Cancelled") {
       ({ order } = await cancelOrder({
         orderId: req.params.id,
@@ -305,39 +328,60 @@ orderRouter.patch(
           throw AppError.conflict("Use the refund workflow to mark an order refunded");
         }
         assertOrderTransition(current.status, req.body.status);
-        if (current.status === req.body.status) {
+        statusChanged = current.status !== req.body.status;
+        const trackingFields = ["courierName", "trackingNumber", "trackingUrl"];
+        trackingChanged = trackingFields.some(
+          (field) =>
+            req.body[field] !== undefined && String(current[field] ?? "") !== req.body[field],
+        );
+        if (statusChanged) {
+          current.status = req.body.status;
+        }
+        for (const field of trackingFields) {
+          if (req.body[field] !== undefined) {
+            current[field] = req.body[field];
+          }
+        }
+        if (!statusChanged && !trackingChanged && !req.body.note && !req.body.location) {
           return current;
         }
-        current.status = req.body.status;
+        orderChanged = true;
+        const at = new Date();
         current.timeline.push({
-          status: req.body.status,
+          status: current.status,
           note: req.body.note,
+          location: req.body.location,
+          at,
           by: req.user?.name,
         });
-        if (req.body.status === "Delivered") {
-          current.deliveredAt = new Date();
+        if (statusChanged && req.body.status === "Delivered") {
+          current.deliveredAt = at;
         }
         await current.save({ session });
         return current;
       });
     }
-    await sendTemplatedMail(
-      "order_status",
-      order.customer.email,
-      {
-        name: order.customer.name,
-        orderNumber: order.orderNumber,
-        status: req.body.status,
-      },
-      order.orderNumber,
-    );
-    await logActivity(req, {
-      action: "order-status",
-      module: "orders",
-      entityId: String(order._id),
-      details: { status: req.body.status },
-    });
-    emitOrderStatus(order);
+    if (orderChanged) {
+      if (statusChanged) {
+        await sendTemplatedMail(
+          "order_status",
+          order.customer.email,
+          {
+            name: order.customer.name,
+            orderNumber: order.orderNumber,
+            status: req.body.status,
+          },
+          order.orderNumber,
+        );
+      }
+      await logActivity(req, {
+        action: "order-status",
+        module: "orders",
+        entityId: String(order._id),
+        details: { status: order.status, trackingUpdated: trackingChanged },
+      });
+      emitOrderStatus(order);
+    }
     ok(res, req, order, "Order status updated");
   },
 );

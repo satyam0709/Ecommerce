@@ -12,6 +12,7 @@ import request from "supertest";
 import { io as createClient } from "socket.io-client";
 import { createApp } from "../../src/app.js";
 import { closeRealtime, initRealtime } from "../../src/lib/realtime.js";
+import { Review } from "../../src/models/commerce.js";
 import { startDatabase, stopDatabase } from "../setup/db.js";
 import { authHeader, seedTestUsers } from "../setup/harness.js";
 
@@ -102,6 +103,20 @@ describe("Storefront reviews security & realtime flow", () => {
     assert.equal(Object.hasOwn(data, "email"), false);
     assert.equal(Object.hasOwn(data, "userId"), false);
 
+    const storedReview = await Review.findById(submittedReviewId).lean();
+    assert.ok(storedReview);
+    assert.equal(storedReview.status, "pending");
+    assert.equal(storedReview.email, "alice-private@example.com");
+    assert.ok(storedReview.createdAt);
+
+    const adminQueue = await request(app)
+      .get("/api/v1/reviews?status=pending")
+      .set("Authorization", authHeader(users.superadmin.token));
+    assert.equal(adminQueue.status, 200);
+    assert.ok(
+      adminQueue.body.data.some((review) => String(review._id) === String(submittedReviewId)),
+    );
+
     // Public GET must not expose pending reviews
     const publicList = await request(app).get("/api/v1/reviews");
     assert.equal(publicList.status, 200);
@@ -179,6 +194,7 @@ describe("Storefront reviews security & realtime flow", () => {
       assert.equal(deleteRes.status, 200);
       const deletedPayload = await removedOnDelete;
       assert.equal(String(deletedPayload.reviewId), String(submittedReviewId));
+      assert.equal(await Review.exists({ _id: submittedReviewId }), null);
     } finally {
       publicSocket.disconnect();
     }

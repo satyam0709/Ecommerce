@@ -216,11 +216,26 @@ export function emitToUser(userId, event, payload) {
 
 export function emitOrderStatus(order) {
   if (!order) return;
+  const timeline = order.timeline ?? [];
+  const latestEvent = timeline[timeline.length - 1];
   const payload = {
     orderId: String(order._id),
     orderNumber: order.orderNumber,
     status: order.status,
     paymentStatus: order.paymentStatus,
+    trackingNumber: order.trackingNumber ?? "",
+    courierName: order.courierName ?? "",
+    trackingUrl: order.trackingUrl ?? "",
+    deliveredAt: order.deliveredAt ?? null,
+    latestEvent: latestEvent
+      ? {
+          status: latestEvent.status,
+          note: latestEvent.note,
+          location: latestEvent.location,
+          at: latestEvent.at,
+          by: latestEvent.by,
+        }
+      : null,
   };
   emitToPermission("orders:view", "order:status", payload);
   if (order.userId) {

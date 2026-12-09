@@ -13,10 +13,12 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Textarea } from "@/components/ui/Textarea";
+import { OrderTracking } from "@/components/order/OrderTracking";
 import { useToast } from "@/components/ui/Toast";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { money, shortDate } from "@/lib/format";
+import { useSocketEvent } from "@/lib/realtime";
 const NON_CANCELLABLE = ["Shipped", "Delivered", "Cancelled", "Refunded"];
 function AddressBlock({ title, address }) {
   return (
@@ -77,6 +79,23 @@ export default function OrderDetailPage() {
       cancelled = true;
     };
   }, [ready, user, id, toast]);
+  useSocketEvent(
+    "order:status",
+    async (payload) => {
+      if (String(payload?.orderId) !== String(id)) return;
+      try {
+        const refreshed = await apiGet(`/orders/${encodeURIComponent(id)}`);
+        setOrder(refreshed);
+      } catch (cause) {
+        toast({
+          title: "Could not refresh delivery tracking",
+          description: errorMessage(cause),
+          variant: "error",
+        });
+      }
+    },
+    { enabled: Boolean(ready && user && id) },
+  );
   const downloadInvoice = async () => {
     if (!order) return;
     try {
@@ -280,29 +299,8 @@ export default function OrderDetailPage() {
             </Card>
 
             <Card padding="md">
-              <h2 className="text-h3">Order timeline</h2>
-              <ol className="mt-5 space-y-4">
-                {(order.timeline ?? []).map((entry, index) => (
-                  <li key={`${entry._id ?? entry.status}-${index}`} className="flex gap-4">
-                    <span
-                      className="mt-1.5 size-2.5 shrink-0 rounded-full bg-accent"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="text-label-md font-medium text-ink">{entry.status}</p>
-                      <p className="text-body-sm text-muted">{shortDate(entry.at)}</p>
-                      {entry.note ? (
-                        <p className="mt-1 text-body-sm text-muted">{entry.note}</p>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              {order.trackingNumber ? (
-                <p className="mt-5 border-t border-line pt-4 text-body text-muted">
-                  {order.courierName || "Courier"} · Tracking {order.trackingNumber}
-                </p>
-              ) : null}
+              <h2 className="text-h3">Delivery tracking</h2>
+              <OrderTracking order={order} />
             </Card>
           </div>
 
