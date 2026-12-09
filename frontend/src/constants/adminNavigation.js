@@ -175,13 +175,6 @@ export const adminNavigation = [
         available: true,
       },
       {
-        label: "SEO",
-        href: "/admin/seo",
-        icon: "seo",
-        permission: "seo:view",
-        available: true,
-      },
-      {
         label: "Payments",
         href: "/admin/payments",
         icon: "payments",
