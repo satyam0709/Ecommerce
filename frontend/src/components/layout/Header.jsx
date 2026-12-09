@@ -429,7 +429,7 @@ export function Header() {
                         type="button"
                         onClick={() => {
                           setAccountOpen(false);
-                          void logout();
+                          void logout().then(() => router.replace("/"));
                         }}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-body-sm text-danger transition-colors hover:bg-danger/10"
                       >

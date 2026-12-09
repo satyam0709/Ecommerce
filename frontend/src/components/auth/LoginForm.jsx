@@ -33,7 +33,7 @@ export function LoginForm({ adminOnly = false }) {
         ? "/admin/dashboard"
         : explicitNext
       : "/admin/dashboard";
-  const { user, ready, isAdmin, login, adminLogin } = useAuth();
+  const { user, login, adminLogin } = useAuth();
   const [values, setValues] = useState({ identifier: "", password: "", totpCode: "" });
   const [remember, setRemember] = useState(false);
   const [needsTotp, setNeedsTotp] = useState(false);
@@ -122,18 +122,6 @@ export function LoginForm({ adminOnly = false }) {
         )
       }
     >
-      {ready && user && (adminOnly ? isAdmin : Boolean(user)) ? (
-        <div className="mb-5 rounded-lg border border-border bg-surface px-4 py-3 text-body-sm text-ink">
-          Signed in as <span className="font-medium">{user.email}</span> ({user.role}).{" "}
-          <Link
-            href={adminOnly || isAdmin ? adminNext : next}
-            className="font-semibold text-accent underline-offset-4 hover:underline"
-          >
-            Continue
-          </Link>
-        </div>
-      ) : null}
-
       {!adminOnly && <SocialAuthButtons actionLabel="Login" onSuccess={goNext} />}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">

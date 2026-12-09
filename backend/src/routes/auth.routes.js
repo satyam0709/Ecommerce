@@ -673,6 +673,7 @@ authRouter.post(
 );
 authRouter.post(
   "/google",
+  authRateLimiter,
   validate({
     body: z.object({
       idToken: z.string().min(1).max(8192),
@@ -680,30 +681,74 @@ authRouter.post(
   }),
   async (req, res) => {
     const profile = await verifyGoogleIdToken(req.body.idToken, env.GOOGLE_CLIENT_ID);
-    let user = await User.findOne({
-      $or: [{ googleId: profile.googleId }, { email: profile.email }],
-    });
+    let user = await User.findOne({ googleId: profile.googleId });
     if (!user) {
-      user = await User.create({
-        name: profile.name,
-        email: profile.email,
-        googleId: profile.googleId,
-        isVerified: true,
-        passwordHash: "",
-        role: "customer",
-      });
-    } else if (!user.googleId) {
-      user.googleId = profile.googleId;
-      user.isVerified = true;
-      await user.save();
+      user = await User.findOne({ email: profile.email });
+    }
+    if (!user) {
+      try {
+        user = await User.create({
+          name: profile.name,
+          email: profile.email,
+          googleId: profile.googleId,
+          avatar: profile.avatar,
+          isVerified: true,
+          passwordHash: "",
+          role: "customer",
+        });
+      } catch (error) {
+        if (error?.code !== 11000) {
+          throw error;
+        }
+        user = await User.findOne({ googleId: profile.googleId });
+        if (!user) {
+          user = await User.findOne({ email: profile.email });
+        }
+        if (!user) {
+          throw error;
+        }
+      }
     }
     if (user.role !== "customer" || user.status === "blocked" || !user.isActive) {
       throw AppError.unauthorized("Invalid Google credential");
     }
+    if (user.googleId && user.googleId !== profile.googleId) {
+      throw AppError.unauthorized("Invalid Google credential");
+    }
+    let profileChanged = false;
+    if (!user.googleId) {
+      user.googleId = profile.googleId;
+      profileChanged = true;
+    }
+    if (!user.isVerified) {
+      user.isVerified = true;
+      profileChanged = true;
+    }
+    if (!user.avatar && profile.avatar) {
+      user.avatar = profile.avatar;
+      profileChanged = true;
+    }
+    if (!user.name?.trim()) {
+      user.name = profile.name;
+      profileChanged = true;
+    }
+    if (profileChanged) {
+      await user.save();
+    }
     const tokens = await createSession(user, req);
     await mergeGuestCart(user._id, req.get("x-session-id"));
     ok(res, req, {
-      user: { id: String(user._id), name: user.name, email: user.email, role: user.role },
+      user: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isVerified: user.isVerified,
+        mobile: user.mobile,
+        mobileVerified: user.mobileVerified,
+        avatar: user.avatar,
+        addresses: user.addresses,
+      },
       ...responseTokens(res, tokens),
     });
   },

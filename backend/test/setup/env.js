@@ -26,6 +26,7 @@ const TEST_ENV = {
   APP_URL: "http://localhost:3000",
   INSTALL_LOCK_FILE: ".installed-test",
   INSTALLATION_SETUP_TOKEN: "test-installation-setup-token-minimum-32",
+  GOOGLE_CLIENT_ID: "test-google-client-id",
   MAIL_FROM: "no-reply@test.local",
   EMAIL_PROVIDER: "brevo",
   EMAIL_API_KEY: "test-brevo-api-key",

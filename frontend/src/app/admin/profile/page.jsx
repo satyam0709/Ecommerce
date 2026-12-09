@@ -108,7 +108,7 @@ export default function AdminProfilePage() {
     setSigningOutAll(true);
     try {
       await logoutAll();
-      router.replace("/admin/login");
+      router.replace("/");
     } catch (cause) {
       toast({
         title: "Could not sign out all devices",
@@ -127,7 +127,7 @@ export default function AdminProfilePage() {
       setSessions((current) => current.filter((item) => item.id !== session.id));
       if (session.current) {
         await logout();
-        router.replace("/admin/login");
+        router.replace("/");
         return;
       }
       toast({ title: "Device signed out", variant: "success" });
@@ -232,12 +232,7 @@ export default function AdminProfilePage() {
           <form className="mt-4 space-y-4" onSubmit={(e) => void handleSaveProfile(e)}>
             <FormField id="admin-profile-name" label="Full name" required>
               {(field) => (
-                <Input
-                  {...field}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
+                <Input {...field} value={name} onChange={(e) => setName(e.target.value)} required />
               )}
             </FormField>
             <FormField id="admin-profile-email" label="Email">

@@ -1,7 +1,6 @@
 "use client";
 import {
   Activity,
-  ArrowUpRight,
   BadgeCheck,
   BarChart3,
   Boxes,
@@ -298,27 +297,6 @@ export function AdminSidebar({ onNavigate, className }) {
           </div>
         ))}
       </nav>
-
-      <div className="shrink-0 border-t border-on-inverse/10 p-3">
-        <Link
-          href="/"
-          onClick={onNavigate}
-          className="group block rounded-xl border border-on-inverse/12 bg-gradient-to-br from-on-inverse/10 via-on-inverse/5 to-transparent p-3.5 transition-colors hover:border-accent/60"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-label-sm font-semibold text-on-inverse">
-              Loom &amp; Line Fashion
-            </span>
-            <ArrowUpRight
-              aria-hidden="true"
-              className="size-4 text-on-inverse/60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-on-inverse"
-            />
-          </div>
-          <p className="mt-1 text-[12px] leading-snug text-on-inverse/60">
-            Manage your online clothing store efficiently. Open live storefront.
-          </p>
-        </Link>
-      </div>
     </aside>
   );
 }

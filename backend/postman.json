@@ -415,6 +415,11 @@
                 "exec": [
                   "if (pm.response.code < 400) {",
                   "  const data = pm.response.json().data;",
+                  "  pm.test('Google login returns a verified customer profile', function () {",
+                  "    pm.expect(data.user).to.have.property('isVerified', true);",
+                  "    pm.expect(data.user).to.have.property('addresses');",
+                  "    pm.expect(data.user).to.have.property('mobile');",
+                  "  });",
                   "  if (data && data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
                   "}"
                 ]

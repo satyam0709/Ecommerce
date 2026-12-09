@@ -524,7 +524,7 @@ export function AdminTopbar({ onOpenMenu, sidebarCollapsed = false }) {
                     type="button"
                     onClick={() => {
                       setProfileOpen(false);
-                      void logout().then(() => router.replace("/admin/login"));
+                      void logout().then(() => router.replace("/"));
                     }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-body-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
                   >
