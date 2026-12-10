@@ -36,23 +36,8 @@ const PAYMENT_METHODS = [
   { value: "cod", label: "Cash on delivery", hint: "Pay when your order arrives." },
   {
     value: "razorpay",
-    label: "Razorpay",
-    hint: "Card, UPI and net banking. Demo mode if no gateway is configured.",
-  },
-  {
-    value: "stripe",
-    label: "Stripe",
-    hint: "Secure card checkout. Demo mode if no gateway is configured.",
-  },
-  {
-    value: "paypal",
-    label: "PayPal",
-    hint: "Pay with your PayPal account. Demo mode if no gateway is configured.",
-  },
-  {
-    value: "bank-transfer",
-    label: "Bank transfer",
-    hint: "We will share bank details after your order is placed.",
+    label: "Pay online",
+    hint: "Pay securely by card, UPI or net banking.",
   },
 ];
 
