@@ -55,4 +55,5 @@ export const SYSTEM_ROLES = {
     "returns:view",
     "returns:update",
   ],
+  viewer: MODULES.map((module) => permissionKey(module, "view")),
 };

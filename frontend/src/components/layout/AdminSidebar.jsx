@@ -142,7 +142,9 @@ export function AdminSidebar({ onNavigate, className }) {
       ...group,
       items: group.items.filter(
         (item) =>
-          (user?.role === "superadmin" || !item.superadminOnly) &&
+          (user?.role === "superadmin" ||
+            (user?.role === "viewer" && item.superadminOnly) ||
+            !item.superadminOnly) &&
           (user?.role === "superadmin" ||
             item.href === "/admin/profile" ||
             user?.permissions?.includes(item.permission) === true),
@@ -168,11 +170,13 @@ export function AdminSidebar({ onNavigate, className }) {
   };
 
   const roleSubtitle =
-    user?.role === "staff"
-      ? "Staff Workspace"
-      : user?.role === "manager"
-        ? "Store Manager"
-        : "E-Commerce Admin";
+    user?.role === "viewer"
+      ? "Read-only Demo Preview"
+      : user?.role === "staff"
+        ? "Staff Workspace"
+        : user?.role === "manager"
+          ? "Store Manager"
+          : "E-Commerce Admin";
 
   return (
     <aside className={cn("flex h-full flex-col bg-inverse text-on-inverse", className)}>

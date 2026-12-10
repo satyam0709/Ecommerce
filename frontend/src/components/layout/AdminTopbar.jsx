@@ -30,6 +30,7 @@ function roleDisplay(role) {
   if (role === "admin") return "Administrator";
   if (role === "manager") return "Manager";
   if (role === "staff") return "Staff Member";
+  if (role === "viewer") return "Read-only Demo";
   return role ?? "Admin";
 }
 

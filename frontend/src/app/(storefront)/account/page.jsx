@@ -64,7 +64,20 @@ const ACCOUNT_LINKS = [
   },
 ];
 
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 function initials(name) {
   return (
@@ -134,9 +147,7 @@ function SpendingMiniChart({ orders }) {
                 style={{ height: `${bucket.spent > 0 ? Math.max(14, heightPct) : 6}%` }}
                 className={cn(
                   "w-full rounded-lg transition-all",
-                  bucket.spent > 0
-                    ? "bg-gradient-to-t from-accent to-[#8da07b]"
-                    : "bg-border",
+                  bucket.spent > 0 ? "bg-gradient-to-t from-accent to-[#8da07b]" : "bg-border",
                 )}
               />
             </div>
@@ -175,7 +186,7 @@ export default function AccountPage() {
   const [totpSetup, setTotpSetup] = useState(null);
   const [recoveryCodes, setRecoveryCodes] = useState([]);
 
-  const isAdminAccount = ["staff", "manager", "admin", "superadmin"].includes(user?.role);
+  const isAdminAccount = ["staff", "manager", "admin", "superadmin", "viewer"].includes(user?.role);
 
   useEffect(() => {
     if (ready && !user) router.replace("/login?next=/account");
@@ -269,9 +280,14 @@ export default function AccountPage() {
 
   const metrics = useMemo(() => {
     const activeShipments = recentOrders.filter((o) =>
-      ["Order Placed", "Order Confirmed", "Processing", "Packed", "Shipped", "Out for Delivery"].includes(
-        o.status,
-      ),
+      [
+        "Order Placed",
+        "Order Confirmed",
+        "Processing",
+        "Packed",
+        "Shipped",
+        "Out for Delivery",
+      ].includes(o.status),
     ).length;
     const delivered = recentOrders.filter((o) => o.status === "Delivered").length;
     const totalSpent = recentOrders
@@ -462,462 +478,422 @@ export default function AccountPage() {
 
   return (
     <div className="space-y-6">
-        {/* Personal Dashboard Hero Header */}
-        <div className="rounded-3xl border border-line/90 bg-gradient-to-br from-surface via-surface to-page/75 p-6 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_20px_42px_-28px_rgb(36_36_32/0.22)] lg:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-5">
-            <div className="flex items-center gap-4">
-              <span className="relative flex size-16 shrink-0 items-center justify-center rounded-2xl bg-inverse text-h3 font-semibold text-on-inverse shadow-sm">
-                {initials(user.name)}
-                <span className="absolute -right-1 -bottom-1 size-4 rounded-full bg-emerald-500 ring-2 ring-surface" />
-              </span>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">
-                    <Sparkles aria-hidden="true" className="size-3.5" />
-                    Member Dashboard
-                  </span>
-                  {user.isVerified ? (
-                    <Badge variant="success">Verified</Badge>
-                  ) : (
-                    <Badge variant="outline">Unverified</Badge>
-                  )}
-                </div>
-                <h1 className="mt-1 text-h2 font-semibold tracking-tight text-ink">
-                  Welcome back, {user.name}
-                </h1>
-                <p className="text-body-sm text-muted">{user.email}</p>
+      {/* Personal Dashboard Hero Header */}
+      <div className="rounded-3xl border border-line/90 bg-gradient-to-br from-surface via-surface to-page/75 p-6 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_20px_42px_-28px_rgb(36_36_32/0.22)] lg:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <span className="relative flex size-16 shrink-0 items-center justify-center rounded-2xl bg-inverse text-h3 font-semibold text-on-inverse shadow-sm">
+              {initials(user.name)}
+              <span className="absolute -right-1 -bottom-1 size-4 rounded-full bg-emerald-500 ring-2 ring-surface" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">
+                  <Sparkles aria-hidden="true" className="size-3.5" />
+                  Member Dashboard
+                </span>
+                {user.isVerified ? (
+                  <Badge variant="success">Verified</Badge>
+                ) : (
+                  <Badge variant="outline">Unverified</Badge>
+                )}
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {isAdminAccount ? (
-                <ButtonLink href="/admin" size="sm">
-                  <LayoutDashboard aria-hidden="true" className="size-4" />
-                  Open Admin Dashboard
-                </ButtonLink>
-              ) : (
-                <ButtonLink href="/shop" size="sm">
-                  <ShoppingBag aria-hidden="true" className="size-4" />
-                  Explore New Arrivals
-                </ButtonLink>
-              )}
-              <Button variant="secondary" size="sm" onClick={() => void handleLogout()}>
-                <LogOut aria-hidden="true" className="size-4" />
-                Sign out
-              </Button>
+              <h1 className="mt-1 text-h2 font-semibold tracking-tight text-ink">
+                Welcome back, {user.name}
+              </h1>
+              <p className="text-body-sm text-muted">{user.email}</p>
             </div>
           </div>
-        </div>
 
-        {/* 4 Clickable Summary KPI Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statCards.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Link key={stat.label} href={stat.href} className="group block h-full">
-                <div className="flex h-full items-start gap-3.5 rounded-2xl border border-line/90 bg-surface p-4 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_16px_34px_-26px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-accent/40 group-hover:shadow-[0_14px_30px_-14px_rgb(36_36_32/0.16)]">
-                  <span
-                    className={cn(
-                      "inline-flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105",
-                      stat.tone,
-                    )}
-                  >
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-medium text-muted">{stat.label}</p>
-                    <p className="mt-1 truncate text-h3 font-bold text-ink tabular-nums">
-                      {stat.value}
-                    </p>
-                    <p className="mt-1 text-[12px] text-subtle">{stat.hint}</p>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isAdminAccount ? (
+              <ButtonLink href="/admin" size="sm">
+                <LayoutDashboard aria-hidden="true" className="size-4" />
+                Open Admin Dashboard
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/shop" size="sm">
+                <ShoppingBag aria-hidden="true" className="size-4" />
+                Explore New Arrivals
+              </ButtonLink>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => void handleLogout()}>
+              <LogOut aria-hidden="true" className="size-4" />
+              Sign out
+            </Button>
+          </div>
         </div>
+      </div>
 
-        {/* Main Content Grid: Recent Orders + Spending Activity | Profile Editor */}
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            {/* Recent Orders Card */}
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-              <div className="flex items-center justify-between gap-2 border-b border-line pb-3.5">
-                <div>
-                  <h2 className="text-label-lg font-semibold text-ink">Recent Orders</h2>
-                  <p className="text-[12px] text-muted">
-                    Live status updates on your latest purchases
-                  </p>
-                </div>
-                <Link
-                  href="/account/orders"
-                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:underline"
+      {/* 4 Clickable Summary KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {statCards.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Link key={stat.label} href={stat.href} className="group block h-full">
+              <div className="flex h-full items-start gap-3.5 rounded-2xl border border-line/90 bg-surface p-4 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_16px_34px_-26px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-accent/40 group-hover:shadow-[0_14px_30px_-14px_rgb(36_36_32/0.16)]">
+                <span
+                  className={cn(
+                    "inline-flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105",
+                    stat.tone,
+                  )}
                 >
-                  View All <ArrowRight aria-hidden="true" className="size-3.5" />
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-medium text-muted">{stat.label}</p>
+                  <p className="mt-1 truncate text-h3 font-bold text-ink tabular-nums">
+                    {stat.value}
+                  </p>
+                  <p className="mt-1 text-[12px] text-subtle">{stat.hint}</p>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Main Content Grid: Recent Orders + Spending Activity | Profile Editor */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          {/* Recent Orders Card */}
+          <div className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-3.5">
+              <div>
+                <h2 className="text-label-lg font-semibold text-ink">Recent Orders</h2>
+                <p className="text-[12px] text-muted">
+                  Live status updates on your latest purchases
+                </p>
+              </div>
+              <Link
+                href="/account/orders"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:underline"
+              >
+                View All <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
+            </div>
+
+            {ordersLoading ? (
+              <p className="py-10 text-center text-body-sm text-muted">Loading your orders…</p>
+            ) : recentOrders.length === 0 ? (
+              <div className="py-10 text-center">
+                <p className="text-body-sm text-muted">You haven&apos;t placed any orders yet.</p>
+                <Link
+                  href="/shop"
+                  className="mt-2 inline-block text-label-sm font-semibold text-accent hover:underline"
+                >
+                  Browse the collection →
                 </Link>
               </div>
-
-              {ordersLoading ? (
-                <p className="py-10 text-center text-body-sm text-muted">Loading your orders…</p>
-              ) : recentOrders.length === 0 ? (
-                <div className="py-10 text-center">
-                  <p className="text-body-sm text-muted">
-                    You haven&apos;t placed any orders yet.
-                  </p>
-                  <Link
-                    href="/shop"
-                    className="mt-2 inline-block text-label-sm font-semibold text-accent hover:underline"
-                  >
-                    Browse the collection →
-                  </Link>
-                </div>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {recentOrders.slice(0, 4).map((order) => {
-                    const oid = String(order._id ?? order.id ?? "");
-                    const badge = orderStatusBadge(order.status);
-                    const items = order.items ?? [];
-                    const firstThumb = resolveImage(items[0]?.image);
-                    return (
-                      <li key={oid} className="py-3.5 last:pb-0">
-                        <Link
-                          href={`/account/orders/${encodeURIComponent(oid)}`}
-                          className="group flex flex-wrap items-center justify-between gap-3"
-                        >
-                          <div className="flex min-w-0 items-center gap-3.5">
-                            <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-page">
-                              {firstThumb ? (
-                                <Image
-                                  src={firstThumb}
-                                  alt={items[0]?.name ?? "Order item"}
-                                  fill
-                                  sizes="48px"
-                                  unoptimized
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <Package aria-hidden="true" className="size-5 text-subtle" />
-                              )}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-label-md font-semibold text-ink group-hover:text-accent">
-                                #{order.orderNumber ?? oid.slice(-6).toUpperCase()}
-                              </p>
-                              <p className="text-[12px] text-muted">
-                                {shortDate(order.createdAt)} · {items.length}{" "}
-                                {items.length === 1 ? "piece" : "pieces"}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
-                                badge.cls,
-                              )}
-                            >
-                              <span className={cn("size-1.5 rounded-full", badge.dot)} />
-                              {order.status}
-                            </span>
-                            <span className="text-label-md font-bold text-ink tabular-nums">
-                              {money(order.total)}
-                            </span>
-                            <ArrowRight
-                              aria-hidden="true"
-                              className="size-4 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
-                            />
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            {/* 6-Month Wardrobe Spending Chart */}
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-label-lg font-semibold text-ink">6-Month Wardrobe Spend</h2>
-                  <p className="text-[12px] text-muted">
-                    Monthly overview of your completed &amp; active orders
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent">
-                  <CheckCircle2 aria-hidden="true" className="size-4" />
-                  Synced live
-                </span>
-              </div>
-              <SpendingMiniChart orders={recentOrders} />
-            </div>
-
-            {/* Quick Navigation Cards */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {ACCOUNT_LINKS.map((link) => {
-                const Icon = link.icon;
-                return (
-                  <Link key={link.href} href={link.href} className="group block h-full">
-                    <div className="flex h-full items-start gap-4 rounded-2xl border border-line/90 bg-surface p-4 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_16px_34px_-26px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-accent/40 group-hover:shadow-[0_14px_30px_-14px_rgb(36_36_32/0.16)]">
-                      <span
-                        className={cn(
-                          "inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105",
-                          link.tone,
-                        )}
+            ) : (
+              <ul className="divide-y divide-line">
+                {recentOrders.slice(0, 4).map((order) => {
+                  const oid = String(order._id ?? order.id ?? "");
+                  const badge = orderStatusBadge(order.status);
+                  const items = order.items ?? [];
+                  const firstThumb = resolveImage(items[0]?.image);
+                  return (
+                    <li key={oid} className="py-3.5 last:pb-0">
+                      <Link
+                        href={`/account/orders/${encodeURIComponent(oid)}`}
+                        className="group flex flex-wrap items-center justify-between gap-3"
                       >
-                        <Icon aria-hidden="true" className="size-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between text-label-md font-semibold text-ink group-hover:text-accent">
-                          {link.label}
-                          <ArrowRight aria-hidden="true" className="size-4 text-subtle" />
-                        </span>
-                        <span className="mt-1 block text-body-sm text-muted">
-                          {link.description}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-page">
+                            {firstThumb ? (
+                              <Image
+                                src={firstThumb}
+                                alt={items[0]?.name ?? "Order item"}
+                                fill
+                                sizes="48px"
+                                unoptimized
+                                className="object-cover"
+                              />
+                            ) : (
+                              <Package aria-hidden="true" className="size-5 text-subtle" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-label-md font-semibold text-ink group-hover:text-accent">
+                              #{order.orderNumber ?? oid.slice(-6).toUpperCase()}
+                            </p>
+                            <p className="text-[12px] text-muted">
+                              {shortDate(order.createdAt)} · {items.length}{" "}
+                              {items.length === 1 ? "piece" : "pieces"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                              badge.cls,
+                            )}
+                          >
+                            <span className={cn("size-1.5 rounded-full", badge.dot)} />
+                            {order.status}
+                          </span>
+                          <span className="text-label-md font-bold text-ink tabular-nums">
+                            {money(order.total)}
+                          </span>
+                          <ArrowRight
+                            aria-hidden="true"
+                            className="size-4 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                          />
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
-          {/* Right Column: Profile + Security Quick Actions */}
-          <div className="space-y-6">
-            <Card padding="md" className="rounded-2xl">
-              <h2 className="text-h3 font-semibold">Profile Details</h2>
-              <p className="mt-1 text-body-sm text-muted">
-                Keep your contact details current for order updates.
-              </p>
-              <form
-                className="mt-5 space-y-4"
-                onSubmit={(event) => void handleSaveProfile(event)}
-              >
-                <FormField id="profile-name" label="Full name" required>
-                  {(field) => (
-                    <Input
-                      {...field}
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      required
-                    />
-                  )}
-                </FormField>
-                <FormField id="profile-email" label="Email">
-                  {(field) => <Input {...field} value={user.email} disabled />}
-                </FormField>
-                <FormField id="profile-mobile" label="Mobile">
-                  {(field) => (
-                    <Input
-                      {...field}
-                      value={mobile}
-                      placeholder="+91 98765 43210"
-                      onChange={(event) => setMobile(event.target.value)}
-                    />
-                  )}
-                </FormField>
-                <Button type="submit" className="w-full" disabled={saving}>
-                  <Save aria-hidden="true" className="size-4" />
-                  {saving ? "Saving…" : "Save changes"}
-                </Button>
-              </form>
-              {!user.isVerified ? (
-                <p className="mt-4 text-body-sm text-muted">
-                  Verify your email to complete your account.{" "}
-                  <Link
-                    href={`/verify?email=${encodeURIComponent(user.email)}`}
-                    className="text-accent underline underline-offset-4"
-                  >
-                    Verify now
-                  </Link>
+          {/* 6-Month Wardrobe Spending Chart */}
+          <div className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-label-lg font-semibold text-ink">6-Month Wardrobe Spend</h2>
+                <p className="text-[12px] text-muted">
+                  Monthly overview of your completed &amp; active orders
                 </p>
-              ) : null}
-            </Card>
-
-            <Card padding="md" className="rounded-2xl">
-              <div className="flex items-center gap-2">
-                <ShieldCheck aria-hidden="true" className="size-5 text-accent" />
-                <h2 className="text-label-lg font-semibold text-ink">Session Security</h2>
               </div>
-              <p className="mt-1 text-body-sm text-muted">
-                {sessions.length} active {sessions.length === 1 ? "session" : "sessions"} signed in.
-              </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-4 w-full"
-                disabled={signingOutAll}
-                onClick={() => void handleLogoutAll()}
-              >
-                <LogOut aria-hidden="true" className="size-4" />
-                {signingOutAll ? "Signing out…" : "Sign out all devices"}
-              </Button>
-            </Card>
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent">
+                <CheckCircle2 aria-hidden="true" className="size-4" />
+                Synced live
+              </span>
+            </div>
+            <SpendingMiniChart orders={recentOrders} />
+          </div>
+
+          {/* Quick Navigation Cards */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {ACCOUNT_LINKS.map((link) => {
+              const Icon = link.icon;
+              return (
+                <Link key={link.href} href={link.href} className="group block h-full">
+                  <div className="flex h-full items-start gap-4 rounded-2xl border border-line/90 bg-surface p-4 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_16px_34px_-26px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:border-accent/40 group-hover:shadow-[0_14px_30px_-14px_rgb(36_36_32/0.16)]">
+                    <span
+                      className={cn(
+                        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105",
+                        link.tone,
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between text-label-md font-semibold text-ink group-hover:text-accent">
+                        {link.label}
+                        <ArrowRight aria-hidden="true" className="size-4 text-subtle" />
+                      </span>
+                      <span className="mt-1 block text-body-sm text-muted">{link.description}</span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
-        {/* Active Devices List */}
-        <Card padding="md" className="rounded-2xl">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-h3 font-semibold">Active Devices</h2>
-              <p className="mt-1 text-body-sm text-muted">
-                Review devices signed in to your account and end sessions you no longer recognize.
-              </p>
-            </div>
-            {sessionsLoading ? <span className="text-body-sm text-muted">Loading…</span> : null}
-          </div>
-          <ul className="mt-4 divide-y divide-line">
-            {sessions.map((session) => (
-              <li
-                key={session.id}
-                className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0">
-                  <p className="break-all text-label-md text-ink">
-                    {session.userAgent || "Browser session"}
-                    {session.current ? (
-                      <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
-                        Current device
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-1 text-body-sm text-muted">
-                    IP {session.ip || "Unavailable"} · Last active{" "}
-                    {`${new Date(session.lastUsedAt).toISOString().replace("T", " ").slice(0, 19)} UTC`}
-                  </p>
-                </div>
-                <Button
-                  variant="tertiary"
-                  size="sm"
-                  disabled={revokingSessionId === session.id}
-                  onClick={() => void handleRevokeSession(session)}
-                >
-                  <LogOut aria-hidden="true" className="size-4" />
-                  {revokingSessionId === session.id ? "Signing out…" : "Sign out"}
-                </Button>
-              </li>
-            ))}
-            {!sessionsLoading && sessions.length === 0 ? (
-              <li className="py-4 text-body-sm text-muted">No active devices found.</li>
-            ) : null}
-          </ul>
-        </Card>
-
-        {/* Admin / Staff Two-Factor Authentication Card */}
-        {isAdminAccount ? (
+        {/* Right Column: Profile + Security Quick Actions */}
+        <div className="space-y-6">
           <Card padding="md" className="rounded-2xl">
-            <h2 className="text-h3 font-semibold">Admin Two-Factor Authentication</h2>
-            <p className="mt-2 text-body-sm text-muted">
-              Protect admin sign-in with a time-based authenticator code. Save recovery codes
-              somewhere secure; each code works once.
+            <h2 className="text-h3 font-semibold">Profile Details</h2>
+            <p className="mt-1 text-body-sm text-muted">
+              Keep your contact details current for order updates.
             </p>
-            {totpLoading ? (
-              <p className="mt-4 text-body-sm text-muted">Checking two-factor status…</p>
-            ) : totpSetup ? (
-              <div className="mt-5 space-y-4">
-                <p className="text-body-sm text-muted">
-                  Add this key to your authenticator app, then enter its current six-digit code.
-                  Setup expires at {new Date(totpSetup.expiresAt).toLocaleTimeString()}.
+            <form className="mt-5 space-y-4" onSubmit={(event) => void handleSaveProfile(event)}>
+              <FormField id="profile-name" label="Full name" required>
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    required
+                  />
+                )}
+              </FormField>
+              <FormField id="profile-email" label="Email">
+                {(field) => <Input {...field} value={user.email} disabled />}
+              </FormField>
+              <FormField id="profile-mobile" label="Mobile">
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={mobile}
+                    placeholder="+91 98765 43210"
+                    onChange={(event) => setMobile(event.target.value)}
+                  />
+                )}
+              </FormField>
+              <Button type="submit" className="w-full" disabled={saving}>
+                <Save aria-hidden="true" className="size-4" />
+                {saving ? "Saving…" : "Save changes"}
+              </Button>
+            </form>
+            {!user.isVerified ? (
+              <p className="mt-4 text-body-sm text-muted">
+                Verify your email to complete your account.{" "}
+                <Link
+                  href={`/verify?email=${encodeURIComponent(user.email)}`}
+                  className="text-accent underline underline-offset-4"
+                >
+                  Verify now
+                </Link>
+              </p>
+            ) : null}
+          </Card>
+
+          <Card padding="md" className="rounded-2xl">
+            <div className="flex items-center gap-2">
+              <ShieldCheck aria-hidden="true" className="size-5 text-accent" />
+              <h2 className="text-label-lg font-semibold text-ink">Session Security</h2>
+            </div>
+            <p className="mt-1 text-body-sm text-muted">
+              {sessions.length} active {sessions.length === 1 ? "session" : "sessions"} signed in.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-4 w-full"
+              disabled={signingOutAll}
+              onClick={() => void handleLogoutAll()}
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+              {signingOutAll ? "Signing out…" : "Sign out all devices"}
+            </Button>
+          </Card>
+        </div>
+      </div>
+
+      {/* Active Devices List */}
+      <Card padding="md" className="rounded-2xl">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-h3 font-semibold">Active Devices</h2>
+            <p className="mt-1 text-body-sm text-muted">
+              Review devices signed in to your account and end sessions you no longer recognize.
+            </p>
+          </div>
+          {sessionsLoading ? <span className="text-body-sm text-muted">Loading…</span> : null}
+        </div>
+        <ul className="mt-4 divide-y divide-line">
+          {sessions.map((session) => (
+            <li
+              key={session.id}
+              className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
+            >
+              <div className="min-w-0">
+                <p className="break-all text-label-md text-ink">
+                  {session.userAgent || "Browser session"}
+                  {session.current ? (
+                    <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                      Current device
+                    </span>
+                  ) : null}
                 </p>
-                <code className="block break-all rounded-md bg-page p-3 text-body-sm text-ink">
-                  {totpSetup.secret}
-                </code>
-                <FormField id="totp-enable-code" label="Authenticator code">
-                  {(field) => (
-                    <Input
-                      {...field}
-                      value={totpCode}
-                      onChange={(event) => setTotpCode(event.target.value)}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                    />
-                  )}
-                </FormField>
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    disabled={totpBusy || totpCode.length !== 6}
-                    onClick={() => void handleEnableTotp()}
-                  >
-                    {totpBusy ? "Enabling…" : "Confirm and enable"}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={totpBusy}
-                    onClick={() => {
-                      void apiDelete("/auth/totp/setup")
-                        .then(() => setTotpSetup(null))
-                        .catch((cause) =>
-                          toast({
-                            title: "Could not cancel setup",
-                            description: errorMessage(cause),
-                            variant: "error",
-                          }),
-                        );
-                    }}
-                  >
-                    Cancel setup
-                  </Button>
-                </div>
+                <p className="mt-1 text-body-sm text-muted">
+                  IP {session.ip || "Unavailable"} · Last active{" "}
+                  {`${new Date(session.lastUsedAt).toISOString().replace("T", " ").slice(0, 19)} UTC`}
+                </p>
               </div>
-            ) : totpEnabled ? (
-              <div className="mt-5 space-y-4">
-                <Badge variant="success">Enabled</Badge>
-                {recoveryCodes.length ? (
-                  <div className="rounded-md border border-warning/40 bg-warning/5 p-4">
-                    <p className="text-label-md text-ink">
-                      Save these recovery codes now. They will not be shown again.
-                    </p>
-                    <pre className="mt-3 grid grid-cols-2 gap-2 whitespace-pre-wrap font-mono text-body-sm text-ink">
-                      {recoveryCodes.join("\n")}
-                    </pre>
-                    <Button
-                      className="mt-3"
-                      variant="secondary"
-                      onClick={() => void handleCopyRecoveryCodes()}
-                    >
-                      Copy and hide recovery codes
-                    </Button>
-                  </div>
-                ) : null}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField id="totp-disable-password" label="Current password">
-                    {(field) => (
-                      <Input
-                        {...field}
-                        type="password"
-                        autoComplete="current-password"
-                        value={totpPassword}
-                        onChange={(event) => setTotpPassword(event.target.value)}
-                      />
-                    )}
-                  </FormField>
-                  <FormField id="totp-disable-code" label="Authenticator or recovery code">
-                    {(field) => (
-                      <Input
-                        {...field}
-                        value={totpCode}
-                        onChange={(event) => setTotpCode(event.target.value)}
-                        autoComplete="one-time-code"
-                        autoCapitalize="characters"
-                      />
-                    )}
-                  </FormField>
-                </div>
+              <Button
+                variant="tertiary"
+                size="sm"
+                disabled={revokingSessionId === session.id}
+                onClick={() => void handleRevokeSession(session)}
+              >
+                <LogOut aria-hidden="true" className="size-4" />
+                {revokingSessionId === session.id ? "Signing out…" : "Sign out"}
+              </Button>
+            </li>
+          ))}
+          {!sessionsLoading && sessions.length === 0 ? (
+            <li className="py-4 text-body-sm text-muted">No active devices found.</li>
+          ) : null}
+        </ul>
+      </Card>
+
+      {/* Admin / Staff Two-Factor Authentication Card */}
+      {isAdminAccount ? (
+        <Card padding="md" className="rounded-2xl">
+          <h2 className="text-h3 font-semibold">Admin Two-Factor Authentication</h2>
+          <p className="mt-2 text-body-sm text-muted">
+            Protect admin sign-in with a time-based authenticator code. Save recovery codes
+            somewhere secure; each code works once.
+          </p>
+          {totpLoading ? (
+            <p className="mt-4 text-body-sm text-muted">Checking two-factor status…</p>
+          ) : totpSetup ? (
+            <div className="mt-5 space-y-4">
+              <p className="text-body-sm text-muted">
+                Add this key to your authenticator app, then enter its current six-digit code. Setup
+                expires at {new Date(totpSetup.expiresAt).toLocaleTimeString()}.
+              </p>
+              <code className="block break-all rounded-md bg-page p-3 text-body-sm text-ink">
+                {totpSetup.secret}
+              </code>
+              <FormField id="totp-enable-code" label="Authenticator code">
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={totpCode}
+                    onChange={(event) => setTotpCode(event.target.value)}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                  />
+                )}
+              </FormField>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  disabled={totpBusy || totpCode.length !== 6}
+                  onClick={() => void handleEnableTotp()}
+                >
+                  {totpBusy ? "Enabling…" : "Confirm and enable"}
+                </Button>
                 <Button
                   variant="secondary"
-                  disabled={totpBusy || !totpPassword || !totpCode}
-                  onClick={() => void handleDisableTotp()}
+                  disabled={totpBusy}
+                  onClick={() => {
+                    void apiDelete("/auth/totp/setup")
+                      .then(() => setTotpSetup(null))
+                      .catch((cause) =>
+                        toast({
+                          title: "Could not cancel setup",
+                          description: errorMessage(cause),
+                          variant: "error",
+                        }),
+                      );
+                  }}
                 >
-                  {totpBusy ? "Disabling…" : "Disable two-factor authentication"}
+                  Cancel setup
                 </Button>
               </div>
-            ) : (
-              <div className="mt-5 flex flex-wrap items-end gap-3">
-                <FormField id="totp-setup-password" label="Confirm current password">
+            </div>
+          ) : totpEnabled ? (
+            <div className="mt-5 space-y-4">
+              <Badge variant="success">Enabled</Badge>
+              {recoveryCodes.length ? (
+                <div className="rounded-md border border-warning/40 bg-warning/5 p-4">
+                  <p className="text-label-md text-ink">
+                    Save these recovery codes now. They will not be shown again.
+                  </p>
+                  <pre className="mt-3 grid grid-cols-2 gap-2 whitespace-pre-wrap font-mono text-body-sm text-ink">
+                    {recoveryCodes.join("\n")}
+                  </pre>
+                  <Button
+                    className="mt-3"
+                    variant="secondary"
+                    onClick={() => void handleCopyRecoveryCodes()}
+                  >
+                    Copy and hide recovery codes
+                  </Button>
+                </div>
+              ) : null}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField id="totp-disable-password" label="Current password">
                   {(field) => (
                     <Input
                       {...field}
@@ -928,16 +904,49 @@ export default function AccountPage() {
                     />
                   )}
                 </FormField>
-                <Button
-                  disabled={totpBusy || !totpPassword}
-                  onClick={() => void handleStartTotpSetup()}
-                >
-                  {totpBusy ? "Starting…" : "Set up authenticator"}
-                </Button>
+                <FormField id="totp-disable-code" label="Authenticator or recovery code">
+                  {(field) => (
+                    <Input
+                      {...field}
+                      value={totpCode}
+                      onChange={(event) => setTotpCode(event.target.value)}
+                      autoComplete="one-time-code"
+                      autoCapitalize="characters"
+                    />
+                  )}
+                </FormField>
               </div>
-            )}
-          </Card>
-        ) : null}
+              <Button
+                variant="secondary"
+                disabled={totpBusy || !totpPassword || !totpCode}
+                onClick={() => void handleDisableTotp()}
+              >
+                {totpBusy ? "Disabling…" : "Disable two-factor authentication"}
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-5 flex flex-wrap items-end gap-3">
+              <FormField id="totp-setup-password" label="Confirm current password">
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="password"
+                    autoComplete="current-password"
+                    value={totpPassword}
+                    onChange={(event) => setTotpPassword(event.target.value)}
+                  />
+                )}
+              </FormField>
+              <Button
+                disabled={totpBusy || !totpPassword}
+                onClick={() => void handleStartTotpSetup()}
+              >
+                {totpBusy ? "Starting…" : "Set up authenticator"}
+              </Button>
+            </div>
+          )}
+        </Card>
+      ) : null}
     </div>
   );
 }

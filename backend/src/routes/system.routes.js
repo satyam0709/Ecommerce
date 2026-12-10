@@ -961,14 +961,22 @@ homepageRouter.get("/", async (req, res) => {
   };
 
   const countMap = new Map(productCounts.map((c) => [String(c._id), c.count]));
+  const rolledUpCountMap = new Map();
   const buildTree = (parentId) =>
     allCategories
       .filter((item) => String(item.parentId ?? "null") === String(parentId))
-      .map((item) => ({
-        ...item,
-        productCount: countMap.get(String(item._id)) ?? 0,
-        children: buildTree(String(item._id)),
-      }));
+      .map((item) => {
+        const children = buildTree(String(item._id));
+        const directCount = countMap.get(String(item._id)) ?? 0;
+        const childCount = children.reduce((sum, child) => sum + child.productCount, 0);
+        const productCount = directCount + childCount;
+        rolledUpCountMap.set(String(item._id), productCount);
+        return {
+          ...item,
+          productCount,
+          children,
+        };
+      });
   const categoryTree = buildTree(null);
 
   const findCategoryIds = (needle) =>
@@ -976,16 +984,19 @@ homepageRouter.get("/", async (req, res) => {
       .filter((c) => `${c.slug} ${c.name}`.toLowerCase().includes(needle))
       .map((c) => c._id);
 
-  const [menCatIds, womenCatIds, kidsCatIds] = [
+  const [menCatIds, womenCatIds, girlsCatIds, boysCatIds, kidsParentIds] = [
     findCategoryIds("men").filter((id) => {
       const cat = allCategories.find((c) => String(c._id) === String(id));
       return cat && !`${cat.slug} ${cat.name}`.toLowerCase().includes("women");
     }),
     findCategoryIds("women"),
+    findCategoryIds("girl"),
+    findCategoryIds("boy"),
     findCategoryIds("kid"),
   ];
+  const kidsCatIds = [...new Set([...kidsParentIds, ...boysCatIds])];
 
-  const [menProducts, womenProducts, kidsProducts] = await Promise.all([
+  const [menProducts, womenProducts, kidsProducts, girlsProducts] = await Promise.all([
     menCatIds.length
       ? Product.find({
           isActive: true,
@@ -1006,6 +1017,15 @@ homepageRouter.get("/", async (req, res) => {
       ? Product.find({
           isActive: true,
           $or: [{ categoryId: { $in: kidsCatIds } }, { subcategoryId: { $in: kidsCatIds } }],
+          ...(girlsCatIds.length ? { categoryId: { $nin: girlsCatIds } } : {}),
+        })
+          .limit(3)
+          .lean()
+      : Promise.resolve([]),
+    girlsCatIds.length
+      ? Product.find({
+          isActive: true,
+          $or: [{ categoryId: { $in: girlsCatIds } }, { subcategoryId: { $in: girlsCatIds } }],
         })
           .limit(3)
           .lean()
@@ -1018,7 +1038,10 @@ homepageRouter.get("/", async (req, res) => {
     newArrivals,
     bestSellers,
     trending,
-    categories: categories.map((c) => ({ ...c, productCount: countMap.get(String(c._id)) ?? 0 })),
+    categories: categories.map((c) => ({
+      ...c,
+      productCount: rolledUpCountMap.get(String(c._id)) ?? countMap.get(String(c._id)) ?? 0,
+    })),
     categoryTree,
     brands,
     offers,
@@ -1027,6 +1050,7 @@ homepageRouter.get("/", async (req, res) => {
       men: menProducts.length ? menProducts : featured.slice(0, 3),
       women: womenProducts.length ? womenProducts : newArrivals.slice(0, 3),
       kids: kidsProducts.length ? kidsProducts : trending.slice(0, 3),
+      girls: girlsProducts.length ? girlsProducts : [],
     },
     reviews,
     reviewStats,

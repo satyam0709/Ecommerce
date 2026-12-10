@@ -2,7 +2,7 @@
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Tag } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ProductPlaceholder, resolveImage } from "@/components/product/ProductCard";
+import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -103,7 +103,8 @@ export default function CartPage() {
 
             <ul className="divide-y divide-line">
               {cart.items.map((item) => {
-                const image = resolveImage(item.image);
+                const fallbackImage = getFallbackProductImage(item);
+                const image = resolveImage(item.image) || fallbackImage;
                 const lineBusy = busyItem === item.id;
                 return (
                   <li
@@ -112,12 +113,18 @@ export default function CartPage() {
                   >
                     <div className="flex min-w-0 items-center gap-4">
                       <div className="relative size-20 shrink-0 overflow-hidden rounded-md border border-line bg-section">
-                        {image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={image} alt={item.name} className="size-full object-cover" />
-                        ) : (
-                          <ProductPlaceholder name={item.name} />
-                        )}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={image}
+                          alt={item.name}
+                          onError={(event) => {
+                            const img = event.currentTarget;
+                            if (img.dataset.fallbackApplied) return;
+                            img.dataset.fallbackApplied = "1";
+                            img.src = fallbackImage;
+                          }}
+                          className="size-full object-cover object-[50%_20%]"
+                        />
                       </div>
                       <div className="min-w-0">
                         <Link

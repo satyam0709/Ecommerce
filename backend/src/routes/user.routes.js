@@ -17,11 +17,18 @@ import { Order } from "../models/commerce.js";
 import { Role, Session, User } from "../models/index.js";
 export const userRouter = Router();
 const admin = [requireAuth, requireAdmin];
+const requireSuperadminOrViewerRead = (req, res, next) => {
+  if (req.user?.role === "viewer" && req.method === "GET") {
+    requirePermission("roles", "view")(req, res, next);
+    return;
+  }
+  requireSuperadmin(req, res, next);
+};
 userRouter.use(
   "/roles",
   requireAuth,
   requireAdmin,
-  requireSuperadmin,
+  requireSuperadminOrViewerRead,
   crudRouter({
     model: Role,
     module: "roles",
@@ -41,9 +48,15 @@ userRouter.use(
     searchFields: ["name", "slug"],
   }),
 );
-userRouter.get("/permissions", requireAuth, requireAdmin, requireSuperadmin, (req, res) => {
-  ok(res, req, { modules: SYSTEM_ROLES, available: allPermissions() });
-});
+userRouter.get(
+  "/permissions",
+  requireAuth,
+  requireAdmin,
+  requireSuperadminOrViewerRead,
+  (req, res) => {
+    ok(res, req, { modules: SYSTEM_ROLES, available: allPermissions() });
+  },
+);
 const listUsers = async (req, res, roleFilter) => {
   const pagination = paginationFrom(req, { createdAt: -1 });
   const query = { role: roleFilter };

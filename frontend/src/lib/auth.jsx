@@ -9,7 +9,7 @@ import {
   setAdminRouteHint,
   setTokens,
 } from "@/lib/api";
-const ADMIN_ROLES = ["staff", "manager", "admin", "superadmin"];
+const ADMIN_ROLES = ["staff", "manager", "admin", "superadmin", "viewer"];
 const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);

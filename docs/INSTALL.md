@@ -54,6 +54,7 @@ Important environment variables:
 | `GOOGLE_CLIENT_ID`                                                                   | Backend audience allowed for Google ID tokens                                                    | unset                                          |
 | `APP_URL`                                                                            | Storefront origin used in payment return URLs                                                    | `http://localhost:3000`                        |
 | `INSTALLATION_SETUP_TOKEN`                                                           | One-time secret required to initialize the first administrator                                   | required for installation                      |
+| `SEED_VIEWER_EMAIL`, `SEED_VIEWER_PASSWORD`                                           | Optional read-only marketplace preview account; never grants create, update, delete, or export  | unset                                          |
 
 Generate a production encryption key with:
 
@@ -80,6 +81,16 @@ npm run seed
 ```
 
 Both `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` are required to create an administrator; values are never hardcoded. Without them, seeding loads demo content but creates no administrator.
+
+For an isolated marketplace preview deployment, you can also seed a read-only admin viewer:
+
+```powershell
+$env:SEED_VIEWER_EMAIL="demo@loomline.test"
+$env:SEED_VIEWER_PASSWORD="Loom-Preview-47!"
+npm run seed
+```
+
+The viewer can sign in at `/admin/login` and browse permitted admin data, but the API blocks its write requests. These credentials are examples, not defaults; replace them before publishing. Seed this account only in a demo environment populated with synthetic data, never in a production database containing real customer or payment information. Do not reuse the example password on a public deployment.
 
 Alternatively, if no super admin exists, open `http://localhost:3000/admin/installation` and use the setup wizard with the configured one-time token. The wizard creates the super admin, seeds demo content, and locks itself.
 

@@ -43,7 +43,9 @@ export function SignupForm() {
 
   const goNext = (user) =>
     router.push(
-      ["admin", "staff", "superadmin"].includes(user?.role) ? "/admin" : safeNext || "/account",
+      ["admin", "staff", "superadmin", "viewer"].includes(user?.role)
+        ? "/admin"
+        : safeNext || "/account",
     );
 
   async function handleSubmit(event) {

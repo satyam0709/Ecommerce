@@ -16,6 +16,7 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
   let adminToken;
   let staffToken;
   let userToken;
+  let viewerToken;
 
   before(async () => {
     await startDatabase();
@@ -23,6 +24,11 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
       admin: { email: "admin@loomline.test", password: "AdminPassword123!", name: "Admin One" },
       staff: { email: "staff@loomline.test", password: "StaffPassword123!", name: "Staff One" },
       user: { email: "user@loomline.test", password: "UserPassword123!", name: "User One" },
+      viewer: {
+        email: "viewer@loomline.test",
+        password: "ViewerPassword123!",
+        name: "Preview Viewer",
+      },
     });
 
     httpServer = createServer(app);
@@ -37,7 +43,7 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
     await stopDatabase();
   });
 
-  it("authenticates Admin, Staff, and User through their respective login endpoints", async () => {
+  it("authenticates Admin, Staff, User, and Viewer through their respective login endpoints", async () => {
     const adminLogin = await api
       .post("/api/v1/auth/admin/login")
       .send({ identifier: "admin@loomline.test", password: "AdminPassword123!" });
@@ -59,6 +65,18 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
     assert.equal(userLogin.body.data.user.role, "customer");
     userToken = userLogin.body.data.accessToken;
 
+    const viewerLogin = await api
+      .post("/api/v1/auth/admin/login")
+      .send({ identifier: "viewer@loomline.test", password: "ViewerPassword123!" });
+    assert.equal(viewerLogin.status, 200);
+    assert.equal(viewerLogin.body.data.user.role, "viewer");
+    assert.ok(viewerLogin.body.data.user.permissions.includes("customers:view"));
+    assert.equal(
+      viewerLogin.body.data.user.permissions.every((permission) => permission.endsWith(":view")),
+      true,
+    );
+    viewerToken = viewerLogin.body.data.accessToken;
+
     const custAdminLogin = await api
       .post("/api/v1/auth/admin/login")
       .send({ identifier: "user@loomline.test", password: "UserPassword123!" });
@@ -76,6 +94,47 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
       .send({ identifier: "staff@loomline.test", password: "StaffPassword123!" });
     assert.equal(staffViaGeneralLogin.status, 200);
     assert.equal(staffViaGeneralLogin.body.data.user.role, "staff");
+  });
+
+  it("allows the Viewer to browse admin data but blocks all write requests", async () => {
+    const dashboard = await api
+      .get("/api/v1/dashboard")
+      .set("Authorization", `Bearer ${viewerToken}`);
+    assert.equal(dashboard.status, 200);
+
+    const orders = await api
+      .get("/api/v1/orders?all=true")
+      .set("Authorization", `Bearer ${viewerToken}`);
+    assert.equal(orders.status, 200);
+
+    const orderExport = await api
+      .get("/api/v1/orders?all=true&export=csv")
+      .set("Authorization", `Bearer ${viewerToken}`);
+    assert.equal(orderExport.status, 403);
+
+    const roles = await api
+      .get("/api/v1/users/roles")
+      .set("Authorization", `Bearer ${viewerToken}`);
+    assert.equal(roles.status, 200);
+
+    const productWrite = await api
+      .post("/api/v1/products")
+      .set("Authorization", `Bearer ${viewerToken}`)
+      .send({ name: "Blocked Viewer Product" });
+    assert.equal(productWrite.status, 403);
+    assert.equal(productWrite.body.message, "This demo account is read-only");
+
+    const cartWrite = await api
+      .post("/api/v1/cart/items")
+      .set("Authorization", `Bearer ${viewerToken}`)
+      .send({});
+    assert.equal(cartWrite.status, 403);
+
+    const profileWrite = await api
+      .patch("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${viewerToken}`)
+      .send({ name: "Changed Viewer Name" });
+    assert.equal(profileWrite.status, 403);
   });
 
   it("enforces RBAC boundaries across Admin, Staff, and User", async () => {
@@ -153,6 +212,7 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
       admin: { email: "ADMIN@loomline.test", password: "NewPassword999!" },
       staff: { email: "staff@loomline.test", password: "StaffPassword123!" },
       user: { email: "user@loomline.test", password: "UserPassword123!" },
+      viewer: { email: "viewer@loomline.test", password: "ViewerPassword123!" },
     });
     assert.equal(
       secondRun.every((r) => r.status === "already exists, role verified"),
@@ -167,5 +227,13 @@ describe("Role Credentials, RBAC, and Realtime (Admin, Staff, User)", () => {
 
     const superadminRoles = await Role.countDocuments({ slug: "superadmin" });
     assert.equal(superadminRoles, 1);
+
+    await assert.rejects(
+      seedRoleAccounts({
+        viewer: { email: "admin@loomline.test", password: "CannotDemoteAdmin123!" },
+      }),
+      /already belongs to a superadmin account/u,
+    );
+    assert.equal((await User.findOne({ email: "admin@loomline.test" }).lean()).role, "superadmin");
   });
 });

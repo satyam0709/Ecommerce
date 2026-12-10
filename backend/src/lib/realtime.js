@@ -41,6 +41,9 @@ function effectivePermissions(user) {
   if (user.role === "superadmin") {
     return allPermissions();
   }
+  if (user.role === "viewer") {
+    return SYSTEM_ROLES.viewer;
+  }
   return Array.isArray(user.permissions) ? user.permissions : [];
 }
 
@@ -284,6 +287,9 @@ export async function syncUserSocketPermissions(userId) {
   }
   if (Array.isArray(user.permissions) && user.permissions.length > 0) {
     permissions = [...new Set([...permissions, ...user.permissions])];
+  }
+  if (user.role === "viewer") {
+    permissions = SYSTEM_ROLES.viewer;
   }
   const updatedUser = {
     id: String(user._id),

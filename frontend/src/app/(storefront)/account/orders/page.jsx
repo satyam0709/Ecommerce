@@ -3,7 +3,7 @@ import { Package } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { resolveImage, ProductPlaceholder } from "@/components/product/ProductCard";
+import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -149,19 +149,26 @@ export default function OrdersPage() {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex flex-wrap items-center gap-3">
                     {order.items.slice(0, 4).map((item) => {
-                      const image = resolveImage(item.image);
+                      const fallbackImage = getFallbackProductImage(item);
+                      const image = resolveImage(item.image) || fallbackImage;
                       return (
                         <div
                           key={item._id}
                           className="relative size-14 overflow-hidden rounded-md border border-line bg-section"
                           title={item.name}
                         >
-                          {image ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={image} alt={item.name} className="size-full object-cover" />
-                          ) : (
-                            <ProductPlaceholder name={item.name} />
-                          )}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={image}
+                            alt={item.name}
+                            onError={(event) => {
+                              const img = event.currentTarget;
+                              if (img.dataset.fallbackApplied) return;
+                              img.dataset.fallbackApplied = "1";
+                              img.src = fallbackImage;
+                            }}
+                            className="size-full object-cover object-[50%_20%]"
+                          />
                         </div>
                       );
                     })}

@@ -4,21 +4,13 @@ import { Check, Eye, Heart, ShoppingBag, Sparkles, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
-import { API_BASE } from "@/lib/api";
+import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
 import { triggerFlyToCart } from "@/components/ui/FlyToCart";
 import { useShop } from "@/lib/shop";
 
-/** Resolve backend upload paths (and leave external / data URLs untouched). */
-export function resolveImage(value) {
-  const image = (value ?? "").trim();
-  if (!image) return "";
-  if (image.startsWith("/uploads/")) {
-    return `${API_BASE.replace(/\/api\/v1\/?$/, "")}${image}`;
-  }
-  return image;
-}
+export { resolveImage };
 
 export function productPrice(product) {
   return Number(product.discountedPrice ?? 0) > 0
@@ -142,17 +134,28 @@ export function ProductCardSkeleton({ layout = "grid", className }) {
 export function ProductCard({ product, className, layout = "grid" }) {
   const isList = layout === "list";
   const { addToCart, addToWishlist, removeFromWishlist, wishlist } = useShop();
-  const [imageFailed, setImageFailed] = useState(false);
-  const [hoverImageFailed, setHoverImageFailed] = useState(false);
+  const [failedSrcs, setFailedSrcs] = useState({});
   const [adding, setAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
-  const image = resolveImage(product.images?.[0]);
+  const markFailed = (src) => {
+    if (!src) return;
+    setFailedSrcs((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  };
+
+  const primaryImage = resolveImage(product.images?.[0]);
+  const fallbackImage = useMemo(() => getFallbackProductImage(product), [product]);
+  const image =
+    primaryImage && !failedSrcs[primaryImage]
+      ? primaryImage
+      : fallbackImage && !failedSrcs[fallbackImage]
+        ? fallbackImage
+        : "";
   const secondaryImage = useMemo(() => {
     const second = resolveImage(product.images?.[1]);
-    if (second && second !== image) return second;
+    if (second && second !== image && !failedSrcs[second]) return second;
     return "";
-  }, [product.images, image]);
+  }, [product.images, image, failedSrcs]);
 
   const effectivePrice = productPrice(product);
   const regularPrice = Number(product.regularPrice ?? 0);
@@ -238,7 +241,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
   return (
     <article
       className={cn(
-        "group relative flex h-full overflow-hidden rounded-2xl border border-line/85 bg-surface p-2 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_18px_38px_-30px_rgb(36_36_32/0.22)] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/35 hover:shadow-[0_10px_26px_-10px_rgb(36_36_32/0.12),0_28px_56px_-28px_rgb(36_36_32/0.3)] focus-within:ring-2 focus-within:ring-accent/25",
+        "group relative flex h-full overflow-hidden rounded-2xl border border-line/85 bg-surface p-1.5 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_18px_38px_-30px_rgb(36_36_32/0.22)] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/35 hover:shadow-[0_10px_26px_-10px_rgb(36_36_32/0.12),0_28px_56px_-28px_rgb(36_36_32/0.3)] focus-within:ring-2 focus-within:ring-accent/25 sm:p-2",
         isList ? "flex-row gap-3 sm:gap-5 sm:p-3" : "flex-col",
         className,
       )}
@@ -247,32 +250,32 @@ export function ProductCard({ product, className, layout = "grid" }) {
       <div
         className={cn(
           "relative shrink-0 overflow-hidden rounded-xl border border-line/50 bg-gradient-to-b from-page/95 via-page/60 to-section/45",
-          isList ? "aspect-square w-36 sm:w-48" : "aspect-4/5 w-full",
+          isList ? "aspect-square w-28 sm:w-48" : "aspect-4/5 w-full",
         )}
       >
-        {image && !imageFailed ? (
+        {image ? (
           <>
             {/* Backend images can be data URLs or absolute URLs; next/image would need remote config. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={image}
               alt={product.name}
-              onError={() => setImageFailed(true)}
+              onError={() => markFailed(image)}
               loading="lazy"
               className={cn(
-                "size-full object-cover object-center transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]",
-                secondaryImage && !hoverImageFailed && "group-hover:opacity-0",
+                "size-full object-cover object-[50%_20%] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]",
+                secondaryImage && "group-hover:opacity-0",
               )}
             />
-            {secondaryImage && !hoverImageFailed ? (
+            {secondaryImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={secondaryImage}
                 alt=""
                 aria-hidden="true"
-                onError={() => setHoverImageFailed(true)}
+                onError={() => markFailed(secondaryImage)}
                 loading="lazy"
-                className="pointer-events-none absolute inset-0 size-full object-cover object-center opacity-0 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] group-hover:opacity-100"
+                className="pointer-events-none absolute inset-0 size-full object-cover object-[50%_20%] opacity-0 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] group-hover:opacity-100"
               />
             ) : null}
           </>
@@ -287,7 +290,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
         />
 
         {/* Curated Single-Row Status & Discount Badges */}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex max-w-[calc(100%-3.5rem)] items-center gap-1.5">
+        <div className="pointer-events-none absolute top-2 left-2 z-10 flex max-w-[calc(100%-3rem)] items-center gap-1 sm:top-2.5 sm:left-2.5 sm:max-w-[calc(100%-3.5rem)] sm:gap-1.5">
           {onSale ? <Badge variant="sale">−{discountPct}%</Badge> : null}
           {statusBadge ? (
             <Badge variant={statusBadge.variant} className="truncate">
@@ -367,7 +370,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
       <div
         className={cn(
           "flex flex-1 flex-col justify-between",
-          isList ? "py-1 pr-2" : "px-2 pt-3 pb-1.5 sm:px-2.5",
+          isList ? "py-0.5 pr-1 sm:py-1 sm:pr-2" : "px-1.5 pt-2.5 pb-1 sm:px-2.5 sm:pt-3 sm:pb-1.5",
         )}
       >
         <div>
@@ -400,8 +403,8 @@ export function ProductCard({ product, className, layout = "grid" }) {
           <Link
             href={`/product/${product.slug}`}
             className={cn(
-              "mt-1 line-clamp-2 text-label-md font-semibold tracking-[-0.01em] text-ink transition-colors duration-200 group-hover:text-accent",
-              !isList && "min-h-[2.5rem]",
+              "mt-1 line-clamp-2 text-[13px] font-semibold tracking-[-0.01em] text-ink transition-colors duration-200 group-hover:text-accent sm:text-label-md",
+              !isList && "min-h-[2.25rem] sm:min-h-[2.5rem]",
             )}
           >
             {product.name}
@@ -449,20 +452,20 @@ export function ProductCard({ product, className, layout = "grid" }) {
         </div>
 
         {/* Footer: Price Block + Refined Quick Add CTA */}
-        <div className="mt-3 border-t border-line/70 pt-3">
+        <div className="mt-2.5 border-t border-line/70 pt-2.5 sm:mt-3 sm:pt-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-label-lg font-bold tracking-tight text-ink tabular-nums">
+            <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+              <span className="text-label-md font-bold tracking-tight text-ink tabular-nums sm:text-label-lg">
                 {money(effectivePrice)}
               </span>
               {onSale ? (
-                <span className="text-body-sm text-subtle/85 line-through tabular-nums">
+                <span className="text-[11px] text-subtle/85 line-through tabular-nums sm:text-body-sm">
                   {money(regularPrice)}
                 </span>
               ) : null}
             </div>
             {onSale && savingsAmount > 0 ? (
-              <span className="rounded-md bg-highlight-soft/85 px-1.5 py-0.5 text-[10px] font-semibold text-highlight tabular-nums">
+              <span className="hidden rounded-md bg-highlight-soft/85 px-1.5 py-0.5 text-[10px] font-semibold text-highlight tabular-nums sm:inline-block">
                 Save {money(savingsAmount)}
               </span>
             ) : null}
@@ -476,7 +479,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
               stock <= 0 ? `${product.name} is out of stock` : `Add ${product.name} to cart`
             }
             className={cn(
-              "mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3.5 text-label-sm font-semibold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50",
+              "mt-2.5 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:mt-3 sm:min-h-10 sm:gap-2 sm:px-3.5 sm:text-label-sm",
               justAdded
                 ? "border border-success bg-success text-white shadow-xs"
                 : "border border-line-strong/80 bg-page/75 text-ink shadow-2xs group-hover:border-inverse group-hover:bg-inverse group-hover:text-on-inverse hover:!border-accent hover:!bg-accent hover:!text-on-accent hover:shadow-sm",

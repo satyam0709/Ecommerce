@@ -64,7 +64,7 @@ const PRODUCTS = [
     discounted: 499,
     category: "T-Shirts",
     brand: "Loom & Line",
-    images: ["/images/products/men/Tshirt"],
+    images: ["/images/products/men/tshirt.webp"],
     shortDescription: "Soft-touch everyday cotton t-shirt with a clean modern fit.",
     description:
       "<p>Crafted for effortless daily wear, this breathable cotton tee features a tailored shoulder seam and smooth finish.</p>",
@@ -88,7 +88,7 @@ const PRODUCTS = [
     discounted: 2199,
     category: "Jackets",
     brand: "MCS",
-    images: ["/images/products/men/jacket"],
+    images: ["/images/products/men/jacket.webp"],
     shortDescription: "Weather-ready structured utility jacket with clean front placket.",
     description:
       "<p>Built for transitional weather, this men's utility jacket features durable woven cotton twill, reinforced stitching, and deep functional pockets.</p>",
@@ -100,7 +100,7 @@ const PRODUCTS = [
     discounted: 1399,
     category: "Jeans",
     brand: "Denim Co",
-    images: ["/images/products/men/jeans"],
+    images: ["/images/products/men/jeans.webp"],
     shortDescription: "Classic slim-fit stretch denim jeans with subtle vintage wash.",
     description:
       "<p>Cut with a modern tapered leg and a hint of elastane for unrestricted movement. Finished with sturdy brass hardware.</p>",
@@ -112,7 +112,7 @@ const PRODUCTS = [
     discounted: 1299,
     category: "Trousers",
     brand: "MCS",
-    images: ["/images/products/men/pant"],
+    images: ["/images/products/men/pant.webp"],
     shortDescription: "Versatile slim-tapered chino trousers in breathable stretch twill.",
     description:
       "<p>From office hours to evening plans, these tailored chinos offer a sharp silhouette and comfortable stretch cotton-twill construction.</p>",
@@ -160,7 +160,7 @@ const PRODUCTS = [
     discounted: 1099,
     category: "Shirts",
     brand: "Loom & Line",
-    images: ["/images/products/men/download (1).webp"],
+    images: ["/images/products/men/download-1.webp"],
     shortDescription: "Crisp everyday men's shirt with tailored cuffs and hem.",
     description:
       "<p>Woven for breathability and structure, this classic shirt transitions seamlessly from desk to dinner.</p>",
@@ -172,7 +172,7 @@ const PRODUCTS = [
     discounted: 799,
     category: "T-Shirts",
     brand: "Modella",
-    images: ["/images/products/men/download (2).webp"],
+    images: ["/images/products/men/download-2.webp"],
     shortDescription: "Ultra-comfortable relaxed-fit men's top for off-duty days.",
     description:
       "<p>Soft-washed jersey meets a roomy silhouette for maximum comfort at home or on the move.</p>",
@@ -282,7 +282,7 @@ const PRODUCTS = [
     discounted: 2149,
     category: "Tops",
     brand: "Monarch",
-    images: ["/images/products/women/jacket"],
+    images: ["/images/products/women/jacket.webp"],
     shortDescription: "Structured women's jacket designed for effortless layering.",
     description:
       "<p>A timeless outerwear piece with clean lapels and a tailored fit that sharpens any outfit.</p>",
@@ -294,7 +294,7 @@ const PRODUCTS = [
     discounted: 1499,
     category: "Jeans",
     brand: "Denim Co",
-    images: ["/images/products/women/jeans"],
+    images: ["/images/products/women/jeans.webp"],
     shortDescription: "Flattering high-rise women's jeans in comfortable stretch denim.",
     description:
       "<p>Designed to hold their shape while offering all-day flexibility, these high-rise jeans are an everyday essential.</p>",
@@ -306,7 +306,7 @@ const PRODUCTS = [
     discounted: 1149,
     category: "Tops",
     brand: "Loom & Line",
-    images: ["/images/products/women/shirt"],
+    images: ["/images/products/women/shirt.webp"],
     shortDescription: "Classic women's button-up shirt in breathable woven cotton.",
     description:
       "<p>Crisp, versatile, and endlessly wearable—tuck it into tailored trousers or wear it relaxed over denim.</p>",
@@ -318,7 +318,7 @@ const PRODUCTS = [
     discounted: 1199,
     category: "Tops",
     brand: "Loom & Line",
-    images: ["/images/products/women/shirt 2"],
+    images: ["/images/products/women/shirt-2.webp"],
     shortDescription: "Breezy relaxed-fit women's shirt for warm-weather sophistication.",
     description:
       "<p>Lightweight and airy, this relaxed shirt brings effortless polish to your everyday wardrobe.</p>",
@@ -330,7 +330,7 @@ const PRODUCTS = [
     discounted: 1249,
     category: "Tops",
     brand: "Modella",
-    images: ["/images/products/women/2"],
+    images: ["/images/products/women/top-2.webp"],
     shortDescription: "Elegant women's top with a refined silhouette for day-to-night wear.",
     description:
       "<p>Thoughtfully cut for a flattering fit, this signature top pairs beautifully with statement accessories.</p>",
@@ -344,7 +344,7 @@ const PRODUCTS = [
     discounted: 899,
     category: "Girls",
     brand: "Modella",
-    images: ["/images/products/girl/frock"],
+    images: ["/images/products/girl/frock.webp"],
     shortDescription: "Charming girls' frock with a comfortable cotton lining and flared skirt.",
     description:
       "<p>Made for twirling and celebrations, this girls' frock combines soft, skin-friendly cotton with a playful silhouette.</p>",
@@ -356,7 +356,7 @@ const PRODUCTS = [
     discounted: 429,
     category: "Girls",
     brand: "Loom & Line",
-    images: ["/images/products/girl/half tshirt"],
+    images: ["/images/products/girl/half-tshirt.webp"],
     shortDescription: "Soft cotton half-sleeve t-shirt for girls, built for active play.",
     description:
       "<p>Breathable, gentle on skin, and easy to wash—this everyday half-sleeve tee keeps up with every adventure.</p>",
@@ -368,7 +368,7 @@ const PRODUCTS = [
     discounted: 1099,
     category: "Girls",
     brand: "Modella",
-    images: ["/images/products/girl/jacket"],
+    images: ["/images/products/girl/jacket.webp"],
     shortDescription: "Warm and lightweight girls' jacket for breezy days.",
     description:
       "<p>Designed with a soft inner lining and smooth zipper closure to keep her cozy and comfortable outdoors.</p>",
@@ -380,7 +380,7 @@ const PRODUCTS = [
     discounted: 1249,
     category: "Girls",
     brand: "Monarch",
-    images: ["/images/products/girl/jacket 2"],
+    images: ["/images/products/girl/jacket-2.webp"],
     shortDescription: "Stylish quilted girls' jacket offering warmth without heavy bulk.",
     description:
       "<p>Padded for extra warmth with a neat, comfortable fit that layers easily over sweaters and tees.</p>",
@@ -392,7 +392,7 @@ const PRODUCTS = [
     discounted: 799,
     category: "Girls",
     brand: "Denim Co",
-    images: ["/images/products/girl/jeans"],
+    images: ["/images/products/girl/jeans.webp"],
     shortDescription: "Durable stretch-denim jeans for girls with an adjustable waistband.",
     description: "<p>Crafted from soft, flexible denim so she can move freely all day long.</p>",
   },
@@ -403,7 +403,7 @@ const PRODUCTS = [
     discounted: 399,
     category: "Girls",
     brand: "Loom & Line",
-    images: ["/images/products/girl/tshirt"],
+    images: ["/images/products/girl/tshirt.webp"],
     shortDescription: "Breathable 100% cotton girls' t-shirt in a comfortable regular fit.",
     description:
       "<p>An essential everyday tee for girls, made from combed cotton for lasting softness.</p>",
@@ -417,7 +417,7 @@ const PRODUCTS = [
     discounted: 1099,
     category: "Boys",
     brand: "MCS",
-    images: ["/images/products/kid/jacket"],
+    images: ["/images/products/kid/jacket.webp"],
     shortDescription: "Durable boys' bomber jacket with ribbed cuffs and warm lining.",
     description:
       "<p>Built for school days and weekend outings, this boys' jacket offers wind resistance and easy-zip comfort.</p>",
@@ -429,7 +429,7 @@ const PRODUCTS = [
     discounted: 1249,
     category: "Boys",
     brand: "Monarch",
-    images: ["/images/products/kid/jacket 2"],
+    images: ["/images/products/kid/jacket-2.webp"],
     shortDescription: "Insulated boys' puffer jacket for crisp mornings and chilly evenings.",
     description:
       "<p>Lightweight insulation keeps him warm without restricting movement during play.</p>",
@@ -441,7 +441,7 @@ const PRODUCTS = [
     discounted: 799,
     category: "Boys",
     brand: "Denim Co",
-    images: ["/images/products/kid/jeans"],
+    images: ["/images/products/kid/jeans.avif"],
     shortDescription: "Sturdy boys' denim jeans with reinforced knees and stretch comfort.",
     description:
       "<p>Made to handle active days, these boys' jeans pair classic five-pocket styling with soft stretch denim.</p>",
@@ -453,7 +453,7 @@ const PRODUCTS = [
     discounted: 749,
     category: "Boys",
     brand: "Loom & Line",
-    images: ["/images/products/kid/shirt"],
+    images: ["/images/products/kid/shirt.webp"],
     shortDescription: "Crisp cotton button-down shirt for boys, ideal for family occasions.",
     description:
       "<p>Soft-washed cotton keeps him comfortable while looking sharp for parties, school events, and outings.</p>",
@@ -465,7 +465,7 @@ const PRODUCTS = [
     discounted: 349,
     category: "Boys",
     brand: "Loom & Line",
-    images: ["/images/products/kid/thsirt"],
+    images: ["/images/products/kid/tshirt.webp"],
     shortDescription: "Soft, breathable cotton t-shirt for boys in a classic crewneck cut.",
     description:
       "<p>Lightweight jersey knit that stays soft and comfortable from morning to bedtime.</p>",
@@ -477,7 +477,7 @@ const PRODUCTS = [
     discounted: 949,
     category: "Boys",
     brand: "Modella",
-    images: ["/images/products/kid/OIP.webp"],
+    images: ["/images/products/kid/shirt.webp", "/images/products/kid/jacket.webp"],
     shortDescription: "Coordinated boys' casual outfit crafted from soft cotton-blend fabric.",
     description:
       "<p>Easy to wear and built for play, this boys' weekend set delivers effortless style and all-day comfort.</p>",
@@ -773,11 +773,11 @@ export async function seedEmailTemplates() {
 
 /**
  * Idempotently seeds system roles (by unique slug) and one credential each for
- * Super Admin, Staff, and Customer.
+ * Super Admin, Staff, Customer, and optional read-only Viewer.
  * - Preserves existing roles and permissions ($setOnInsert).
  * - Never overwrites existing user passwords; only ensures role & roleRef assignment.
  */
-export async function seedRoleAccounts({ admin, staff, user } = {}) {
+export async function seedRoleAccounts({ admin, staff, user, viewer } = {}) {
   const roleEntries = [...Object.entries(SYSTEM_ROLES), ["customer", []]];
   const roleMap = new Map();
   for (const [key, permissions] of roleEntries) {
@@ -798,6 +798,12 @@ export async function seedRoleAccounts({ admin, staff, user } = {}) {
         },
         { upsert: true, returnDocument: "after" },
       );
+    } else if (key === "viewer") {
+      roleDoc = await Role.findOneAndUpdate(
+        { slug },
+        { $set: { name: displayName, permissions, isSystem: true, isActive: true } },
+        { returnDocument: "after" },
+      );
     }
     roleMap.set(slug, roleDoc);
   }
@@ -806,6 +812,7 @@ export async function seedRoleAccounts({ admin, staff, user } = {}) {
     { label: "Admin", spec: admin, role: "superadmin", defaultName: "Store Admin" },
     { label: "Staff", spec: staff, role: "staff", defaultName: "Store Staff" },
     { label: "Customer", spec: user, role: "customer", defaultName: "Store Customer" },
+    { label: "Read-only viewer", spec: viewer, role: "viewer", defaultName: "Store Demo Viewer" },
   ];
 
   const results = [];
@@ -821,6 +828,11 @@ export async function seedRoleAccounts({ admin, staff, user } = {}) {
     const existing = await User.findOne({ email });
 
     if (existing) {
+      if (role === "viewer" && existing.role !== "viewer") {
+        throw new Error(
+          `Cannot seed the read-only viewer: ${email} already belongs to a ${existing.role} account.`,
+        );
+      }
       const updates = {};
       if (existing.role !== role) {
         updates.role = role;
@@ -833,6 +845,9 @@ export async function seedRoleAccounts({ admin, staff, user } = {}) {
       }
       if (!existing.isActive) {
         updates.isActive = true;
+      }
+      if (role === "viewer" && Array.isArray(existing.permissions) && existing.permissions.length) {
+        updates.permissions = [];
       }
       if (Object.keys(updates).length > 0) {
         await User.updateOne({ _id: existing._id }, { $set: updates });

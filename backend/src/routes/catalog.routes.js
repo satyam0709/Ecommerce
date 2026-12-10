@@ -40,7 +40,9 @@ categoryRouter.get("/", optionalAuth, async (req, res) => {
   } else {
     filter.parentId = parent;
   }
-  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  const isAdmin = ["admin", "staff", "manager", "superadmin", "viewer"].includes(
+    req.user?.role ?? "",
+  );
   if (isAdmin && req.query.isActive !== undefined) {
     filter.isActive = String(req.query.isActive) === "true";
   } else if (!isAdmin) {
@@ -156,7 +158,9 @@ const brandSchema = z
   .passthrough();
 brandRouter.get("/", optionalAuth, async (req, res) => {
   const filter = {};
-  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  const isAdmin = ["admin", "staff", "manager", "superadmin", "viewer"].includes(
+    req.user?.role ?? "",
+  );
   if (isAdmin && req.query.isActive !== undefined) {
     filter.isActive = String(req.query.isActive) === "true";
   } else if (!isAdmin) {
@@ -323,7 +327,9 @@ async function assertUniqueVariants(variants, productSku, excludeProductId = nul
 productRouter.get("/", optionalAuth, async (req, res) => {
   const query = req.query;
   const filter = {};
-  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  const isAdmin = ["admin", "staff", "manager", "superadmin", "viewer"].includes(
+    req.user?.role ?? "",
+  );
   if (isAdmin) {
     if (query.isActive === "true") filter.isActive = true;
     else if (query.isActive === "false") filter.isActive = false;
@@ -403,7 +409,9 @@ productRouter.get("/", optionalAuth, async (req, res) => {
 });
 productRouter.get("/:id", optionalAuth, async (req, res) => {
   const product = await Product.findOne(identifierFilter(req.params.id));
-  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  const isAdmin = ["admin", "staff", "manager", "superadmin", "viewer"].includes(
+    req.user?.role ?? "",
+  );
   if (!product || (!isAdmin && !product.isActive)) {
     throw AppError.notFound("Product not found");
   }

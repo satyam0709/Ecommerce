@@ -22,7 +22,7 @@ const userSchema = new Schema(
     passwordHash: { type: String, default: "" },
     role: {
       type: String,
-      enum: ["customer", "staff", "manager", "admin", "superadmin"],
+      enum: ["customer", "staff", "manager", "admin", "superadmin", "viewer"],
       default: "customer",
       index: true,
     },

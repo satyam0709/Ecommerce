@@ -22,7 +22,7 @@
 
 ## Admin panel
 
-Sign in with an admin/staff account; customers are redirected to the storefront. Every module is available from the sidebar.
+Sign in with an admin/staff account; customers are redirected to the storefront. Every module is available from the sidebar. An optional CodeCanyon `viewer` account can inspect admin screens in read-only mode; its write requests are rejected by the API.
 
 | Area | What you can do |
 | ---- | --------------- |

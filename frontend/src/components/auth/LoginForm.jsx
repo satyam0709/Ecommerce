@@ -47,7 +47,7 @@ export function LoginForm({ adminOnly = false }) {
 
   const goNext = (signedInUser) => {
     const role = signedInUser?.role ?? user?.role;
-    const isStaffOrAdmin = ["staff", "manager", "admin", "superadmin"].includes(role);
+    const isStaffOrAdmin = ["staff", "manager", "admin", "superadmin", "viewer"].includes(role);
     if (adminOnly || isStaffOrAdmin) {
       router.replace(adminNext);
       return;

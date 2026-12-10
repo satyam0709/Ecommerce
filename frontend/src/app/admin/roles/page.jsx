@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { apiDelete, apiGet, apiList, apiPatch, apiPost, errorMessage } from "@/lib/api";
 import { titleCase } from "@/lib/format";
+import { useAuth } from "@/lib/auth";
 const emptyRoleForm = {
   name: "",
   slug: "",
@@ -110,6 +111,8 @@ function PermissionPicker({ available, selected, onChange }) {
 }
 export default function AdminRolesPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const canManage = user?.role === "superadmin";
   const [available, setAvailable] = useState([]);
   const [roles, setRoles] = useState([]);
   const [staff, setStaff] = useState([]);
@@ -312,7 +315,11 @@ export default function AdminRolesPage() {
       <PageHeader
         eyebrow="System"
         title="Roles & staff"
-        description="Define permission sets and manage back-office accounts."
+        description={
+          canManage
+            ? "Define permission sets and manage back-office accounts."
+            : "View role permissions and back-office accounts."
+        }
       />
 
       <section className="space-y-4">
@@ -323,9 +330,11 @@ export default function AdminRolesPage() {
               {roles.length} role{roles.length === 1 ? "" : "s"} configured
             </p>
           </div>
-          <Button size="sm" onClick={openRoleCreate}>
-            <Plus aria-hidden="true" className="size-4" /> Add role
-          </Button>
+          {canManage ? (
+            <Button size="sm" onClick={openRoleCreate}>
+              <Plus aria-hidden="true" className="size-4" /> Add role
+            </Button>
+          ) : null}
         </div>
 
         <Card padding="none" className="overflow-hidden">
@@ -337,19 +346,19 @@ export default function AdminRolesPage() {
                   <th className={tableHead}>Slug</th>
                   <th className={tableHead}>Permissions</th>
                   <th className={tableHead}>Status</th>
-                  <th className={`${tableHead} text-right`}>Actions</th>
+                  {canManage ? <th className={`${tableHead} text-right`}>Actions</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-muted">
+                    <td colSpan={canManage ? 5 : 4} className="px-4 py-10 text-center text-muted">
                       Loading roles…
                     </td>
                   </tr>
                 ) : roles.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-muted">
+                    <td colSpan={canManage ? 5 : 4} className="px-4 py-10 text-center text-muted">
                       No roles found.
                     </td>
                   </tr>
@@ -377,27 +386,29 @@ export default function AdminRolesPage() {
                           {role.isActive === false ? "Inactive" : "Active"}
                         </Badge>
                       </td>
-                      <td className={`${tableCell} text-right`}>
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Edit ${role.name ?? "role"}`}
-                            onClick={() => openRoleEdit(role)}
-                          >
-                            <Pencil aria-hidden="true" className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Delete ${role.name ?? "role"}`}
-                            disabled={Boolean(role.isSystem)}
-                            onClick={() => void deleteRole(role)}
-                          >
-                            <Trash2 aria-hidden="true" className="size-4 text-danger" />
-                          </Button>
-                        </div>
-                      </td>
+                      {canManage ? (
+                        <td className={`${tableCell} text-right`}>
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Edit ${role.name ?? "role"}`}
+                              onClick={() => openRoleEdit(role)}
+                            >
+                              <Pencil aria-hidden="true" className="size-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Delete ${role.name ?? "role"}`}
+                              disabled={Boolean(role.isSystem)}
+                              onClick={() => void deleteRole(role)}
+                            >
+                              <Trash2 aria-hidden="true" className="size-4 text-danger" />
+                            </Button>
+                          </div>
+                        </td>
+                      ) : null}
                     </tr>
                   ))
                 )}
@@ -415,9 +426,11 @@ export default function AdminRolesPage() {
               {staff.length} account{staff.length === 1 ? "" : "s"}
             </p>
           </div>
-          <Button size="sm" onClick={openStaffCreate}>
-            <Plus aria-hidden="true" className="size-4" /> Add staff
-          </Button>
+          {canManage ? (
+            <Button size="sm" onClick={openStaffCreate}>
+              <Plus aria-hidden="true" className="size-4" /> Add staff
+            </Button>
+          ) : null}
         </div>
 
         <Card padding="none" className="overflow-hidden">
@@ -429,19 +442,19 @@ export default function AdminRolesPage() {
                   <th className={tableHead}>Role</th>
                   <th className={tableHead}>Permissions</th>
                   <th className={tableHead}>Status</th>
-                  <th className={`${tableHead} text-right`}>Actions</th>
+                  {canManage ? <th className={`${tableHead} text-right`}>Actions</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-muted">
+                    <td colSpan={canManage ? 5 : 4} className="px-4 py-10 text-center text-muted">
                       Loading staff…
                     </td>
                   </tr>
                 ) : staff.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-muted">
+                    <td colSpan={canManage ? 5 : 4} className="px-4 py-10 text-center text-muted">
                       No staff accounts found.
                     </td>
                   </tr>
@@ -477,38 +490,40 @@ export default function AdminRolesPage() {
                             : "Active"}
                         </Badge>
                       </td>
-                      <td className={`${tableCell} text-right`}>
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Edit ${person.name ?? "account"}`}
-                            onClick={() => openStaffEdit(person)}
-                          >
-                            <Pencil aria-hidden="true" className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Change password for ${person.name ?? "account"}`}
-                            onClick={() => {
-                              setPasswordTarget(person);
-                              setPassword("");
-                            }}
-                          >
-                            <KeyRound aria-hidden="true" className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Delete ${person.name ?? "account"}`}
-                            disabled={person.role === "superadmin"}
-                            onClick={() => void deleteStaff(person)}
-                          >
-                            <Trash2 aria-hidden="true" className="size-4 text-danger" />
-                          </Button>
-                        </div>
-                      </td>
+                      {canManage ? (
+                        <td className={`${tableCell} text-right`}>
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Edit ${person.name ?? "account"}`}
+                              onClick={() => openStaffEdit(person)}
+                            >
+                              <Pencil aria-hidden="true" className="size-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Change password for ${person.name ?? "account"}`}
+                              onClick={() => {
+                                setPasswordTarget(person);
+                                setPassword("");
+                              }}
+                            >
+                              <KeyRound aria-hidden="true" className="size-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Delete ${person.name ?? "account"}`}
+                              disabled={person.role === "superadmin"}
+                              onClick={() => void deleteStaff(person)}
+                            >
+                              <Trash2 aria-hidden="true" className="size-4 text-danger" />
+                            </Button>
+                          </div>
+                        </td>
+                      ) : null}
                     </tr>
                   ))
                 )}
@@ -518,319 +533,330 @@ export default function AdminRolesPage() {
         </Card>
       </section>
 
-      <Modal
-        open={roleModalOpen}
-        onClose={() => setRoleModalOpen(false)}
-        title={roleEditing ? "Edit role" : "Add role"}
-        description="Grant only the permissions this role needs."
-        size="lg"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setRoleModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button disabled={roleSaving || !roleForm.name.trim()} onClick={() => void saveRole()}>
-              {roleSaving ? "Saving…" : "Save role"}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="role-name" className="block text-label-md text-ink">
-                Name <span className="text-danger">*</span>
-              </label>
-              <Input
-                id="role-name"
-                value={roleForm.name}
-                onChange={(event) =>
-                  setRoleForm((current) => ({ ...current, name: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="role-slug" className="block text-label-md text-ink">
-                Slug
-              </label>
-              <Input
-                id="role-slug"
-                value={roleForm.slug}
-                disabled={Boolean(roleEditing)}
-                placeholder="store-manager"
-                onChange={(event) =>
-                  setRoleForm((current) => ({ ...current, slug: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="role-description" className="block text-label-md text-ink">
-                Description
-              </label>
-              <Textarea
-                id="role-description"
-                rows={2}
-                value={roleForm.description}
-                onChange={(event) =>
-                  setRoleForm((current) => ({ ...current, description: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <span className="block text-label-md text-ink">Status</span>
-              <div className="flex h-11 items-center justify-between gap-3 rounded-full border border-line bg-surface px-4">
-                <span className="text-body text-muted">
-                  {roleForm.isActive ? "Active" : "Inactive"}
-                </span>
-                <Switch
-                  checked={roleForm.isActive}
-                  onCheckedChange={(checked) =>
-                    setRoleForm((current) => ({ ...current, isActive: checked }))
-                  }
-                  label="Role active"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-label-md text-ink">Permissions</p>
-              <Badge variant="default">{roleForm.permissions.length} selected</Badge>
-            </div>
-            <PermissionPicker
-              available={available}
-              selected={roleForm.permissions}
-              onChange={(permissions) => setRoleForm((current) => ({ ...current, permissions }))}
-            />
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        open={staffModalOpen}
-        onClose={() => setStaffModalOpen(false)}
-        title={staffEditing ? "Edit staff account" : "Add staff account"}
-        description="Assign a role and fine-grained permissions for back-office access."
-        size="lg"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setStaffModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                staffSaving ||
-                !staffForm.name.trim() ||
-                (!staffEditing && (!staffForm.email.trim() || staffForm.password.length < 8))
-              }
-              onClick={() => void saveStaff()}
-            >
-              {staffSaving ? "Saving…" : "Save account"}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="staff-name" className="block text-label-md text-ink">
-                Name <span className="text-danger">*</span>
-              </label>
-              <Input
-                id="staff-name"
-                value={staffForm.name}
-                onChange={(event) =>
-                  setStaffForm((current) => ({ ...current, name: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="staff-email" className="block text-label-md text-ink">
-                Email
-              </label>
-              <Input
-                id="staff-email"
-                type="email"
-                value={staffForm.email}
-                disabled={Boolean(staffEditing)}
-                onChange={(event) =>
-                  setStaffForm((current) => ({ ...current, email: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="staff-password" className="block text-label-md text-ink">
-                Password
-              </label>
-              <Input
-                id="staff-password"
-                type="password"
-                value={staffForm.password}
-                disabled={Boolean(staffEditing)}
-                placeholder={
-                  staffEditing ? "Use the key button to change" : "At least 8 characters"
-                }
-                onChange={(event) =>
-                  setStaffForm((current) => ({ ...current, password: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="staff-mobile" className="block text-label-md text-ink">
-                Mobile
-              </label>
-              <Input
-                id="staff-mobile"
-                value={staffForm.mobile}
-                onChange={(event) =>
-                  setStaffForm((current) => ({ ...current, mobile: event.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="staff-role" className="block text-label-md text-ink">
-                Account type
-              </label>
-              <Select
-                id="staff-role"
-                value={staffForm.role}
-                onChange={(event) =>
-                  setStaffForm((current) => ({
-                    ...current,
-                    role: event.target.value === "admin" ? "admin" : "staff",
-                  }))
-                }
-              >
-                <option value="staff">Staff</option>
-                <option value="admin">Admin</option>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="staff-role-ref" className="block text-label-md text-ink">
-                Role
-              </label>
-              <Select
-                id="staff-role-ref"
-                value={staffForm.roleRef}
-                onChange={(event) =>
-                  setStaffForm((current) => ({ ...current, roleRef: event.target.value }))
-                }
-              >
-                <option value="">No role assigned</option>
-                {roles
-                  .filter((role) => role.isActive !== false)
-                  .map((role) => (
-                    <option
-                      key={String(role._id ?? role.slug ?? role.name)}
-                      value={String(role._id ?? "")}
-                    >
-                      {role.name ?? role.slug ?? "Unnamed role"}
-                    </option>
-                  ))}
-              </Select>
-            </div>
-            {staffEditing ? (
+      {canManage ? (
+        <>
+          <Modal
+            open={roleModalOpen}
+            onClose={() => setRoleModalOpen(false)}
+            title={roleEditing ? "Edit role" : "Add role"}
+            description="Grant only the permissions this role needs."
+            size="lg"
+            footer={
               <>
+                <Button variant="secondary" onClick={() => setRoleModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  disabled={roleSaving || !roleForm.name.trim()}
+                  onClick={() => void saveRole()}
+                >
+                  {roleSaving ? "Saving…" : "Save role"}
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <span className="block text-label-md text-ink">Account active</span>
+                  <label htmlFor="role-name" className="block text-label-md text-ink">
+                    Name <span className="text-danger">*</span>
+                  </label>
+                  <Input
+                    id="role-name"
+                    value={roleForm.name}
+                    onChange={(event) =>
+                      setRoleForm((current) => ({ ...current, name: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="role-slug" className="block text-label-md text-ink">
+                    Slug
+                  </label>
+                  <Input
+                    id="role-slug"
+                    value={roleForm.slug}
+                    disabled={Boolean(roleEditing)}
+                    placeholder="store-manager"
+                    onChange={(event) =>
+                      setRoleForm((current) => ({ ...current, slug: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="role-description" className="block text-label-md text-ink">
+                    Description
+                  </label>
+                  <Textarea
+                    id="role-description"
+                    rows={2}
+                    value={roleForm.description}
+                    onChange={(event) =>
+                      setRoleForm((current) => ({ ...current, description: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <span className="block text-label-md text-ink">Status</span>
                   <div className="flex h-11 items-center justify-between gap-3 rounded-full border border-line bg-surface px-4">
                     <span className="text-body text-muted">
-                      {staffForm.isActive ? "Enabled" : "Disabled"}
+                      {roleForm.isActive ? "Active" : "Inactive"}
                     </span>
                     <Switch
-                      checked={staffForm.isActive}
+                      checked={roleForm.isActive}
                       onCheckedChange={(checked) =>
-                        setStaffForm((current) => ({ ...current, isActive: checked }))
+                        setRoleForm((current) => ({ ...current, isActive: checked }))
                       }
-                      label="Account active"
+                      label="Role active"
                     />
                   </div>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-label-md text-ink">Permissions</p>
+                  <Badge variant="default">{roleForm.permissions.length} selected</Badge>
+                </div>
+                <PermissionPicker
+                  available={available}
+                  selected={roleForm.permissions}
+                  onChange={(permissions) =>
+                    setRoleForm((current) => ({ ...current, permissions }))
+                  }
+                />
+              </div>
+            </div>
+          </Modal>
+
+          <Modal
+            open={staffModalOpen}
+            onClose={() => setStaffModalOpen(false)}
+            title={staffEditing ? "Edit staff account" : "Add staff account"}
+            description="Assign a role and fine-grained permissions for back-office access."
+            size="lg"
+            footer={
+              <>
+                <Button variant="secondary" onClick={() => setStaffModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  disabled={
+                    staffSaving ||
+                    !staffForm.name.trim() ||
+                    (!staffEditing && (!staffForm.email.trim() || staffForm.password.length < 8))
+                  }
+                  onClick={() => void saveStaff()}
+                >
+                  {staffSaving ? "Saving…" : "Save account"}
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="staff-status" className="block text-label-md text-ink">
-                    Status
+                  <label htmlFor="staff-name" className="block text-label-md text-ink">
+                    Name <span className="text-danger">*</span>
+                  </label>
+                  <Input
+                    id="staff-name"
+                    value={staffForm.name}
+                    onChange={(event) =>
+                      setStaffForm((current) => ({ ...current, name: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="staff-email" className="block text-label-md text-ink">
+                    Email
+                  </label>
+                  <Input
+                    id="staff-email"
+                    type="email"
+                    value={staffForm.email}
+                    disabled={Boolean(staffEditing)}
+                    onChange={(event) =>
+                      setStaffForm((current) => ({ ...current, email: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="staff-password" className="block text-label-md text-ink">
+                    Password
+                  </label>
+                  <Input
+                    id="staff-password"
+                    type="password"
+                    value={staffForm.password}
+                    disabled={Boolean(staffEditing)}
+                    placeholder={
+                      staffEditing ? "Use the key button to change" : "At least 8 characters"
+                    }
+                    onChange={(event) =>
+                      setStaffForm((current) => ({ ...current, password: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="staff-mobile" className="block text-label-md text-ink">
+                    Mobile
+                  </label>
+                  <Input
+                    id="staff-mobile"
+                    value={staffForm.mobile}
+                    onChange={(event) =>
+                      setStaffForm((current) => ({ ...current, mobile: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="staff-role" className="block text-label-md text-ink">
+                    Account type
                   </label>
                   <Select
-                    id="staff-status"
-                    value={staffForm.status}
+                    id="staff-role"
+                    value={staffForm.role}
                     onChange={(event) =>
                       setStaffForm((current) => ({
                         ...current,
-                        status: event.target.value === "blocked" ? "blocked" : "active",
+                        role: event.target.value === "admin" ? "admin" : "staff",
                       }))
                     }
                   >
-                    <option value="active">Active</option>
-                    <option value="blocked">Blocked</option>
+                    <option value="staff">Staff</option>
+                    <option value="admin">Admin</option>
                   </Select>
                 </div>
-              </>
-            ) : null}
-          </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="staff-role-ref" className="block text-label-md text-ink">
+                    Role
+                  </label>
+                  <Select
+                    id="staff-role-ref"
+                    value={staffForm.roleRef}
+                    onChange={(event) =>
+                      setStaffForm((current) => ({ ...current, roleRef: event.target.value }))
+                    }
+                  >
+                    <option value="">No role assigned</option>
+                    {roles
+                      .filter((role) => role.isActive !== false)
+                      .map((role) => (
+                        <option
+                          key={String(role._id ?? role.slug ?? role.name)}
+                          value={String(role._id ?? "")}
+                        >
+                          {role.name ?? role.slug ?? "Unnamed role"}
+                        </option>
+                      ))}
+                  </Select>
+                </div>
+                {staffEditing ? (
+                  <>
+                    <div className="space-y-1.5">
+                      <span className="block text-label-md text-ink">Account active</span>
+                      <div className="flex h-11 items-center justify-between gap-3 rounded-full border border-line bg-surface px-4">
+                        <span className="text-body text-muted">
+                          {staffForm.isActive ? "Enabled" : "Disabled"}
+                        </span>
+                        <Switch
+                          checked={staffForm.isActive}
+                          onCheckedChange={(checked) =>
+                            setStaffForm((current) => ({ ...current, isActive: checked }))
+                          }
+                          label="Account active"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="staff-status" className="block text-label-md text-ink">
+                        Status
+                      </label>
+                      <Select
+                        id="staff-status"
+                        value={staffForm.status}
+                        onChange={(event) =>
+                          setStaffForm((current) => ({
+                            ...current,
+                            status: event.target.value === "blocked" ? "blocked" : "active",
+                          }))
+                        }
+                      >
+                        <option value="active">Active</option>
+                        <option value="blocked">Blocked</option>
+                      </Select>
+                    </div>
+                  </>
+                ) : null}
+              </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-label-md text-ink">Direct permissions</p>
-              <Badge variant="default">{staffForm.permissions.length} selected</Badge>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-label-md text-ink">Direct permissions</p>
+                  <Badge variant="default">{staffForm.permissions.length} selected</Badge>
+                </div>
+                <p className="text-body-sm text-subtle">
+                  These are added on top of permissions inherited from the assigned role.
+                </p>
+                <PermissionPicker
+                  available={available}
+                  selected={staffForm.permissions}
+                  onChange={(permissions) =>
+                    setStaffForm((current) => ({ ...current, permissions }))
+                  }
+                />
+              </div>
             </div>
-            <p className="text-body-sm text-subtle">
-              These are added on top of permissions inherited from the assigned role.
-            </p>
-            <PermissionPicker
-              available={available}
-              selected={staffForm.permissions}
-              onChange={(permissions) => setStaffForm((current) => ({ ...current, permissions }))}
-            />
-          </div>
-        </div>
-      </Modal>
+          </Modal>
 
-      <Modal
-        open={passwordTarget !== null}
-        onClose={() => {
-          setPasswordTarget(null);
-          setPassword("");
-        }}
-        title="Change password"
-        description={
-          passwordTarget
-            ? `Set a new password for ${passwordTarget.name ?? "this account"}.`
-            : undefined
-        }
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPasswordTarget(null);
-                setPassword("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={passwordSaving || password.length < 8}
-              onClick={() => void savePassword()}
-            >
-              {passwordSaving ? "Saving…" : "Change password"}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-1.5">
-          <label htmlFor="new-staff-password" className="block text-label-md text-ink">
-            New password
-          </label>
-          <Input
-            id="new-staff-password"
-            type="password"
-            value={password}
-            placeholder="At least 8 characters"
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </div>
-      </Modal>
+          <Modal
+            open={passwordTarget !== null}
+            onClose={() => {
+              setPasswordTarget(null);
+              setPassword("");
+            }}
+            title="Change password"
+            description={
+              passwordTarget
+                ? `Set a new password for ${passwordTarget.name ?? "this account"}.`
+                : undefined
+            }
+            footer={
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPasswordTarget(null);
+                    setPassword("");
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  disabled={passwordSaving || password.length < 8}
+                  onClick={() => void savePassword()}
+                >
+                  {passwordSaving ? "Saving…" : "Change password"}
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-1.5">
+              <label htmlFor="new-staff-password" className="block text-label-md text-ink">
+                New password
+              </label>
+              <Input
+                id="new-staff-password"
+                type="password"
+                value={password}
+                placeholder="At least 8 characters"
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+          </Modal>
+        </>
+      ) : null}
     </div>
   );
 }

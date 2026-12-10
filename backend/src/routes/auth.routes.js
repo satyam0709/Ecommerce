@@ -277,7 +277,7 @@ async function authenticate(req, res, adminOnly) {
   if (user.status === "blocked" || !user.isActive) {
     throw AppError.unauthorized("Invalid credentials");
   }
-  const isAdminRole = ["staff", "manager", "admin", "superadmin"].includes(user.role);
+  const isAdminRole = ["staff", "manager", "admin", "superadmin", "viewer"].includes(user.role);
   const allowedRole = adminOnly ? isAdminRole : isAdminRole || user.role === "customer";
   if (!allowedRole) {
     throw AppError.unauthorized("Invalid credentials");

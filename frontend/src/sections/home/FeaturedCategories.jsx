@@ -3,14 +3,9 @@ import { ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { Container } from "@/components/ui/Container";
-
-const FALLBACK_IMAGES = [
-  "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
-  "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg",
-  "/images/products/girl/frock",
-  "/images/products/kid/OIP.webp",
-];
+import { getCategoryFallbackImage, resolveImage } from "@/lib/images";
 
 const FALLBACK_CATEGORIES = [
   {
@@ -20,7 +15,8 @@ const FALLBACK_CATEGORIES = [
     slug: "men",
     description: "Tailored oxford shirts, utility jackets, slim denim, and organic cotton tees.",
     tag: "Men's Collection",
-    image: FALLBACK_IMAGES[0],
+    image: getCategoryFallbackImage("men", 0),
+    fallbackImage: getCategoryFallbackImage("men", 0),
   },
   {
     id: "women",
@@ -29,7 +25,8 @@ const FALLBACK_CATEGORIES = [
     slug: "women",
     description: "Flowing dresses, artisanal kurtis, crisp poplin shirts, and tailored jackets.",
     tag: "Women's Collection",
-    image: FALLBACK_IMAGES[1],
+    image: getCategoryFallbackImage("women", 1),
+    fallbackImage: getCategoryFallbackImage("women", 1),
   },
   {
     id: "girls",
@@ -38,7 +35,8 @@ const FALLBACK_CATEGORIES = [
     slug: "girls",
     description: "Floral frocks, cozy winter jackets, stretch denim, and everyday cotton tees.",
     tag: "Girls' Collection",
-    image: FALLBACK_IMAGES[2],
+    image: getCategoryFallbackImage("girls", 3),
+    fallbackImage: getCategoryFallbackImage("girls", 3),
   },
   {
     id: "boys",
@@ -47,7 +45,8 @@ const FALLBACK_CATEGORIES = [
     slug: "boys",
     description: "All-weather bomber jackets, rugged denim jeans, smart shirts, and soft tees.",
     tag: "Boys' Collection",
-    image: FALLBACK_IMAGES[3],
+    image: getCategoryFallbackImage("boys", 2),
+    fallbackImage: getCategoryFallbackImage("boys", 2),
   },
 ];
 
@@ -69,20 +68,74 @@ const cardReveal = {
   },
 };
 
+function CategoryCard({ cat }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  const activeSrc = failedSrc === cat.image ? cat.fallbackImage : cat.image;
+  const isRemoteOrData = /^https?:\/\/|^data:/i.test(activeSrc);
+
+  return (
+    <motion.div variants={cardReveal}>
+      <Link
+        href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+        className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl border border-line/80 bg-surface p-5 shadow-[0_12px_32px_-18px_rgb(36_36_32/0.28)] ring-1 ring-white/10 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_26px_54px_-20px_rgb(36_36_32/0.38)] sm:min-h-[360px] sm:p-6 lg:min-h-[400px] lg:p-7"
+      >
+        <div className="absolute inset-0">
+          <Image
+            src={activeSrc}
+            alt={cat.name}
+            fill
+            unoptimized={isRemoteOrData}
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            onError={() => setFailedSrc(cat.image)}
+            className="object-cover object-[50%_20%] transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-charcoal/15 transition-opacity duration-300 group-hover:opacity-90" />
+        </div>
+
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <span className="rounded-full border border-white/25 bg-charcoal/45 px-3.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-white uppercase shadow-2xs backdrop-blur-md">
+            {cat.tag}
+          </span>
+          <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-xs">
+            {cat.countLabel}
+          </span>
+        </div>
+
+        <div className="relative z-10 rounded-xl border border-white/12 bg-charcoal/30 p-4 backdrop-blur-xs transition-colors duration-300 group-hover:border-white/25 group-hover:bg-charcoal/45">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-h2 font-medium tracking-tight text-white transition-colors group-hover:text-cream">
+              {cat.name}
+            </h3>
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:border-white group-hover:bg-white group-hover:text-charcoal">
+              <ArrowUpRight className="size-4" />
+            </div>
+          </div>
+          <p className="mt-2 line-clamp-2 text-body text-white/80">{cat.description}</p>
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
 export function FeaturedCategories({ categories }) {
   const items =
     Array.isArray(categories) && categories.length > 0
-      ? categories.slice(0, 3).map((cat, idx) => ({
-          id: cat._id || cat.slug || idx,
-          name: cat.name,
-          slug: cat.slug,
-          description:
-            cat.description || `Explore our curated ${cat.name.toLowerCase()} collection.`,
-          tag: cat.children?.length ? `${cat.children.length} collections` : "Curated Edit",
-          countLabel:
-            typeof cat.productCount === "number" ? `${cat.productCount} pieces` : "In Season",
-          image: cat.image || FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length],
-        }))
+      ? categories.slice(0, 3).map((cat, idx) => {
+          const fallbackImage = getCategoryFallbackImage(cat.slug || cat.name, idx);
+          const resolvedImage = resolveImage(cat.image);
+          const count = Number(cat.productCount ?? 0);
+          return {
+            id: cat._id || cat.slug || idx,
+            name: cat.name,
+            slug: cat.slug,
+            description:
+              cat.description || `Explore our curated ${cat.name.toLowerCase()} collection.`,
+            tag: cat.children?.length ? `${cat.children.length} collections` : "Curated Edit",
+            countLabel: count > 0 ? `${count} ${count === 1 ? "piece" : "pieces"}` : "In Season",
+            image: resolvedImage || fallbackImage,
+            fallbackImage,
+          };
+        })
       : FALLBACK_CATEGORIES;
 
   return (
@@ -109,47 +162,10 @@ export function FeaturedCategories({ categories }) {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.15 }}
-          className="mt-10 grid gap-6 md:grid-cols-3"
+          className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
         >
           {items.map((cat) => (
-            <motion.div key={cat.id} variants={cardReveal}>
-              <Link
-                href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-                className="group relative flex min-h-[400px] flex-col justify-between overflow-hidden rounded-2xl border border-line/80 bg-surface p-7 shadow-[0_12px_32px_-18px_rgb(36_36_32/0.28)] ring-1 ring-white/10 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_26px_54px_-20px_rgb(36_36_32/0.38)]"
-              >
-                <div className="absolute inset-0">
-                  <Image
-                    src={cat.image}
-                    alt={cat.name}
-                    fill
-                    sizes="(min-width: 768px) 33vw, 100vw"
-                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-charcoal/15 transition-opacity duration-300 group-hover:opacity-90" />
-                </div>
-
-                <div className="relative z-10 flex items-center justify-between gap-3">
-                  <span className="rounded-full border border-white/25 bg-charcoal/45 px-3.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-white uppercase shadow-2xs backdrop-blur-md">
-                    {cat.tag}
-                  </span>
-                  <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-xs">
-                    {cat.countLabel}
-                  </span>
-                </div>
-
-                <div className="relative z-10 rounded-xl border border-white/12 bg-charcoal/30 p-4 backdrop-blur-xs transition-colors duration-300 group-hover:border-white/25 group-hover:bg-charcoal/45">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-h2 font-medium tracking-tight text-white transition-colors group-hover:text-cream">
-                      {cat.name}
-                    </h3>
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:border-white group-hover:bg-white group-hover:text-charcoal">
-                      <ArrowUpRight className="size-4" />
-                    </div>
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-body text-white/80">{cat.description}</p>
-                </div>
-              </Link>
-            </motion.div>
+            <CategoryCard key={cat.id} cat={cat} />
           ))}
         </motion.div>
       </Container>

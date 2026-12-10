@@ -26,6 +26,7 @@ let replSet = null;
  */
 export async function startDatabase() {
   replSet = await MongoMemoryReplSet.create({
+    binary: { version: "8.2.11" },
     replSet: { count: 1, storageEngine: "wiredTiger" },
   });
   const uri = replSet.getUri();

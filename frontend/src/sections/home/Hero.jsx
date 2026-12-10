@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import ScrollStory from "@/components/home/ScrollStory";
-import { resolveImage } from "@/components/product/ProductCard";
+import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { money } from "@/lib/format";
 import { useSiteSettings } from "@/lib/site-settings";
 
@@ -60,46 +61,46 @@ const SCENE_PRODUCTS = {
   kids: [
     {
       name: "Cotton Crew Tee",
-      color: "Pure White",
+      color: "Navy Blue",
       price: "₹999",
-      image: "/images/products/kid/group-kids.jpg",
+      image: "/images/products/kid/tshirt.webp",
       href: "/shop?category=kids",
     },
     {
-      name: "Fleece Everyday Hoodie",
-      color: "Bone White",
+      name: "All-Weather Bomber",
+      color: "Classic Denim",
       price: "₹1,699",
-      image: "/images/products/kids.png",
+      image: "/images/products/kid/jacket.webp",
       href: "/shop?category=kids",
     },
     {
-      name: "Insulated Bomber",
-      color: "Deep Forest",
-      price: "₹2,899",
-      image: "/images/products/kid/kids-hero.jpg",
+      name: "Smart Casual Shirt",
+      color: "Sage Check",
+      price: "₹1,299",
+      image: "/images/products/kid/shirt.webp",
       href: "/shop?category=kids",
     },
   ],
   girls: [
     {
       name: "Pleated Everyday Frock",
-      color: "Warm Cream",
+      color: "Rose Petal",
       price: "₹1,499",
-      image: "/images/products/girl/OIP.webp",
+      image: "/images/products/girl/frock.webp",
       href: "/shop?category=girls",
     },
     {
-      name: "Soft Knit Cardigan",
-      color: "Oatmeal",
+      name: "Cozy Hooded Jacket",
+      color: "Blush Quilted",
       price: "₹1,899",
-      image: "/images/products/girl/group-kid.jpg",
+      image: "/images/products/girl/jacket.webp",
       href: "/shop?category=girls",
     },
     {
       name: "Organic Cotton Tee",
-      color: "Sage Olive",
+      color: "Soft Lavender",
       price: "₹999",
-      image: "/images/products/girl/OIP.webp",
+      image: "/images/products/girl/tshirt.webp",
       href: "/shop?category=girls",
     },
   ],
@@ -112,7 +113,7 @@ const STORY_CHARACTERS = [
     label: "Men",
     bg: "#E8EBE2",
     src: "/images/products/men/men-group.jpg",
-    imageClass: "object-top",
+    imageClass: "object-[50%_15%]",
     eyebrow: "Curated Runway · 02",
     title: "MEN",
     href: "/shop?category=men",
@@ -124,7 +125,7 @@ const STORY_CHARACTERS = [
     label: "Women",
     bg: "#EFE4D8",
     src: "/images/products/women/women-group.jpg",
-    imageClass: "object-bottom",
+    imageClass: "object-[50%_32%]",
     eyebrow: "Curated Runway · 03",
     title: "WOMEN",
     href: "/shop?category=women",
@@ -136,7 +137,7 @@ const STORY_CHARACTERS = [
     label: "Kids",
     bg: "#D8CBB8",
     src: "/images/products/kid/group-kids.jpg",
-    imageClass: "object-top",
+    imageClass: "object-[50%_30%]",
     eyebrow: "Curated Runway · 04",
     title: "KIDS",
     href: "/shop?category=kids",
@@ -148,7 +149,7 @@ const STORY_CHARACTERS = [
     label: "Girls",
     bg: "#EFE8DC",
     src: "/images/products/girl/group-kid.jpg",
-    imageClass: "object-top",
+    imageClass: "object-[50%_34%]",
     eyebrow: "Curated Runway · 05",
     title: "GIRLS",
     href: "/shop?category=girls",
@@ -161,16 +162,20 @@ const STORY_CHARACTERS = [
    ScrollStory sets data-active="1" on the scene while it is the current one,
    and the CSS below uses that to play the entrance pop and the card stagger. */
 function StoryScene({ c, liveProducts, currency = "INR" }) {
+  const [failedSrcs, setFailedSrcs] = useState({});
   const fallbackList = SCENE_PRODUCTS[c.id] ?? [];
   const seenImages = new Set();
+
+  const markFailed = (src) => {
+    if (!src) return;
+    setFailedSrcs((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  };
+
   const dbProducts =
     Array.isArray(liveProducts) && liveProducts.length > 0
       ? liveProducts.slice(0, 3).map((p, idx) => {
           const primaryImg = resolveImage(p.images?.[0]);
-          const fallbackImg =
-            fallbackList[idx]?.image ??
-            fallbackList[0]?.image ??
-            "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp";
+          const fallbackImg = fallbackList[idx]?.image ?? getFallbackProductImage(p);
           const chosenImage =
             primaryImg && !seenImages.has(primaryImg) ? primaryImg : fallbackImg;
           seenImages.add(chosenImage);
@@ -183,35 +188,41 @@ function StoryScene({ c, liveProducts, currency = "INR" }) {
             color: p.tags?.[0] || p.sku || c.label,
             price: money(effectivePrice, currency),
             image: chosenImage,
+            fallbackImage: fallbackImg,
             href: p.slug ? `/product/${p.slug}` : c.href,
           };
         })
       : null;
-  const products = dbProducts ?? fallbackList;
+  const products =
+    dbProducts ??
+    fallbackList.map((item) => ({
+      ...item,
+      fallbackImage: item.image,
+    }));
 
   return (
-    <div className="flex h-full w-full items-center justify-center px-4 py-4 sm:px-8 sm:py-6">
+    <div className="flex h-full w-full items-center justify-center px-3 py-3 sm:px-8 sm:py-6">
       <div
-        className="relative flex w-full max-w-[1140px] overflow-hidden rounded-[32px] border border-black/10 shadow-2xl sm:rounded-[40px]"
-        style={{ height: "min(78svh,660px)", maxHeight: "100%", backgroundColor: c.bg }}
+        className="relative flex h-[min(84svh,660px)] max-h-full w-full max-w-[1140px] overflow-x-hidden overflow-y-auto rounded-[28px] border border-black/10 shadow-2xl sm:h-[min(78svh,660px)] sm:rounded-[40px]"
+        style={{ backgroundColor: c.bg }}
       >
-        <div className="grid w-full grid-cols-1 items-center gap-4 p-5 sm:gap-6 sm:p-10 lg:grid-cols-2 lg:gap-10">
+        <div className="grid w-full grid-cols-1 items-center gap-3.5 p-4 sm:gap-6 sm:p-8 lg:grid-cols-2 lg:gap-10 lg:p-10">
           {/* Left: group lookbook image */}
           <div className="relative flex flex-col items-center justify-end">
-            <div className="wave-target relative flex h-[22svh] max-h-[190px] w-full max-w-[440px] items-center justify-center overflow-hidden rounded-3xl border border-black/10 bg-white/40 shadow-2xl sm:h-[30svh] sm:max-h-[300px] lg:h-[38svh] lg:max-h-[410px]">
+            <div className="wave-target relative flex h-[28svh] min-h-[185px] max-h-[240px] w-full max-w-[440px] items-center justify-center overflow-hidden rounded-2xl border border-black/10 bg-white/40 shadow-2xl sm:h-[34svh] sm:max-h-[320px] sm:rounded-3xl lg:h-[42svh] lg:max-h-[420px]">
               <Image
                 src={c.src}
                 alt={`${c.label} collection lookbook`}
                 fill
-                sizes="(min-width: 1024px) 440px, 90vw"
+                sizes="(min-width: 1024px) 440px, 92vw"
                 className={`object-cover transition-transform duration-700 ${c.imageClass || "object-center"}`}
               />
             </div>
-            <div className="stagger mt-3 text-center sm:mt-4" style={{ "--d": "0.25s" }}>
+            <div className="stagger mt-2.5 text-center sm:mt-4" style={{ "--d": "0.25s" }}>
               <span className={`text-[10px] font-bold uppercase tracking-[0.2em] sm:text-[11px] ${c.muted}`}>
                 {c.eyebrow}
               </span>
-              <h2 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-7xl">
+              <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-5xl lg:text-7xl">
                 {c.title}
               </h2>
             </div>
@@ -219,48 +230,53 @@ function StoryScene({ c, liveProducts, currency = "INR" }) {
 
           {/* Right: products */}
           <div>
-            <div className="mb-3 flex items-center justify-between sm:mb-4">
-              <span className={`text-[11px] font-bold uppercase tracking-[0.15em] sm:text-xs ${c.muted}`}>
+            <div className="mb-2.5 flex items-center justify-between sm:mb-4">
+              <span className={`text-[10px] font-bold uppercase tracking-[0.15em] sm:text-xs ${c.muted}`}>
                 Signature Pieces
               </span>
               <Link href={c.href} className={`text-xs font-semibold hover:underline ${c.accent}`}>
                 View All →
               </Link>
             </div>
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-              {products.map((prod, i) => (
-                <Link
-                  key={prod.name}
-                  href={prod.href}
-                  className="stagger group flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/80 shadow-sm backdrop-blur-xs hover:shadow-lg"
-                  style={{ "--d": `${0.35 + i * 0.12}s` }}
-                >
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-page">
-                    {/* Product images may use extensionless paths or backend uploads */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={prod.image}
-                      alt={prod.name}
-                      loading="lazy"
-                      className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <span className="absolute top-2 left-2 flex size-5 items-center justify-center rounded-full bg-white/90 text-[10px] font-bold text-ink shadow-xs">
-                      {i + 1}
-                    </span>
-                  </div>
-                  <div className="p-2 sm:p-2.5">
-                    <p className={`text-[9px] font-semibold uppercase tracking-wide ${c.accent}`}>
-                      {prod.color}
-                    </p>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold leading-tight text-ink">
-                      {prod.name}
-                    </p>
-                    <p className="mt-1 text-[11px] font-bold text-ink sm:text-[12px]">
-                      {prod.price}
-                    </p>
-                  </div>
-                </Link>
-              ))}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {products.map((prod, i) => {
+                const imgSrc =
+                  prod.image && !failedSrcs[prod.image] ? prod.image : prod.fallbackImage;
+                return (
+                  <Link
+                    key={`${c.id}-${prod.name}-${i}`}
+                    href={prod.href}
+                    className="stagger group flex flex-col overflow-hidden rounded-xl border border-black/10 bg-white/85 shadow-sm backdrop-blur-xs hover:shadow-lg sm:rounded-2xl"
+                    style={{ "--d": `${0.35 + i * 0.12}s` }}
+                  >
+                    <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-page sm:aspect-[4/5] sm:rounded-xl">
+                      {/* Product images may use relative uploads or local assets */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imgSrc}
+                        alt={prod.name}
+                        loading="lazy"
+                        onError={() => markFailed(imgSrc)}
+                        className="size-full object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute top-1.5 left-1.5 flex size-4 items-center justify-center rounded-full bg-white/90 text-[9px] font-bold text-ink shadow-xs sm:top-2 sm:left-2 sm:size-5 sm:text-[10px]">
+                        {i + 1}
+                      </span>
+                    </div>
+                    <div className="p-1.5 sm:p-2.5">
+                      <p className={`truncate text-[8px] font-semibold uppercase tracking-wide sm:text-[9px] ${c.accent}`}>
+                        {prod.color}
+                      </p>
+                      <p className="mt-0.5 line-clamp-1 text-[10px] font-semibold leading-tight text-ink sm:text-[11px]">
+                        {prod.name}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-bold text-ink sm:mt-1 sm:text-[12px]">
+                        {prod.price}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>

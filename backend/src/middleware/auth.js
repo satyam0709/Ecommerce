@@ -53,6 +53,9 @@ export async function resolveUser(token) {
   if (Array.isArray(user.permissions) && user.permissions.length > 0) {
     permissions = [...new Set([...permissions, ...user.permissions])];
   }
+  if (user.role === "viewer") {
+    permissions = SYSTEM_ROLES.viewer;
+  }
   return {
     id: String(user._id),
     name: user.name,
@@ -62,7 +65,46 @@ export async function resolveUser(token) {
     sessionId: String(payload.sid),
   };
 }
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const ALLOWED_VIEWER_AUTH_PATHS = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/admin/login",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/logout",
+]);
+export const readOnlyDemoGuard = async (req, _res, next) => {
+  const requestPath = req.originalUrl.split("?")[0];
+  if (SAFE_METHODS.has(req.method) || ALLOWED_VIEWER_AUTH_PATHS.has(requestPath)) {
+    next();
+    return;
+  }
+  const token = extractToken(req.get("authorization"));
+  if (!token) {
+    next();
+    return;
+  }
+  try {
+    const user = await resolveUser(token);
+    if (user.role === "viewer") {
+      next(AppError.forbidden("This demo account is read-only"));
+      return;
+    }
+    req.readOnlyDemoUser = user;
+    next();
+  } catch (error) {
+    if (error?.statusCode === 401) {
+      next();
+      return;
+    }
+    next(error);
+  }
+};
 export const requireAuth = async (req, _res, next) => {
+  if (req.readOnlyDemoUser) {
+    req.user = req.readOnlyDemoUser;
+    next();
+    return;
+  }
   const token = extractToken(req.get("authorization"));
   if (!token) {
     next(AppError.unauthorized());
@@ -76,6 +118,11 @@ export const requireAuth = async (req, _res, next) => {
   }
 };
 export const optionalAuth = async (req, _res, next) => {
+  if (req.readOnlyDemoUser) {
+    req.user = req.readOnlyDemoUser;
+    next();
+    return;
+  }
   const token = extractToken(req.get("authorization"));
   if (!token) {
     next();
@@ -93,7 +140,7 @@ export const requireAdmin = (req, _res, next) => {
     next(AppError.unauthorized());
     return;
   }
-  if (!["admin", "staff", "manager", "superadmin"].includes(req.user.role)) {
+  if (!["admin", "staff", "manager", "superadmin", "viewer"].includes(req.user.role)) {
     next(AppError.forbidden("Admin access required"));
     return;
   }
@@ -107,6 +154,9 @@ export const requireSuperadmin = (req, _res, next) => {
   next();
 };
 export function hasPermission(user, module, action) {
+  if (user?.role === "viewer" && action !== "view") {
+    return false;
+  }
   return (
     user?.role === "superadmin" ||
     user?.permissions?.includes(permissionKey(module, action)) === true

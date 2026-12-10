@@ -17,24 +17,25 @@ export function AdminShell({ children }) {
   const router = useRouter();
   const isPublicAdminPage = ["/admin/login", "/admin/installation"].includes(pathname);
 
-  const isAdmin = Boolean(user && ["admin", "staff", "manager", "superadmin"].includes(user.role));
+  const isAdmin = Boolean(
+    user && ["admin", "staff", "manager", "superadmin", "viewer"].includes(user.role),
+  );
   const allItems = adminNavigation.flatMap((group) => group.items);
-  const firstPermittedHref = user
-    ? (allItems.find(
-        (item) =>
-          item.available &&
-          (user.role === "superadmin" ||
-            (!item.superadminOnly && user.permissions?.includes(item.permission) === true)),
-      )?.href ?? null)
-    : null;
+  const canViewItem = (item) =>
+    Boolean(
+      user &&
+      item.available &&
+      (user.role === "superadmin" ||
+        (user.permissions?.includes(item.permission) === true &&
+          (!item.superadminOnly || user.role === "viewer"))),
+    );
+  const firstPermittedHref = user ? (allItems.find(canViewItem)?.href ?? null) : null;
   const route = allItems
     .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
     .sort((left, right) => right.href.length - left.href.length)[0];
   const hasPermission = Boolean(
     user &&
-    (user.role === "superadmin" ||
-      pathname === "/admin/profile" ||
-      (route && !route.superadminOnly && user.permissions?.includes(route.permission) === true)),
+    (user.role === "superadmin" || pathname === "/admin/profile" || (route && canViewItem(route))),
   );
   const shouldRedirectToFirstPermitted = Boolean(
     !isPublicAdminPage &&
@@ -110,10 +111,15 @@ export function AdminShell({ children }) {
       ) : null}
 
       <div className="flex min-w-0 flex-col">
-        <AdminTopbar
-          onOpenMenu={handleMenuToggle}
-          sidebarCollapsed={desktopSidebarCollapsed}
-        />
+        <AdminTopbar onOpenMenu={handleMenuToggle} sidebarCollapsed={desktopSidebarCollapsed} />
+        {user.role === "viewer" ? (
+          <div
+            role="status"
+            className="border-b border-accent/20 bg-accent-soft px-4 py-2 text-center text-body-sm text-ink lg:px-8"
+          >
+            Read-only demo account — you can explore the admin panel, but changes are blocked.
+          </div>
+        ) : null}
         <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
       </div>
 

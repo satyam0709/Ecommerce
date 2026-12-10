@@ -4,6 +4,7 @@ import { env } from "./config/env.js";
 import { sendSuccess } from "./lib/apiResponse.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFoundHandler } from "./middleware/notFound.js";
+import { readOnlyDemoGuard } from "./middleware/auth.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { sanitizeRequestBody } from "./middleware/sanitizeBody.js";
 import {
@@ -33,6 +34,7 @@ export function createApp() {
   app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
   app.use(express.urlencoded({ extended: false, limit: JSON_BODY_LIMIT }));
   app.use(sanitizeRequestBody);
+  app.use("/api", readOnlyDemoGuard);
   app.get("/", (_req, res) => {
     sendSuccess(
       res,

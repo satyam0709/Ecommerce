@@ -403,7 +403,9 @@ reviewRouter.get("/", optionalAuth, async (req, res) => {
     }
     filter.productId = pid;
   }
-  const isAdmin = ["admin", "staff", "manager", "superadmin"].includes(req.user?.role ?? "");
+  const isAdmin = ["admin", "staff", "manager", "superadmin", "viewer"].includes(
+    req.user?.role ?? "",
+  );
   if (isAdmin && query.status) {
     filter.status = query.status;
   } else if (!isAdmin) {

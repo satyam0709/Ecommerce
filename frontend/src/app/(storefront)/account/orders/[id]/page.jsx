@@ -3,7 +3,7 @@ import { Download, ImagePlus, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { resolveImage, ProductPlaceholder } from "@/components/product/ProductCard";
+import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -254,19 +254,26 @@ export default function OrderDetailPage() {
               <h2 className="text-h3">Items</h2>
               <ul className="mt-5 divide-y divide-line">
                 {order.items.map((item) => {
-                  const image = resolveImage(item.image);
+                  const fallbackImage = getFallbackProductImage(item);
+                  const image = resolveImage(item.image) || fallbackImage;
                   return (
                     <li
                       key={item._id}
                       className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0"
                     >
                       <div className="relative size-16 shrink-0 overflow-hidden rounded-md border border-line bg-section">
-                        {image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={image} alt={item.name} className="size-full object-cover" />
-                        ) : (
-                          <ProductPlaceholder name={item.name} />
-                        )}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={image}
+                          alt={item.name}
+                          onError={(event) => {
+                            const img = event.currentTarget;
+                            if (img.dataset.fallbackApplied) return;
+                            img.dataset.fallbackApplied = "1";
+                            img.src = fallbackImage;
+                          }}
+                          className="size-full object-cover object-[50%_20%]"
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-label-md font-medium text-ink">{item.name}</p>

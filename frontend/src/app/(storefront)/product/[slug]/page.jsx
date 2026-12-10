@@ -3,7 +3,8 @@ import { Heart, ImagePlus, Minus, Plus, ShoppingBag, Star, ZoomIn } from "lucide
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { productPrice, ProductPlaceholder, resolveImage } from "@/components/product/ProductCard";
+import { productPrice, ProductPlaceholder } from "@/components/product/ProductCard";
+import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { ProductShowcaseRail } from "@/components/product/ProductShowcaseRail";
 import { Badge } from "@/components/ui/Badge";
@@ -54,6 +55,7 @@ export default function ProductDetailPage() {
   const [reviewImages, setReviewImages] = useState([]);
   const [adding, setAdding] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [failedSrcs, setFailedSrcs] = useState({});
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   useEffect(() => {
     if (!slug) return;
@@ -167,10 +169,26 @@ export default function ProductDetailPage() {
     },
     { enabled: Boolean(product?._id) },
   );
+  const fallbackImage = useMemo(
+    () => (product ? getFallbackProductImage(product) : ""),
+    [product],
+  );
   const galleryImages = useMemo(() => {
     const raw = [...(product?.images ?? []), ...(selectedVariant?.images ?? [])];
-    return unique(raw.map(resolveImage));
-  }, [product, selectedVariant]);
+    const resolved = unique(raw.map(resolveImage));
+    if (resolved.length) return resolved;
+    return fallbackImage ? [fallbackImage] : [];
+  }, [product, selectedVariant, fallbackImage]);
+  const activeImage =
+    selectedImage && !failedSrcs[selectedImage]
+      ? selectedImage
+      : fallbackImage && !failedSrcs[fallbackImage]
+        ? fallbackImage
+        : "";
+  const markImageFailed = (src) => {
+    if (!src) return;
+    setFailedSrcs((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  };
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -356,7 +374,7 @@ export default function ProductDetailPage() {
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-3">
             <div className="relative aspect-4/5 overflow-hidden rounded-lg border border-line bg-section">
-              {selectedImage ? (
+              {activeImage ? (
                 <button
                   type="button"
                   aria-label={zoomed ? "Close image zoom" : "Zoom image"}
@@ -369,10 +387,11 @@ export default function ProductDetailPage() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={selectedImage}
+                    src={activeImage}
                     alt={product.name}
+                    onError={() => markImageFailed(activeImage)}
                     className={cn(
-                      "size-full object-cover transition-transform duration-300",
+                      "size-full object-cover object-[50%_20%] transition-transform duration-300",
                       zoomed && "scale-150",
                     )}
                   />
@@ -392,22 +411,30 @@ export default function ProductDetailPage() {
 
             {galleryImages.length > 1 ? (
               <div className="flex gap-3 overflow-x-auto pb-1">
-                {galleryImages.map((image, index) => (
-                  <button
-                    key={`${image}-${index}`}
-                    type="button"
-                    onClick={() => setSelectedImage(image)}
-                    aria-label={`View image ${index + 1}`}
-                    aria-pressed={image === selectedImage}
-                    className={cn(
-                      "relative size-20 shrink-0 overflow-hidden rounded-md border bg-section",
-                      image === selectedImage ? "border-accent" : "border-line",
-                    )}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={image} alt="" className="size-full object-cover" />
-                  </button>
-                ))}
+                {galleryImages.map((image, index) => {
+                  const thumbSrc = image && !failedSrcs[image] ? image : fallbackImage;
+                  return (
+                    <button
+                      key={`${image}-${index}`}
+                      type="button"
+                      onClick={() => setSelectedImage(image)}
+                      aria-label={`View image ${index + 1}`}
+                      aria-pressed={image === selectedImage}
+                      className={cn(
+                        "relative size-20 shrink-0 overflow-hidden rounded-md border bg-section",
+                        image === selectedImage ? "border-accent" : "border-line",
+                      )}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={thumbSrc}
+                        alt=""
+                        onError={() => markImageFailed(thumbSrc)}
+                        className="size-full object-cover object-[50%_20%]"
+                      />
+                    </button>
+                  );
+                })}
               </div>
             ) : null}
           </div>
