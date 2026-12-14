@@ -232,8 +232,10 @@ export function Header() {
     <header
       ref={headerRef}
       className={cn(
-        "sticky top-0 z-40 border-b border-line bg-page/95 backdrop-blur-md transition-shadow duration-300",
-        scrolled && "shadow-[0_10px_28px_-14px_rgb(36_36_32/0.18)]",
+        "sticky top-0 z-40 border-b border-line backdrop-blur-md transition-[background-color,box-shadow] duration-300",
+        scrolled
+          ? "bg-page/88 shadow-[0_10px_28px_-14px_rgb(35_31_28/0.18)]"
+          : "bg-page/98",
       )}
     >
       <Container className="relative flex h-18 items-center justify-between gap-2 px-4 md:px-5 lg:gap-4 lg:px-8">
@@ -242,7 +244,7 @@ export function Header() {
           href="/"
           className="group flex shrink-0 items-center gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-2"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-inverse text-label-sm font-bold text-on-inverse shadow-xs transition-transform duration-200 group-hover:scale-105 lg:size-9 lg:text-label-md">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-label-sm font-bold text-on-accent shadow-xs transition-transform duration-200 group-hover:scale-105 lg:size-9 lg:text-label-md">
             {site.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -284,7 +286,7 @@ export function Header() {
                     <span>{cat.label}</span>
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute right-0 bottom-1 left-0 h-[1.5px] origin-left scale-x-0 bg-ink transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+                      className="pointer-events-none absolute right-0 bottom-1 left-0 h-[1.5px] origin-left scale-x-0 bg-accent transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
                     />
                   </Link>
                   <button
@@ -348,7 +350,7 @@ export function Header() {
 
           <Link
             href="/shop?discounted=true"
-            className="inline-flex items-center whitespace-nowrap rounded-full bg-danger px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-on-accent transition-opacity hover:opacity-90 lg:px-3 lg:py-1 lg:text-label-sm"
+            className="inline-flex items-center whitespace-nowrap rounded-full bg-highlight-surface px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-ink transition-opacity hover:opacity-90 lg:px-3 lg:py-1 lg:text-label-sm"
           >
             Sale
           </Link>

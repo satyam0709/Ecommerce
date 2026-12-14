@@ -61,21 +61,23 @@ export function AnnouncementBar() {
     <div
       role="region"
       aria-label="Store announcement"
-      className="relative z-40 border-b border-line bg-section text-ink"
+      className="relative z-40 border-b border-accent-hover/30 bg-accent text-on-accent"
     >
       <Container className="relative flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 pr-11 text-[11px] sm:px-6 sm:pr-14 sm:text-body-sm lg:px-8 lg:pr-16">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <span className="shrink-0 rounded-full bg-inverse px-2 py-0.5 text-[9px] font-bold tracking-wider text-on-inverse uppercase sm:px-2.5 sm:text-[10px]">
+          <span className="shrink-0 rounded-full bg-highlight-surface px-2 py-0.5 text-[9px] font-bold tracking-wider text-ink uppercase sm:px-2.5 sm:text-[10px]">
             FREE DELIVERY
           </span>
-          <span className="truncate font-medium text-ink">On orders over {thresholdLabel}</span>
+          <span className="truncate font-medium text-on-accent">
+            On orders over {thresholdLabel}
+          </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 pr-4 sm:pr-5">
-          <span className="hidden text-muted sm:inline">New arrivals are here.</span>
+          <span className="hidden text-on-accent/85 sm:inline">New arrivals are here.</span>
           <Link
             href="/shop?sort=latest"
-            className="group inline-flex items-center gap-1 font-semibold tracking-wide whitespace-nowrap text-ink underline decoration-ink/40 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+            className="group inline-flex items-center gap-1 font-semibold tracking-wide whitespace-nowrap text-on-accent underline decoration-white/80 underline-offset-4 transition-colors hover:text-highlight-surface hover:decoration-highlight-surface"
           >
             <span>SHOP NOW</span>
             <ArrowRight
@@ -89,7 +91,7 @@ export function AnnouncementBar() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss announcement"
-          className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/10 hover:text-ink sm:right-3"
+          className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-on-accent/80 transition-colors hover:bg-white/15 hover:text-on-accent sm:right-3"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>
