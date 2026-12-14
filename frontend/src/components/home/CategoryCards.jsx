@@ -16,7 +16,7 @@ const HERO_CATEGORIES = [
     video: "/women_small_card.mp4",
     poster: "/hero/cat-women.webp",
     alt: "Shop Women collection",
-    objectPosition: "object-[50%_34%]",
+    objectPosition: "object-[50%_16%]",
   },
   {
     id: "men",
@@ -25,7 +25,7 @@ const HERO_CATEGORIES = [
     video: "/men_small_card.mp4",
     poster: "/hero/cat-men.webp",
     alt: "Shop Men collection",
-    objectPosition: "object-[50%_12%]",
+    objectPosition: "object-[50%_6%]",
   },
   {
     id: "kids",
@@ -34,7 +34,7 @@ const HERO_CATEGORIES = [
     video: "/kids_small_card.mp4",
     poster: "/hero/cat-kids.webp",
     alt: "Shop Kids collection",
-    objectPosition: "object-[50%_56%]",
+    objectPosition: "object-[50%_44%]",
   },
   {
     id: "accessories",
