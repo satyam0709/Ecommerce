@@ -20,6 +20,7 @@ const DEFAULT_SYNC_EVENTS = [
   "review:removed",
   "return:created",
   "contact:created",
+  "ticker:updated",
 ];
 
 let sharedSocket = null;

@@ -52,6 +52,8 @@ export const SYSTEM_ROLES = {
     "orders:update",
     "customers:view",
     "reviews:view",
+    "banners:view",
+    "banners:update",
     "returns:view",
     "returns:update",
   ],

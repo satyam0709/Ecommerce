@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import BlurText from "@/components/BlurText";
 import { CategoryCards } from "@/components/home/CategoryCards";
-import { HeroSpotlight, ScrollCue, SeasonBadge, useHeroPointer } from "@/components/home/HeroDecor";
+import { HeroSpotlight, ScrollCue, useHeroPointer } from "@/components/home/HeroDecor";
 import { Marquee } from "@/components/home/Marquee";
 import { TrustStrip } from "@/components/home/TrustStrip";
 import { Container } from "@/components/ui/Container";
@@ -232,9 +232,6 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
 
       {/* Warm light that follows the cursor (desktop) */}
       <HeroSpotlight spotlight={pointer.spotlight} enabled={parallaxActive} />
-
-      {/* Seasonal badge: pulsing halo + rotating text ring */}
-      <SeasonBadge maxDiscountPercent={maxDiscountPercent} reducedMotion={reducedMotion} />
 
       {/* Foreground Content + Separate Right Category Column */}
       <motion.div

@@ -2,13 +2,36 @@
 import { Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { PermissionGate } from "@/components/admin/PermissionGate";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { apiGet, apiList, apiPatch, errorMessage } from "@/lib/api";
+import { notifyStorefrontSync } from "@/lib/realtime";
+
+const DEFAULT_TICKER = {
+  enabled: true,
+  text: "NEW SEASON • UP TO 30% OFF • SHOP NOW • SALE • FREE DELIVERY ON ORDERS OVER ₹999",
+  bgColor: "#b5472b",
+  textColor: "#ffffff",
+  accentColor: "#c9993f",
+  linkLabel: "SHOP NOW",
+  linkUrl: "/shop?discounted=true",
+  direction: "rtl",
+  speedSeconds: 26,
+};
+
+const TICKER_PRESETS = [
+  { label: "Terracotta Rust", bgColor: "#b5472b", textColor: "#ffffff", accentColor: "#c9993f" },
+  { label: "Jet Obsidian", bgColor: "#231f1c", textColor: "#fbf6ef", accentColor: "#c9993f" },
+  { label: "Forest Sage", bgColor: "#284b36", textColor: "#ffffff", accentColor: "#e6b85c" },
+  { label: "Royal Indigo", bgColor: "#1d3557", textColor: "#ffffff", accentColor: "#eab308" },
+  { label: "Festive Gold", bgColor: "#c9993f", textColor: "#231f1c", accentColor: "#b5472b" },
+];
 
 const defaultSections = {
   featuredProductIds: [],
@@ -55,20 +78,26 @@ function toggleId(list, id) {
 export default function AdminHomepagePage() {
   const { toast } = useToast();
   const [sections, setSections] = useState(defaultSections);
+  const [ticker, setTicker] = useState(DEFAULT_TICKER);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingTicker, setSavingTicker] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [home, productResult, categoryResult] = await Promise.all([
+      const [home, productResult, categoryResult, tickerResult] = await Promise.all([
         apiGet("/home"),
         apiList("/products?limit=100&isActive=true"),
         apiList("/categories?limit=100&all=true&isActive=true"),
+        apiGet("/settings/ticker").catch(() => null),
       ]);
       setSections({ ...defaultSections, ...(home.sections ?? {}) });
+      if (tickerResult && typeof tickerResult === "object") {
+        setTicker({ ...DEFAULT_TICKER, ...tickerResult });
+      }
       setProducts(productResult.items);
       setCategories(categoryResult.items);
     } catch (error) {
@@ -87,11 +116,34 @@ export default function AdminHomepagePage() {
   }, [load]);
 
   const setValue = (name, value) => setSections((current) => ({ ...current, [name]: value }));
+  const setTickerValue = (name, value) => setTicker((current) => ({ ...current, [name]: value }));
+
+  const saveTicker = async () => {
+    setSavingTicker(true);
+    try {
+      const saved = await apiPatch("/settings/ticker", {
+        ...ticker,
+        speedSeconds: Number(ticker.speedSeconds) || 26,
+      });
+      setTicker({ ...DEFAULT_TICKER, ...(saved ?? {}) });
+      notifyStorefrontSync("ticker");
+      toast({
+        title: "Top navbar ticker updated",
+        description: "Storefront updated live.",
+        variant: "success",
+      });
+    } catch (error) {
+      toast({ title: "Could not save ticker", description: errorMessage(error), variant: "error" });
+    } finally {
+      setSavingTicker(false);
+    }
+  };
 
   const save = async () => {
     setSaving(true);
     try {
       await apiPatch("/home", sections);
+      notifyStorefrontSync("home");
       toast({ title: "Homepage settings saved", variant: "success" });
     } catch (error) {
       toast({ title: "Save failed", description: errorMessage(error), variant: "error" });
@@ -117,6 +169,171 @@ export default function AdminHomepagePage() {
         <Card className="py-12 text-center text-body text-muted">Loading homepage…</Card>
       ) : (
         <>
+          <Card className="space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="text-h3">Top Navbar Promo Ticker</h2>
+                <p className="text-body-sm text-muted">
+                  Scrolling single-line announcement bar at the very top of the storefront navbar.
+                  Updates in real time for all visitors.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={Boolean(ticker.enabled)}
+                  onCheckedChange={(checked) => setTickerValue("enabled", checked)}
+                  label={ticker.enabled ? "Visible" : "Hidden"}
+                />
+                <PermissionGate permission="banners:update">
+                  <Button
+                    size="sm"
+                    onClick={() => void saveTicker()}
+                    disabled={savingTicker}
+                  >
+                    <Save aria-hidden="true" className="size-4" />
+                    {savingTicker ? "Saving…" : "Save ticker"}
+                  </Button>
+                </PermissionGate>
+              </div>
+            </div>
+
+            {/* Live Preview */}
+            <div className="space-y-1.5">
+              <p className="text-label-sm font-medium text-muted">Live preview</p>
+              {ticker.enabled ? (
+                <div
+                  style={{ backgroundColor: ticker.bgColor, color: ticker.textColor }}
+                  className="flex h-9 items-center justify-between overflow-hidden rounded-lg px-4 text-xs font-bold tracking-[0.16em] uppercase shadow-xs"
+                >
+                  <span className="truncate">{ticker.text || "Your promo ticker message…"}</span>
+                  {ticker.linkLabel ? (
+                    <span
+                      style={{ backgroundColor: ticker.accentColor, color: "#231f1c" }}
+                      className="ml-3 shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider"
+                    >
+                      {ticker.linkLabel}
+                    </span>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-line bg-page px-4 py-2 text-center text-body-sm text-subtle">
+                  Top navbar ticker is currently hidden from the storefront.
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="block space-y-1.5 md:col-span-2">
+                <span className="block text-label-md text-ink">Ticker message</span>
+                <Input
+                  maxLength={280}
+                  value={ticker.text}
+                  onChange={(event) => setTickerValue("text", event.target.value)}
+                  placeholder="NEW SEASON • UP TO 30% OFF • SHOP NOW • SALE"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="block text-label-md text-ink">CTA badge label (optional)</span>
+                <Input
+                  maxLength={40}
+                  value={ticker.linkLabel}
+                  onChange={(event) => setTickerValue("linkLabel", event.target.value)}
+                  placeholder="SHOP NOW"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="block text-label-md text-ink">CTA destination URL</span>
+                <Input
+                  maxLength={200}
+                  value={ticker.linkUrl}
+                  onChange={(event) => setTickerValue("linkUrl", event.target.value)}
+                  placeholder="/shop?discounted=true"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="block text-label-md text-ink">Scroll direction</span>
+                <Select
+                  value={ticker.direction}
+                  onChange={(event) => setTickerValue("direction", event.target.value)}
+                >
+                  <option value="rtl">Right to Left (Classic Marquee)</option>
+                  <option value="ltr">Left to Right</option>
+                </Select>
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="block text-label-md text-ink">Scroll speed (seconds per loop)</span>
+                <Input
+                  type="number"
+                  min={10}
+                  max={60}
+                  value={ticker.speedSeconds}
+                  onChange={(event) => setTickerValue("speedSeconds", Number(event.target.value) || 26)}
+                />
+              </label>
+            </div>
+
+            <div className="space-y-3 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-label-sm font-medium text-muted">Color presets:</span>
+                {TICKER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      setTicker((current) => ({
+                        ...current,
+                        bgColor: preset.bgColor,
+                        textColor: preset.textColor,
+                        accentColor: preset.accentColor,
+                      }))
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-body-sm font-medium text-ink transition-colors hover:border-accent"
+                  >
+                    <span
+                      style={{ backgroundColor: preset.bgColor }}
+                      className="size-3 rounded-full border border-black/15"
+                    />
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
+                  <span className="text-body-sm font-medium text-ink">Background</span>
+                  <input
+                    type="color"
+                    value={ticker.bgColor}
+                    onChange={(event) => setTickerValue("bgColor", event.target.value)}
+                    className="h-7 w-11 cursor-pointer rounded border border-line bg-transparent"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
+                  <span className="text-body-sm font-medium text-ink">Text</span>
+                  <input
+                    type="color"
+                    value={ticker.textColor}
+                    onChange={(event) => setTickerValue("textColor", event.target.value)}
+                    className="h-7 w-11 cursor-pointer rounded border border-line bg-transparent"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
+                  <span className="text-body-sm font-medium text-ink">CTA Badge</span>
+                  <input
+                    type="color"
+                    value={ticker.accentColor}
+                    onChange={(event) => setTickerValue("accentColor", event.target.value)}
+                    className="h-7 w-11 cursor-pointer rounded border border-line bg-transparent"
+                  />
+                </label>
+              </div>
+            </div>
+          </Card>
+
           <Card className="space-y-4">
             <h2 className="text-h3">Sections</h2>
             <div className="grid gap-3 md:grid-cols-2">

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
-import { emitToPermission } from "../lib/realtime.js";
+import { emitPublic, emitToPermission } from "../lib/realtime.js";
 import { storeMany } from "../lib/upload.js";
 import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -12,6 +12,7 @@ import { encryptSecret, isEncryptedSecret } from "../lib/secrets.js";
 import { Banner, ContactMessage, NewsletterSubscriber, Page } from "../models/content.js";
 import { Brand, Category, Product } from "../models/catalog.js";
 import {
+  ActivityLog,
   EmailTemplate,
   Notification,
   Redirect,
@@ -47,6 +48,17 @@ export const DEFAULT_SETTINGS = {
   shipping: { freeShippingThreshold: 999, defaultCharge: 49 },
   smtp: { host: "", port: 587, user: "", password: "", from: "no-reply@loomandline.local" },
   seo: { title: "Loom & Line", description: "Clothing e-commerce", canonical: "" },
+  ticker: {
+    enabled: true,
+    text: "NEW SEASON • UP TO 30% OFF • SHOP NOW • SALE • FREE DELIVERY ON ORDERS OVER ₹999",
+    bgColor: "#b5472b",
+    textColor: "#ffffff",
+    accentColor: "#c9993f",
+    linkLabel: "SHOP NOW",
+    linkUrl: "/shop?discounted=true",
+    direction: "rtl",
+    speedSeconds: 26,
+  },
 };
 export async function ensureSettings() {
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
@@ -290,6 +302,32 @@ searchRouter.get("/", optionalAuth, async (req, res) => {
   });
 });
 /* --------------------------------- Settings ------------------------------- */
+const tickerSchema = z.object({
+  enabled: z.boolean(),
+  text: z
+    .string()
+    .trim()
+    .min(1, "Ticker message is required")
+    .max(280, "Ticker message must be 280 characters or fewer")
+    .transform((s) => s.replace(/[<>]/g, "")),
+  bgColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Valid 6-digit hex background color required"),
+  textColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Valid 6-digit hex text color required"),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Valid 6-digit hex accent color required"),
+  linkLabel: z.string().trim().max(40).optional().default(""),
+  linkUrl: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .default("")
+    .refine(
+      (v) => !v || v.startsWith("/") || /^https?:\/\//i.test(v),
+      "Link URL must be a relative path or http(s) URL",
+    ),
+  direction: z.enum(["rtl", "ltr"]).default("rtl"),
+  speedSeconds: z.coerce.number().int().min(10).max(60).default(26),
+});
+
 export const settingsRouter = Router();
 settingsRouter.get("/", async (req, res) => {
   const publicFields = {
@@ -315,6 +353,17 @@ settingsRouter.get("/", async (req, res) => {
     ],
     shipping: ["freeShippingThreshold", "defaultCharge"],
     seo: ["title", "description", "canonical"],
+    ticker: [
+      "enabled",
+      "text",
+      "bgColor",
+      "textColor",
+      "accentColor",
+      "linkLabel",
+      "linkUrl",
+      "direction",
+      "speedSeconds",
+    ],
   };
   const records = await Setting.find({ key: { $in: Object.keys(publicFields) } }).lean();
   const result = {};
@@ -345,6 +394,39 @@ settingsRouter.get("/admin", ...admin, requirePermission("settings", "view"), as
   }
   ok(res, req, result);
 });
+settingsRouter.get("/ticker", async (req, res) => {
+  const record = await Setting.findOne({ key: "ticker" }).lean();
+  const value = {
+    ...DEFAULT_SETTINGS.ticker,
+    ...(record?.value && typeof record.value === "object" ? record.value : {}),
+  };
+  ok(res, req, value);
+});
+settingsRouter.patch(
+  "/ticker",
+  ...admin,
+  requirePermission("banners", "update"),
+  validate({ body: tickerSchema }),
+  async (req, res) => {
+    const value = req.body;
+    const setting = await Setting.findOneAndUpdate(
+      { key: "ticker" },
+      { $set: { value, group: "ticker" } },
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true },
+    );
+    const saved = { ...DEFAULT_SETTINGS.ticker, ...(setting.value ?? {}) };
+    await ActivityLog.create({
+      actorId: req.user.id,
+      actorName: req.user.name || req.user.email,
+      action: "update",
+      module: "banners",
+      targetId: String(setting._id),
+      summary: `Updated top navbar ticker (${saved.enabled ? "visible" : "hidden"})`,
+    }).catch(() => {});
+    emitPublic("ticker:updated", saved);
+    ok(res, req, saved, "Top ticker saved");
+  },
+);
 settingsRouter.patch(
   "/:key",
   ...admin,
@@ -373,6 +455,9 @@ settingsRouter.patch(
         password: "",
       };
     }
+    if (req.params.key === "ticker") {
+      emitPublic("ticker:updated", { ...DEFAULT_SETTINGS.ticker, ...(result.value ?? {}) });
+    }
     ok(res, req, result, "Settings saved");
   },
 );
@@ -386,6 +471,9 @@ settingsRouter.post(
       throw AppError.notFound("Unknown settings group");
     }
     await Setting.findOneAndUpdate({ key: req.params.key }, { value: defaults }, { upsert: true });
+    if (req.params.key === "ticker") {
+      emitPublic("ticker:updated", defaults);
+    }
     ok(res, req, defaults, "Settings reset to defaults");
   },
 );
