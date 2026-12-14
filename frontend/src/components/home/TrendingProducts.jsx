@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
+import { MOCK_TRENDING_PRODUCTS } from "@/data/homeShowcase";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -29,15 +30,12 @@ function TrendingProductCard({ product, index, reducedMotion }) {
 
 export function TrendingProducts({ products = [], loading = false }) {
   const reducedMotion = usePrefersReducedMotion();
-
-  if (!loading && products.length === 0) {
-    return null;
-  }
+  const displayProducts = products.length > 0 ? products : MOCK_TRENDING_PRODUCTS;
 
   return (
     <section
       aria-labelledby="trending-now-heading"
-      className="border-b border-line bg-page py-14 lg:py-20"
+      className="border-b border-line bg-surface py-16 lg:py-24"
     >
       <Container className="px-5 sm:px-6 lg:px-10">
         <motion.div
@@ -48,12 +46,12 @@ export function TrendingProducts({ products = [], loading = false }) {
           className="flex items-end justify-between gap-4"
         >
           <div>
-            <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
+            <p className="text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
               Curated Favourites
             </p>
             <h2
               id="trending-now-heading"
-              className="mt-2 font-display text-h2 font-medium tracking-tight text-ink"
+              className="mt-2 font-display text-h2 font-bold tracking-tight text-ink"
             >
               Trending Now
             </h2>
@@ -61,7 +59,7 @@ export function TrendingProducts({ products = [], loading = false }) {
 
           <Link
             href="/shop?sort=popular"
-            className="group inline-flex shrink-0 items-center gap-1.5 text-label-md font-medium text-accent transition-colors hover:text-ink"
+            className="group inline-flex shrink-0 items-center gap-1.5 text-label-md font-semibold text-accent transition-colors hover:text-ink"
           >
             <span>View all</span>
             <ArrowRight
@@ -74,7 +72,7 @@ export function TrendingProducts({ products = [], loading = false }) {
         <div className="mt-8 grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
           {loading
             ? [0, 1, 2, 3].map((idx) => <ProductCardSkeleton key={idx} />)
-            : products
+            : displayProducts
                 .slice(0, 8)
                 .map((product, index) => (
                   <TrendingProductCard

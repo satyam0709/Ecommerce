@@ -1,27 +1,32 @@
 "use client";
-import { Leaf, Ruler, Sparkles } from "lucide-react";
+import { Leaf, PackageCheck, ShieldCheck, Truck } from "lucide-react";
 import { motion } from "motion/react";
 import { Container } from "@/components/ui/Container";
-import { cn } from "@/lib/utils/cn";
 
 const values = [
   {
     icon: Leaf,
-    title: "Considered materials",
+    title: "Quality Fabric",
     description:
-      "Fabric choices are made for how they feel, wear, and age rather than for a single season.",
+      "Natural breathable weaves crafted for how they feel, drape, and last season after season.",
   },
   {
-    icon: Ruler,
-    title: "Honest fits",
+    icon: Truck,
+    title: "Free Delivery over ₹999",
     description:
-      "Clear measurements and consistent sizing across the range, with no guesswork between styles.",
+      "Complimentary express shipping across India on all orders above ₹999 with live tracking.",
   },
   {
-    icon: Sparkles,
-    title: "Built for repeat wear",
+    icon: PackageCheck,
+    title: "7-Day Easy Returns",
     description:
-      "Quiet details and durable construction, designed to stay in the rotation for years.",
+      "Hassle-free exchanges and pickups within 7 days if the fit or style isn’t quite right.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Secure Payments",
+    description:
+      "100% encrypted checkout supporting UPI, cards, net banking, and cash on delivery.",
   },
 ];
 
@@ -42,31 +47,40 @@ const item = {
 
 export function ValuesStrip() {
   return (
-    <section className="border-b border-line">
+    <section className="border-b border-line bg-page py-16 lg:py-20">
       <Container>
+        <div className="mb-10 text-center">
+          <p className="text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
+            The Loom &amp; Line Promise
+          </p>
+          <h2 className="mt-2 text-h2 font-bold tracking-tight text-ink">Why Loom &amp; Line</h2>
+        </div>
         <motion.div
           variants={stagger}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}
-          className="grid md:grid-cols-3"
+          className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6"
         >
           {values.map((value, index) => {
             const Icon = value.icon;
+            const stepNumber = String(index + 1).padStart(2, "0");
             return (
               <motion.div
                 key={value.title}
                 variants={item}
-                className={cn(
-                  "py-10 md:px-8",
-                  index > 0 && "border-t border-line md:border-t-0 md:border-l",
-                  index === 0 && "md:pl-0",
-                  index === values.length - 1 && "md:pr-0",
-                )}
+                className="group rounded-2xl border border-line bg-surface p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-accent/35 hover:shadow-md"
               >
-                <Icon aria-hidden="true" className="size-5 text-accent" />
-                <h2 className="mt-4 text-h3">{value.title}</h2>
-                <p className="mt-2 max-w-sm text-body text-muted">{value.description}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent transition-colors duration-300 group-hover:bg-accent group-hover:text-on-accent">
+                    <Icon aria-hidden="true" className="size-5" />
+                  </span>
+                  <span className="text-label-sm font-semibold tracking-[0.16em] text-subtle/80 tabular-nums">
+                    {stepNumber}
+                  </span>
+                </div>
+                <h3 className="mt-5 text-h3 font-semibold text-ink">{value.title}</h3>
+                <p className="mt-2 text-body text-muted">{value.description}</p>
               </motion.div>
             );
           })}

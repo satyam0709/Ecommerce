@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils/cn";
 const variantStyles = {
   default: "border border-line/80 bg-surface/95 text-ink shadow-2xs backdrop-blur-md",
-  sale: "border border-highlight/20 bg-highlight text-white shadow-2xs",
+  sale: "border border-accent/20 bg-accent text-on-accent shadow-2xs",
   new: "border border-accent/20 bg-accent text-on-accent shadow-2xs",
-  bestseller: "border border-charcoal/15 bg-surface/95 text-ink shadow-2xs backdrop-blur-md",
+  bestseller: "border border-highlight/30 bg-highlight-soft/95 text-ink shadow-2xs backdrop-blur-md",
   success: "border border-success/20 bg-success/10 text-success",
   danger: "border border-danger/20 bg-danger/10 text-danger",
   warning: "border border-warning/25 bg-warning/15 text-warning",

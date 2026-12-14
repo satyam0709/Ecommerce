@@ -9,44 +9,44 @@ import { getCategoryFallbackImage, resolveImage } from "@/lib/images";
 
 const FALLBACK_CATEGORIES = [
   {
-    id: "men",
-    name: "Men",
-    countLabel: "Essential & Tailored",
-    slug: "men",
-    description: "Tailored oxford shirts, utility jackets, slim denim, and organic cotton tees.",
-    tag: "Men's Collection",
-    image: getCategoryFallbackImage("men", 0),
-    fallbackImage: getCategoryFallbackImage("men", 0),
-  },
-  {
     id: "women",
     name: "Women",
     countLabel: "Refined & Modern",
     slug: "women",
     description: "Flowing dresses, artisanal kurtis, crisp poplin shirts, and tailored jackets.",
     tag: "Women's Collection",
-    image: getCategoryFallbackImage("women", 1),
+    image: "/hero/cat-women.webp",
     fallbackImage: getCategoryFallbackImage("women", 1),
   },
   {
-    id: "girls",
-    name: "Girls",
-    countLabel: "Playful & Bright",
-    slug: "girls",
-    description: "Floral frocks, cozy winter jackets, stretch denim, and everyday cotton tees.",
-    tag: "Girls' Collection",
-    image: getCategoryFallbackImage("girls", 3),
-    fallbackImage: getCategoryFallbackImage("girls", 3),
+    id: "men",
+    name: "Men",
+    countLabel: "Essential & Tailored",
+    slug: "men",
+    description: "Tailored oxford shirts, utility jackets, slim denim, and organic cotton tees.",
+    tag: "Men's Collection",
+    image: "/hero/cat-men.webp",
+    fallbackImage: getCategoryFallbackImage("men", 0),
   },
   {
-    id: "boys",
-    name: "Kids (Boys)",
-    countLabel: "Built for Play",
-    slug: "boys",
-    description: "All-weather bomber jackets, rugged denim jeans, smart shirts, and soft tees.",
-    tag: "Boys' Collection",
-    image: getCategoryFallbackImage("boys", 2),
-    fallbackImage: getCategoryFallbackImage("boys", 2),
+    id: "kids",
+    name: "Kids",
+    countLabel: "Playful & Durable",
+    slug: "kids",
+    description: "Soft cotton tees, all-weather bombers, festive sets, and everyday layers.",
+    tag: "Kids' Collection",
+    image: "/hero/cat-kids.webp",
+    fallbackImage: getCategoryFallbackImage("kids", 2),
+  },
+  {
+    id: "accessories",
+    name: "Accessories",
+    countLabel: "Finishing Touches",
+    slug: "accessories",
+    description: "Handcrafted leather belts, canvas totes, structured caps, and everyday accents.",
+    tag: "Accessories Edit",
+    image: "/hero/cat-accessories.webp",
+    fallbackImage: getCategoryFallbackImage("accessories", 3),
   },
 ];
 
@@ -111,6 +111,10 @@ function CategoryCard({ cat }) {
             </div>
           </div>
           <p className="mt-2 line-clamp-2 text-body text-white/80">{cat.description}</p>
+          <span className="mt-3 inline-flex items-center gap-1.5 text-label-sm font-semibold text-highlight-surface transition-colors group-hover:text-white">
+            <span>Shop now</span>
+            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+          </span>
         </div>
       </Link>
     </motion.div>
@@ -120,7 +124,7 @@ function CategoryCard({ cat }) {
 export function FeaturedCategories({ categories }) {
   const items =
     Array.isArray(categories) && categories.length > 0
-      ? categories.slice(0, 3).map((cat, idx) => {
+      ? categories.slice(0, 4).map((cat, idx) => {
           const fallbackImage = getCategoryFallbackImage(cat.slug || cat.name, idx);
           const resolvedImage = resolveImage(cat.image);
           const count = Number(cat.productCount ?? 0);
@@ -143,14 +147,14 @@ export function FeaturedCategories({ categories }) {
       <Container>
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
+            <p className="text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
               Curated Wardrobe
             </p>
-            <h2 className="mt-2 text-h2 font-medium tracking-tight">Featured Categories</h2>
+            <h2 className="mt-2 text-h2 font-bold tracking-tight text-ink">Shop by Category</h2>
           </div>
           <Link
             href="/shop"
-            className="group flex items-center gap-1.5 text-label-md font-medium text-accent transition-colors hover:text-ink"
+            className="group flex items-center gap-1.5 text-label-md font-semibold text-accent transition-colors hover:text-ink"
           >
             Explore all categories
             <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -162,7 +166,7 @@ export function FeaturedCategories({ categories }) {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.15 }}
-          className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
+          className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6"
         >
           {items.map((cat) => (
             <CategoryCard key={cat.id} cat={cat} />

@@ -2,9 +2,9 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ProductCardSkeleton } from "@/components/product/ProductCard";
-import { ProductGrid } from "@/components/product/ProductGrid";
+import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
+import { MOCK_TRENDING_PRODUCTS } from "@/data/homeShowcase";
 import { apiGet } from "@/lib/api";
 export function NewArrivals({ products: initialProducts }) {
   const [products, setProducts] = useState(initialProducts ?? []);
@@ -33,19 +33,21 @@ export function NewArrivals({ products: initialProducts }) {
       cancelled = true;
     };
   }, [initialProducts]);
+  const displayProducts = products.length > 0 ? products : MOCK_TRENDING_PRODUCTS;
+
   return (
-    <section className="border-b border-line bg-page py-16 lg:py-24">
+    <section className="border-b border-line bg-section py-16 lg:py-24">
       <Container>
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
-              Fresh Off The Rack / New Season
+            <p className="text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
+              Fresh Off The Rack
             </p>
-            <h2 className="mt-2 text-h2 font-medium tracking-tight">New Arrivals &amp; Trending</h2>
+            <h2 className="mt-2 text-h2 font-bold tracking-tight text-ink">New Arrivals</h2>
           </div>
           <Link
             href="/shop?sort=latest"
-            className="group flex items-center gap-1.5 text-label-md font-medium text-accent transition-colors hover:text-ink"
+            className="group flex items-center gap-1.5 text-label-md font-semibold text-accent transition-colors hover:text-ink"
           >
             View all new in
             <ArrowRight
@@ -63,11 +65,16 @@ export function NewArrivals({ products: initialProducts }) {
               ))}
             </div>
           ) : (
-            <ProductGrid
-              products={products}
-              title="New arrivals are on their way"
-              description="Check back soon for the latest pieces."
-            />
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {displayProducts.slice(0, 8).map((product) => (
+                <div
+                  key={product._id}
+                  className="w-[72vw] shrink-0 snap-start sm:w-[44vw] md:w-[31vw] lg:w-[270px] xl:w-[290px]"
+                >
+                  <ProductCard product={product} />
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </Container>

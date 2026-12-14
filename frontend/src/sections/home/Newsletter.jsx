@@ -14,12 +14,14 @@ export function Newsletter() {
     setSubscribed(true);
   };
   return (
-    <section className="border-b border-line bg-section py-16 lg:py-20">
+    <section className="border-b border-line bg-accent-soft py-16 lg:py-20">
       <Container className="max-w-3xl text-center">
-        <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
-          The Journal &amp; Releases / Section 8.1
-        </p>
-        <h2 className="mt-3 text-h2 font-medium tracking-tight">Stay informed on seasonal drops</h2>
+        <span className="inline-flex items-center rounded-full bg-accent px-3.5 py-1 text-[11px] font-semibold tracking-[0.18em] text-on-accent uppercase">
+          The Journal &amp; Private Drops
+        </span>
+        <h2 className="mt-4 text-h2 font-bold tracking-tight text-ink">
+          Stay informed on seasonal drops
+        </h2>
         <p className="mt-3 text-body-lg text-muted">
           Subscribe for early access to limited edition pieces, fabric guides, and exclusive private
           sales.
@@ -29,7 +31,7 @@ export function Newsletter() {
           <Card
             variant="muted"
             padding="sm"
-            className="mt-8 flex items-center justify-center gap-2 text-ink"
+            className="mt-8 flex items-center justify-center gap-2 border border-line bg-surface text-ink"
           >
             <CheckCircle2 aria-hidden="true" className="size-5 shrink-0 text-accent" />
             <span className="text-body font-medium">
@@ -47,9 +49,9 @@ export function Newsletter() {
               placeholder="Enter your email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="bg-page sm:w-80"
+              className="border-line-strong bg-surface text-ink sm:w-80"
             />
-            <Button type="submit" className="group h-12 px-6">
+            <Button type="submit" className="group h-12 px-7">
               <span>Subscribe</span>
               <ArrowRight
                 aria-hidden="true"
@@ -58,7 +60,7 @@ export function Newsletter() {
             </Button>
           </form>
         )}
-        <p className="mt-4 text-body-sm text-subtle">
+        <p className="mt-4 text-body-sm text-muted">
           Zero spam. You can unsubscribe anytime with one click.
         </p>
       </Container>

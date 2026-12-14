@@ -479,7 +479,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
               stock <= 0 ? `${product.name} is out of stock` : `Add ${product.name} to cart`
             }
             className={cn(
-              "mt-2.5 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:mt-3 sm:min-h-10 sm:gap-2 sm:px-3.5 sm:text-label-sm",
+              "mt-2.5 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold transition-all duration-300 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:mt-3 sm:min-h-10 sm:translate-y-1 sm:gap-2 sm:px-3.5 sm:text-label-sm sm:opacity-90 sm:group-hover:translate-y-0 sm:group-hover:opacity-100",
               justAdded
                 ? "border border-success bg-success text-white shadow-xs"
                 : "border border-line-strong/80 bg-page/75 text-ink shadow-2xs group-hover:border-inverse group-hover:bg-inverse group-hover:text-on-inverse hover:!border-accent hover:!bg-accent hover:!text-on-accent hover:shadow-sm",

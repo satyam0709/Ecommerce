@@ -28,6 +28,7 @@ const SHOWCASE_REVIEWS = [
   {
     _id: "showcase-1",
     name: "Ananya Sharma",
+    city: "Mumbai",
     rating: 5,
     title: "Quietly effortless tailoring",
     comment:
@@ -37,7 +38,8 @@ const SHOWCASE_REVIEWS = [
   },
   {
     _id: "showcase-2",
-    name: "James & Elise Carter",
+    name: "Rohan & Meera Kapoor",
+    city: "Bengaluru",
     rating: 5,
     title: "Consistent sizing & fast dispatch",
     comment:
@@ -48,6 +50,7 @@ const SHOWCASE_REVIEWS = [
   {
     _id: "showcase-3",
     name: "Rahul Mehta",
+    city: "New Delhi",
     rating: 5,
     title: "Built to stay in rotation",
     comment:
@@ -194,6 +197,9 @@ function ReviewCard({ review }) {
           </span>
           <p className="text-right text-label-md font-semibold text-accent">
             — {review.name}
+            {review.city ? (
+              <span className="font-normal text-subtle">, {review.city}</span>
+            ) : null}
           </p>
         </div>
       </article>
@@ -430,7 +436,7 @@ export function CustomerReviews({
   return (
     <section
       id="customer-reviews"
-      className="scroll-mt-20 border-b border-line bg-section/45 py-16 lg:py-24"
+      className="scroll-mt-20 border-b border-line bg-surface py-16 lg:py-24"
     >
       <Container>
         <motion.div
