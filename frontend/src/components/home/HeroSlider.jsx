@@ -214,11 +214,11 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
           </motion.div>
         </AnimatePresence>
 
-        {/* Mobile bottom-up cream readability gradient */}
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(245_241_232/0.98)_0%,rgb(245_241_232/0.95)_45%,rgb(245_241_232/0.55)_58%,rgb(245_241_232/0.04)_70%)] md:hidden" />
+        {/* Mobile bottom-up dark cinematic scrim */}
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(17_17_19/0.92)_0%,rgb(17_17_19/0.72)_45%,rgb(17_17_19/0.25)_68%,rgb(17_17_19/0.08)_100%)] md:hidden" />
 
-        {/* Desktop left-to-right cream readability gradient */}
-        <div className="hidden md:block md:absolute md:inset-0 md:bg-[linear-gradient(90deg,rgb(245_241_232/0.96)_0%,rgb(245_241_232/0.88)_34%,rgb(245_241_232/0.42)_49%,rgb(245_241_232/0)_60%)]" />
+        {/* Desktop left-to-right dark cinematic scrim */}
+        <div className="hidden md:block md:absolute md:inset-0 md:bg-[linear-gradient(90deg,rgb(17_17_19/0.86)_0%,rgb(17_17_19/0.62)_36%,rgb(17_17_19/0.2)_58%,rgb(17_17_19/0.04)_100%)]" />
       </motion.div>
 
       {/* Foreground Content + Right Category Stack */}
@@ -262,7 +262,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                     delay: reducedMotion ? 0 : 0.1,
                     ease: EASE,
                   }}
-                  className="text-label-sm font-semibold tracking-[0.2em] text-accent uppercase"
+                  className="text-label-sm font-semibold tracking-[0.22em] text-accent uppercase"
                 >
                   {activeSlide.eyebrow}
                 </motion.p>
@@ -270,13 +270,13 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                 {/* H1 Mask Reveal (Line 1 & Line 2) */}
                 <h1
                   className={cn(
-                    "font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-normal tracking-[-0.025em] text-ink",
-                    embedded ? "mt-2" : "mt-3",
+                    "font-display text-[clamp(44px,7vw,88px)] leading-[1.02] font-bold tracking-[-0.025em] text-ink",
+                    embedded ? "mt-2.5" : "mt-3.5",
                   )}
                 >
                   <span className="block overflow-hidden">
                     <motion.span
-                      className="block font-normal"
+                      className="block font-bold"
                       initial={reducedMotion ? false : { y: "100%", x: enterX }}
                       animate={{ y: "0%", x: 0 }}
                       transition={{
@@ -290,7 +290,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   </span>
                   <span className="block overflow-hidden">
                     <motion.span
-                      className="block font-normal italic"
+                      className="block font-bold italic text-accent"
                       initial={reducedMotion ? false : { y: "100%", x: enterX }}
                       animate={{ y: "0%", x: 0 }}
                       transition={{
@@ -304,7 +304,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   </span>
                 </h1>
 
-                {/* Subtitle (darker contrast on beige) */}
+                {/* Subtitle */}
                 <motion.p
                   initial={reducedMotion ? false : { opacity: 0, y: 16, x: enterX }}
                   animate={{ opacity: 1, y: 0, x: 0 }}
@@ -314,7 +314,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                     ease: EASE,
                   }}
                   className={cn(
-                    "max-w-md text-body font-medium text-ink/85 sm:text-body-lg",
+                    "max-w-md text-body font-medium text-white/85 sm:text-body-lg",
                     embedded ? "mt-3" : "mt-4",
                   )}
                 >
@@ -342,7 +342,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   >
                     <Link
                       href={activeSlide.primaryCta.href}
-                      className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-inverse px-7 py-3.5 text-label-md font-semibold text-on-inverse transition-[background-color,box-shadow] duration-250 hover:bg-accent hover:shadow-[0_14px_28px_-12px_rgb(36_36_32/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                      className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-7 py-3.5 text-label-md font-semibold text-white shadow-[0_12px_28px_-8px_rgb(200_30_69/0.65)] transition-[background-color,color,box-shadow] duration-250 hover:bg-white hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                     >
                       <span>{activeSlide.primaryCta.label}</span>
                       <ArrowRight
@@ -365,7 +365,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   >
                     <Link
                       href={activeSlide.secondaryCta.href}
-                      className="inline-flex w-full items-center justify-center rounded-full border border-ink/35 bg-page/75 px-7 py-3.5 text-label-md font-semibold text-ink backdrop-blur-xs transition-colors duration-250 hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                      className="inline-flex w-full items-center justify-center rounded-full border border-white/35 bg-white/12 px-7 py-3.5 text-label-md font-semibold text-white backdrop-blur-md transition-colors duration-250 hover:border-white hover:bg-white hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                     >
                       {activeSlide.secondaryCta.label}
                     </Link>
@@ -375,7 +375,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
             </AnimatePresence>
 
             {/* TrustStrip below CTAs */}
-            <TrustStrip className={embedded ? "mt-5" : "mt-6 sm:mt-7"} />
+            <TrustStrip tone="inverse" className={embedded ? "mt-5" : "mt-6 sm:mt-7"} />
 
             {/* Bottom-left counter, progress indicator & prev/next controls */}
             <motion.div
@@ -389,7 +389,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
               className={cn("flex items-center gap-4", embedded ? "mt-4" : "mt-5 sm:mt-7")}
             >
               <div
-                className="flex items-center gap-2.5 text-label-sm font-semibold tracking-wider text-ink tabular-nums"
+                className="flex items-center gap-2.5 text-label-sm font-semibold tracking-wider text-white tabular-nums"
                 aria-live="polite"
               >
                 <div className="relative h-5 w-6 overflow-hidden">
@@ -410,14 +410,14 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                 {/* Progress bar between 01 and 03 */}
                 <span
                   aria-hidden="true"
-                  className="relative inline-block h-[2px] w-10 overflow-hidden rounded-full bg-ink/20"
+                  className="relative inline-block h-[2px] w-10 overflow-hidden rounded-full bg-white/25"
                 >
                   {reducedMotion ? (
-                    <span className="block size-full bg-ink" />
+                    <span className="block size-full bg-accent" />
                   ) : (
                     <span
                       key={activeIndex}
-                      className="block size-full origin-left bg-ink"
+                      className="block size-full origin-left bg-accent"
                       style={{
                         animation: `heroProgressFill ${AUTO_ADVANCE_MS}ms linear forwards`,
                         animationPlayState: isPaused ? "paused" : "running",
@@ -426,7 +426,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   )}
                 </span>
 
-                <span className="text-muted">{formatCounter(totalSlides)}</span>
+                <span className="text-white/70">{formatCounter(totalSlides)}</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -437,7 +437,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   whileHover={reducedMotion ? undefined : { scale: 1.08 }}
                   whileTap={reducedMotion ? undefined : { scale: 0.94 }}
                   transition={{ duration: 0.2, ease: EASE }}
-                  className="group inline-flex size-9 items-center justify-center rounded-full border border-ink/35 bg-surface text-ink shadow-sm transition-colors duration-200 hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="group inline-flex size-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white shadow-sm backdrop-blur-md transition-colors duration-200 hover:border-white hover:bg-white hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <ChevronLeft
                     aria-hidden="true"
@@ -451,7 +451,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   whileHover={reducedMotion ? undefined : { scale: 1.08 }}
                   whileTap={reducedMotion ? undefined : { scale: 0.94 }}
                   transition={{ duration: 0.2, ease: EASE }}
-                  className="group inline-flex size-9 items-center justify-center rounded-full border border-ink/35 bg-surface text-ink shadow-sm transition-colors duration-200 hover:border-inverse hover:bg-inverse hover:text-on-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="group inline-flex size-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white shadow-sm backdrop-blur-md transition-colors duration-200 hover:border-white hover:bg-white hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <ChevronRight
                     aria-hidden="true"

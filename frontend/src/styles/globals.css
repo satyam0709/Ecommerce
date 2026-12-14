@@ -39,27 +39,27 @@
   --text-display: clamp(2.75rem, 9vw, 7rem);
   --text-display--line-height: 0.92;
   --text-display--letter-spacing: -0.045em;
-  --text-display--font-weight: 500;
+  --text-display--font-weight: 700;
 
   --text-h1: clamp(2.25rem, 5vw, 4rem);
   --text-h1--line-height: 1.02;
   --text-h1--letter-spacing: -0.035em;
-  --text-h1--font-weight: 500;
+  --text-h1--font-weight: 700;
 
   --text-hero: clamp(2.5rem, 4vw, 3.5rem);
   --text-hero--line-height: 1;
   --text-hero--letter-spacing: -0.04em;
-  --text-hero--font-weight: 500;
+  --text-hero--font-weight: 700;
 
   --text-h2: clamp(1.75rem, 3.5vw, 2.5rem);
   --text-h2--line-height: 1.05;
   --text-h2--letter-spacing: -0.03em;
-  --text-h2--font-weight: 500;
+  --text-h2--font-weight: 700;
 
   --text-h3: 1.5rem;
   --text-h3--line-height: 1.25;
   --text-h3--letter-spacing: -0.02em;
-  --text-h3--font-weight: 500;
+  --text-h3--font-weight: 600;
 
   --text-body-lg: 1.125rem;
   --text-body-lg--line-height: 1.667;
