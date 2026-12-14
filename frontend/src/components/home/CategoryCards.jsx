@@ -2,7 +2,6 @@
 
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
@@ -14,31 +13,35 @@ const HERO_CATEGORIES = [
     id: "women",
     label: "Women",
     href: "/shop?category=women",
-    image: "/hero/cat-women.webp",
+    video: "/women_small_card.mp4",
+    poster: "/hero/cat-women.webp",
     alt: "Shop Women collection",
-    objectPosition: "object-top",
+    objectPosition: "object-[50%_34%]",
   },
   {
     id: "men",
     label: "Men",
     href: "/shop?category=men",
-    image: "/hero/cat-men.webp",
+    video: "/men_small_card.mp4",
+    poster: "/hero/cat-men.webp",
     alt: "Shop Men collection",
-    objectPosition: "object-top",
+    objectPosition: "object-[50%_12%]",
   },
   {
     id: "kids",
     label: "Kids",
     href: "/shop?category=kids",
-    image: "/hero/cat-kids.webp",
+    video: "/kids_small_card.mp4",
+    poster: "/hero/cat-kids.webp",
     alt: "Shop Kids collection",
-    objectPosition: "object-top",
+    objectPosition: "object-[50%_56%]",
   },
   {
     id: "accessories",
     label: "Accessories",
     href: "/shop?category=accessories",
-    image: "/hero/cat-accessories.webp",
+    video: "/accessories_small_card.mp4",
+    poster: "/hero/cat-accessories.webp",
     alt: "Shop Accessories collection",
     objectPosition: "object-center",
   },
@@ -70,17 +73,21 @@ export function CategoryCards({ className }) {
             href={category.href}
             className="group relative block aspect-[7/4] w-full overflow-hidden rounded-2xl border border-white/80 bg-section shadow-sm ring-1 ring-charcoal/10 transition-all duration-300 hover:-translate-y-1 hover:border-white hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:h-24"
           >
-            <Image
-              src={category.image}
-              alt={category.alt}
-              fill
-              sizes="(min-width: 1024px) 192px, 45vw"
-              quality={85}
+            <video
+              autoPlay={!reducedMotion}
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              poster={category.poster}
+              aria-label={category.alt}
               className={cn(
-                "object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105",
+                "absolute inset-0 size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105",
                 category.objectPosition,
               )}
-            />
+            >
+              <source src={category.video} type="video/mp4" />
+            </video>
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"

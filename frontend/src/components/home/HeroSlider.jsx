@@ -237,7 +237,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                 y: { duration: 4.5, repeat: Infinity, ease: "easeInOut" },
               }
         }
-        className="pointer-events-none absolute top-8 right-6 z-10 flex size-24 flex-col items-center justify-center rounded-full border-2 border-white/40 bg-accent p-2 text-center text-white shadow-lg md:top-10 md:right-[230px] lg:right-[250px] xl:right-[275px]"
+        className="pointer-events-none absolute top-8 right-6 z-20 flex size-24 flex-col items-center justify-center rounded-full border-2 border-white/40 bg-accent p-2 text-center text-white shadow-lg md:top-6 md:right-[265px] lg:right-[285px] xl:right-[315px]"
       >
         <span className="text-[9px] font-bold tracking-[0.18em] uppercase opacity-90">
           New Season
