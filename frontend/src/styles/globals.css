@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sans);
+  --font-sans: var(--font-brand);
+  --font-display: var(--font-brand);
 
   /* Palette utilities (prefer semantic names in components). */
   --color-cream: var(--palette-cream);
@@ -153,12 +153,12 @@
 }
 
 .garment-shadow {
-  filter: drop-shadow(0 24px 28px rgb(36 36 32 / 0.16));
+  filter: drop-shadow(0 24px 28px rgb(35 31 28 / 0.16));
   transition: filter 400ms ease;
 }
 
 .garment-shadow-soft {
-  filter: drop-shadow(0 10px 14px rgb(36 36 32 / 0.08));
+  filter: drop-shadow(0 10px 14px rgb(35 31 28 / 0.08));
   transition: filter 400ms ease;
 }
 

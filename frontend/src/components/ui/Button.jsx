@@ -5,7 +5,7 @@ const baseStyles =
   "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[transform,background-color,border-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]";
 const variantStyles = {
   primary:
-    "bg-accent text-on-accent shadow-sm hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-md active:translate-y-0",
+    "bg-accent text-on-accent shadow-[0_6px_18px_-6px_rgb(181_71_43/0.4)] hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_10px_24px_-6px_rgb(181_71_43/0.5)] active:translate-y-0",
   secondary:
     "border border-line-strong bg-surface text-ink shadow-xs hover:-translate-y-0.5 hover:border-accent hover:text-accent hover:shadow-sm active:translate-y-0",
   tertiary: "text-ink underline-offset-4 hover:text-accent hover:underline",

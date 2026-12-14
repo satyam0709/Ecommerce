@@ -1,45 +1,77 @@
 :root {
   color-scheme: light;
 
+  /* Global typography: change this single variable (and the loader in src/app/layout.jsx) to swap fonts app-wide. */
+  --font-brand: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+
   /* Brand palette: change these six values to re-theme the entire product. */
-  --palette-cream: #f5f1e8;
-  --palette-sand: #d8cbb8;
-  --palette-olive: #66705a;
-  --palette-charcoal: #242420;
-  --palette-tan: #a67c52;
+  --palette-cream: #fbf6ef;
+  --palette-sand: #ebdcc8;
+  --palette-olive: #b5472b;   /* now the terracotta accent */
+  --palette-charcoal: #231f1c;
+  --palette-tan: #c9993f;     /* gold highlight */
   --palette-white: #ffffff;
 
   /* Semantic surfaces */
   --bg-page: var(--palette-cream);
   --bg-section: var(--palette-sand);
   --bg-surface: var(--palette-white);
-  --bg-elevated: var(--palette-white);
+  --bg-elevated: #fffdf9;
   --bg-inverse: var(--palette-charcoal);
-  --overlay: rgb(36 36 32 / 0.45);
+  --overlay: rgb(35 31 28 / 0.45);
 
-  /* Semantic text */
+  /* Semantic text (WCAG AA >= 4.5:1 on cream, sand, and white) */
   --text-primary: var(--palette-charcoal);
-  --text-secondary: #5f5b52;
-  --text-muted: #6b665c;
+  --text-secondary: #524a42;
+  --text-muted: #5e554c;
   --text-inverse: var(--palette-cream);
 
   /* Semantic accents */
   --accent: var(--palette-olive);
-  --accent-hover: #57614c;
-  --accent-soft: #e8ebe2;
+  --accent-hover: #9a3a22;
+  --accent-soft: #f6e3dc;
   --accent-contrast: var(--palette-white);
   --highlight: #8a6238;
   --highlight-surface: var(--palette-tan);
-  --highlight-soft: #efe4d8;
+  --highlight-soft: #f6ebd4;
 
   /* Semantic borders and states */
-  --border: #e3dccd;
-  --border-strong: #c9bea9;
-  --success: #3f6a4d;
-  --error: #b04a43;
+  --border: #e3d6c4;
+  --border-strong: #c9b89f;
+  --success: #35684b;
+  --error: #b83b32;
   --warning: #8a5f1f;
-  --focus-ring: #4f5a45;
+  --focus-ring: #b5472b;
 
-  --shadow-overlay: 0 24px 48px -32px rgb(36 36 32 / 0.35);
+  --shadow-overlay: 0 24px 48px -32px rgb(35 31 28 / 0.32);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --bg-page: #181412;
+    --bg-section: #221d1a;
+    --bg-surface: #28221f;
+    --bg-elevated: #302925;
+    --bg-inverse: #fbf6ef;
+    --overlay: rgb(12 10 9 / 0.65);
+
+    --text-primary: #fbf6ef;
+    --text-secondary: #d7cdc2;
+    --text-muted: #b5a99c;
+    --text-inverse: #231f1c;
+
+    --accent: #d96446;
+    --accent-hover: #e57a5e;
+    --accent-soft: #3a231d;
+    --accent-contrast: #ffffff;
+    --highlight: #e0b45c;
+    --highlight-soft: #362c1c;
+
+    --border: #3a322d;
+    --border-strong: #544942;
+    --focus-ring: #d96446;
+  }
 }
