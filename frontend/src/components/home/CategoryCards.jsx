@@ -16,7 +16,7 @@ const HERO_CATEGORIES = [
     video: "/women_small_card.mp4",
     poster: "/hero/cat-women.webp",
     alt: "Shop Women collection",
-    objectPosition: "object-[50%_55%]",
+    objectPosition: "object-[50%_36%]",
   },
   {
     id: "men",
@@ -25,7 +25,7 @@ const HERO_CATEGORIES = [
     video: "/men_small_card.mp4",
     poster: "/hero/cat-men.webp",
     alt: "Shop Men collection",
-    objectPosition: "object-[50%_40%]",
+    objectPosition: "object-[50%_16%]",
   },
   {
     id: "kids",
@@ -34,7 +34,7 @@ const HERO_CATEGORIES = [
     video: "/kids_small_card.mp4",
     poster: "/hero/cat-kids.webp",
     alt: "Shop Kids collection",
-    objectPosition: "object-[50%_62%]",
+    objectPosition: "object-[50%_58%]",
   },
   {
     id: "accessories",
@@ -54,7 +54,7 @@ export function CategoryCards({ className }) {
     <nav
       aria-label="Featured collections by category"
       className={cn(
-        "hidden shrink-0 grid-cols-2 gap-3 lg:grid lg:self-end lg:translate-x-2 xl:translate-x-4 2xl:translate-x-16",
+        "hidden shrink-0 flex-col gap-2.5 lg:flex lg:translate-x-4 xl:translate-x-6 2xl:translate-x-28",
         className,
       )}
     >
@@ -80,7 +80,7 @@ export function CategoryCards({ className }) {
         >
           <Link
             href={category.href}
-            className="group relative block h-40 w-36 shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-section shadow-sm ring-1 ring-charcoal/10 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-white hover:shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="group relative block aspect-[7/4] h-24 w-44 shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-section shadow-sm ring-1 ring-charcoal/10 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-white hover:shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <video
               autoPlay={!reducedMotion}
