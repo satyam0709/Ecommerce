@@ -54,7 +54,7 @@ export function CategoryCards({ className }) {
     <nav
       aria-label="Featured collections by category"
       className={cn(
-        "hidden shrink-0 flex-col gap-2.5 lg:flex lg:translate-x-4 xl:translate-x-6 2xl:translate-x-28",
+        "hidden shrink-0 flex-col gap-2.5 lg:flex lg:translate-x-8 xl:translate-x-14 2xl:translate-x-32",
         className,
       )}
     >
