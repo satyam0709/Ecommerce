@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 
@@ -49,6 +50,16 @@ const HERO_CATEGORIES = [
 
 export function CategoryCards({ className }) {
   const reducedMotion = usePrefersReducedMotion();
+  const videoRefs = useRef([]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    for (const video of videoRefs.current) {
+      if (video && video.paused) {
+        void video.play().catch(() => {});
+      }
+    }
+  }, [reducedMotion]);
 
   return (
     <nav
@@ -74,20 +85,21 @@ export function CategoryCards({ className }) {
             className="group relative block aspect-[7/4] w-full overflow-hidden rounded-2xl border border-white/80 bg-section shadow-sm ring-1 ring-charcoal/10 transition-all duration-300 hover:-translate-y-1 hover:border-white hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:h-24"
           >
             <video
+              ref={(el) => {
+                videoRefs.current[index] = el;
+              }}
+              src={category.video}
               autoPlay={!reducedMotion}
               loop
               muted
               playsInline
-              preload="metadata"
-              poster={category.poster}
+              preload="auto"
               aria-label={category.alt}
               className={cn(
                 "absolute inset-0 size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105",
                 category.objectPosition,
               )}
-            >
-              <source src={category.video} type="video/mp4" />
-            </video>
+            />
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"

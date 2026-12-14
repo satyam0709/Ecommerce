@@ -5,7 +5,9 @@ import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import BlurText from "@/components/BlurText";
 import { CategoryCards } from "@/components/home/CategoryCards";
+import { HeroSpotlight, ScrollCue, SeasonBadge, useHeroPointer } from "@/components/home/HeroDecor";
 import { Marquee } from "@/components/home/Marquee";
 import { TrustStrip } from "@/components/home/TrustStrip";
 import { Container } from "@/components/ui/Container";
@@ -34,7 +36,7 @@ const HERO_SLIDES = [
     id: "sale",
     image: "/hero/hero-2.webp",
     alt: "Couple walking in warm sunlight dressed in a terracotta midi dress and relaxed cream linen shirt",
-    objectPosition: "object-[68%_top] md:object-[62%_top] lg:object-[52%_top] xl:object-[56%_top]",
+    objectPosition: "object-[72%_top] md:object-[74%_top] lg:object-[78%_top] xl:object-[82%_top]",
     eyebrow: "SALE",
     titleRegular: "Smart Looks,",
     titleItalic: "Smaller Prices",
@@ -47,7 +49,7 @@ const HERO_SLIDES = [
     id: "kids-collection",
     image: "/hero/hero-3.webp",
     alt: "Three joyful children laughing in comfortable cotton tees, polo shirt, and floral dress",
-    objectPosition: "object-[70%_top] md:object-[62%_top] lg:object-[52%_top] xl:object-[54%_top]",
+    objectPosition: "object-[72%_top] md:object-[74%_top] lg:object-[78%_top] xl:object-[82%_top]",
     eyebrow: "KIDS COLLECTION",
     titleRegular: "Made for",
     titleItalic: "Playtime",
@@ -87,6 +89,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
   const contentOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.3]);
 
   const parallaxActive = isDesktop && !reducedMotion;
+  const pointer = useHeroPointer(parallaxActive);
 
   const goTo = useCallback(
     (index, dir = 1) => {
@@ -156,7 +159,11 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
       aria-roledescription="carousel"
       aria-label="Featured seasonal collections"
       onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseMove={pointer.onMouseMove}
+      onMouseLeave={() => {
+        setIsPaused(false);
+        pointer.onMouseLeave();
+      }}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -176,6 +183,10 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
           from { transform: scaleX(0); }
           to { transform: scaleX(1); }
         }
+        @keyframes heroShine {
+          0% { transform: translateX(0) skewX(-12deg); }
+          45%, 100% { transform: translateX(520%) skewX(-12deg); }
+        }
       `}</style>
 
       {/* Invisible anchor for ScrollStory video grow transition */}
@@ -187,7 +198,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
 
       {/* Background slides smoothly blended into the warm gradient (kept clear of right CategoryCards column) */}
       <motion.div
-        style={parallaxActive ? { y: bgY } : undefined}
+        style={parallaxActive ? { y: bgY, x: pointer.imgX } : undefined}
         className="pointer-events-none absolute inset-0 z-[1]"
         aria-hidden="true"
       >
@@ -201,7 +212,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
               opacity: { duration: reducedMotion ? 0.15 : 0.8, ease: EASE },
               scale: { duration: 8, ease: "easeOut" },
             }}
-            className="absolute inset-0 will-change-transform md:left-[34%] lg:left-[36%] lg:right-[210px] xl:right-[235px] md:[mask-image:linear-gradient(to_right,transparent_0%,black_24%,black_90%,transparent_100%)]"
+            className="absolute inset-0 will-change-transform md:left-[28%] lg:left-[30%] lg:right-[195px] xl:right-[215px] md:[mask-image:linear-gradient(to_right,transparent_0%,black_20%,black_94%,transparent_100%)]"
           >
             <Image
               src={activeSlide.image}
@@ -219,33 +230,11 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
         <div className="absolute inset-0 bg-[linear-gradient(0deg,#FBF5EE_0%,rgba(251,245,238,0.92)_42%,rgba(251,245,238,0.45)_64%,transparent_84%)] md:hidden" />
       </motion.div>
 
-      {/* Floating seasonal circular badge near the photo */}
-      <motion.div
-        aria-hidden="true"
-        initial={reducedMotion ? false : { opacity: 0, scale: 0.85, rotate: -10 }}
-        animate={
-          reducedMotion
-            ? { opacity: 1 }
-            : { opacity: 1, scale: 1, rotate: -6, y: [0, -8, 0] }
-        }
-        transition={
-          reducedMotion
-            ? { duration: 0 }
-            : {
-                opacity: { duration: 0.6, delay: 0.5 },
-                scale: { duration: 0.6, delay: 0.5 },
-                y: { duration: 4.5, repeat: Infinity, ease: "easeInOut" },
-              }
-        }
-        className="pointer-events-none absolute top-8 right-6 z-20 flex size-24 flex-col items-center justify-center rounded-full border-2 border-white/40 bg-accent p-2 text-center text-white shadow-lg md:top-6 md:right-[265px] lg:right-[285px] xl:right-[315px]"
-      >
-        <span className="text-[9px] font-bold tracking-[0.18em] uppercase opacity-90">
-          New Season
-        </span>
-        <span className="mt-0.5 text-xs font-extrabold leading-tight">
-          Up to {maxDiscountPercent}% OFF
-        </span>
-      </motion.div>
+      {/* Warm light that follows the cursor (desktop) */}
+      <HeroSpotlight spotlight={pointer.spotlight} enabled={parallaxActive} />
+
+      {/* Seasonal badge: pulsing halo + rotating text ring */}
+      <SeasonBadge maxDiscountPercent={maxDiscountPercent} reducedMotion={reducedMotion} />
 
       {/* Foreground Content + Separate Right Category Column */}
       <motion.div
@@ -264,7 +253,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
         >
           {/* Left column: Slide copy, CTAs, TrustStrip, Counter & Controls */}
           <motion.div
-            style={parallaxActive ? { y: contentY, opacity: contentOpacity } : undefined}
+            style={parallaxActive ? { y: contentY, opacity: contentOpacity, x: pointer.textX } : undefined}
             className="flex w-full max-w-xl flex-col"
           >
             <AnimatePresence mode="wait" custom={direction}>
@@ -300,34 +289,67 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                     embedded ? "mt-2.5" : "mt-3.5",
                   )}
                 >
-                  <span className="block overflow-hidden">
-                    <motion.span
-                      className="block font-bold"
-                      initial={reducedMotion ? false : { y: "100%", x: enterX }}
-                      animate={{ y: "0%", x: 0 }}
-                      transition={{
-                        duration: reducedMotion ? 0 : 0.65,
-                        delay: reducedMotion ? 0 : 0.18,
-                        ease: EASE,
-                      }}
-                    >
-                      {activeSlide.titleRegular}
-                    </motion.span>
-                  </span>
-                  <span className="block overflow-hidden">
-                    <motion.span
-                      className="block font-bold italic text-accent"
-                      initial={reducedMotion ? false : { y: "100%", x: enterX }}
-                      animate={{ y: "0%", x: 0 }}
-                      transition={{
-                        duration: reducedMotion ? 0 : 0.65,
-                        delay: reducedMotion ? 0 : 0.3,
-                        ease: EASE,
-                      }}
-                    >
-                      {activeSlide.titleItalic}
-                    </motion.span>
-                  </span>
+                  {activeSlide.id === "everyday-edit" ? (
+                    <>
+                      <span className="block overflow-hidden">
+                        <BlurText
+                          as="span"
+                          text={activeSlide.titleRegular}
+                          className="font-bold"
+                          color="#1F1B18"
+                          animateBy="words"
+                          direction="top"
+                          delay={220}
+                          stepDuration={0.35}
+                          trigger="view"
+                        />
+                      </span>
+                      <span className="block overflow-hidden">
+                        <BlurText
+                          as="span"
+                          text={activeSlide.titleItalic}
+                          className="font-bold italic"
+                          color="#B5472B"
+                          animateBy="words"
+                          direction="top"
+                          delay={220}
+                          stepDuration={0.35}
+                          trigger="view"
+                        />
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="block overflow-hidden">
+                        <motion.span
+                          className="block font-bold"
+                          initial={reducedMotion ? false : { y: "100%", x: enterX }}
+                          animate={{ y: "0%", x: 0 }}
+                          transition={{
+                            duration: reducedMotion ? 0 : 0.65,
+                            delay: reducedMotion ? 0 : 0.18,
+                            ease: EASE,
+                          }}
+                        >
+                          {activeSlide.titleRegular}
+                        </motion.span>
+                      </span>
+                      <span className="block overflow-hidden">
+                        <motion.span
+                          className="block font-bold italic text-accent"
+                          initial={reducedMotion ? false : { y: "100%", x: enterX }}
+                          animate={{ y: "0%", x: 0 }}
+                          transition={{
+                            duration: reducedMotion ? 0 : 0.65,
+                            delay: reducedMotion ? 0 : 0.3,
+                            ease: EASE,
+                          }}
+                        >
+                          {activeSlide.titleItalic}
+                        </motion.span>
+                      </span>
+                    </>
+                  )}
                 </h1>
 
                 {/* Subtitle */}
@@ -367,8 +389,15 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   >
                     <Link
                       href={activeSlide.primaryCta.href}
-                      className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-accent px-8 py-4 text-base font-semibold text-on-accent shadow-[0_14px_30px_-8px_rgb(181_71_43/0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_18px_36px_-8px_rgb(181_71_43/0.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                      className="group relative inline-flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-full bg-accent px-8 py-4 text-base font-semibold text-on-accent shadow-[0_14px_30px_-8px_rgb(181_71_43/0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_18px_36px_-8px_rgb(181_71_43/0.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                     >
+                      {!reducedMotion && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-white/30"
+                          style={{ animation: "heroShine 4.5s ease-in-out 1.8s infinite" }}
+                        />
+                      )}
                       <span>{activeSlide.primaryCta.label}</span>
                       <ArrowRight
                         aria-hidden="true"
@@ -504,6 +533,8 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
           <CategoryCards />
         </Container>
       </motion.div>
+
+      {!embedded && <ScrollCue reducedMotion={reducedMotion} />}
 
       <Marquee />
     </section>
