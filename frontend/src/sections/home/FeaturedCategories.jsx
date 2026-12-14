@@ -7,6 +7,22 @@ import { useState } from "react";
 import { Container } from "@/components/ui/Container";
 import { getCategoryFallbackImage, resolveImage } from "@/lib/images";
 
+const HERO_CATEGORY_IMAGES = {
+  women: "/hero/cat-women.webp",
+  men: "/hero/cat-men.webp",
+  kids: "/hero/cat-kids.webp",
+  accessories: "/hero/cat-accessories.webp",
+};
+
+function resolveHeroCategoryImage(slugOrName, idx) {
+  const key = String(slugOrName ?? "").trim().toLowerCase();
+  for (const [categoryKey, src] of Object.entries(HERO_CATEGORY_IMAGES)) {
+    if (key.includes(categoryKey)) return src;
+  }
+  const ordered = Object.values(HERO_CATEGORY_IMAGES);
+  return ordered[idx % ordered.length];
+}
+
 const FALLBACK_CATEGORIES = [
   {
     id: "women",
@@ -102,8 +118,8 @@ function CategoryCard({ cat }) {
         </div>
 
         <div className="relative z-10 rounded-xl border border-white/12 bg-charcoal/30 p-4 backdrop-blur-xs transition-colors duration-300 group-hover:border-white/25 group-hover:bg-charcoal/45">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-h2 font-medium tracking-tight text-white transition-colors group-hover:text-cream">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="min-w-0 truncate text-xl font-bold tracking-tight text-white transition-colors group-hover:text-cream sm:text-2xl">
               {cat.name}
             </h3>
             <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:border-white group-hover:bg-white group-hover:text-charcoal">
@@ -126,6 +142,7 @@ export function FeaturedCategories({ categories }) {
     Array.isArray(categories) && categories.length > 0
       ? categories.slice(0, 4).map((cat, idx) => {
           const fallbackImage = getCategoryFallbackImage(cat.slug || cat.name, idx);
+          const heroImage = resolveHeroCategoryImage(cat.slug || cat.name, idx);
           const resolvedImage = resolveImage(cat.image);
           const count = Number(cat.productCount ?? 0);
           return {
@@ -136,7 +153,7 @@ export function FeaturedCategories({ categories }) {
               cat.description || `Explore our curated ${cat.name.toLowerCase()} collection.`,
             tag: cat.children?.length ? `${cat.children.length} collections` : "Curated Edit",
             countLabel: count > 0 ? `${count} ${count === 1 ? "piece" : "pieces"}` : "In Season",
-            image: resolvedImage || fallbackImage,
+            image: heroImage || resolvedImage || fallbackImage,
             fallbackImage,
           };
         })
