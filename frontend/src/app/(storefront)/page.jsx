@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TrendingProducts } from "@/components/home/TrendingProducts";
+import { MarqueeStrip } from "@/components/home/MarqueeStrip";
 import { apiGet } from "@/lib/api";
 import { useRealtimeSync } from "@/lib/realtime";
 import { CustomerReviews } from "@/sections/home/CustomerReviews";
@@ -84,11 +85,14 @@ export default function HomePage() {
   return (
     <>
       {visible("showBanners") ? (
-        <Hero
-          hasSale={hasSale}
-          maxDiscountPercent={maxDiscountPercent}
-          storyProducts={home.storyProducts}
-        />
+        <>
+          <Hero
+            hasSale={hasSale}
+            maxDiscountPercent={maxDiscountPercent}
+            storyProducts={home.storyProducts}
+          />
+          <MarqueeStrip />
+        </>
       ) : null}
 
       <FeaturedCategories categories={liveCategories} />

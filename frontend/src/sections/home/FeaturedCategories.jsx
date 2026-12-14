@@ -4,6 +4,8 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import AccordionGallery from "@/components/AccordionGallery";
+import BlurText from "@/components/BlurText";
 import { Container } from "@/components/ui/Container";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { getCategoryFallbackImage, resolveImage } from "@/lib/images";
@@ -158,6 +160,12 @@ export function FeaturedCategories({ categories }) {
           };
         })
       : FALLBACK_CATEGORIES;
+  const galleryItems = items.map((cat) => ({
+    image: cat.image,
+    alt: `${cat.name} collection`,
+    label: cat.name,
+    link: `/shop?category=${encodeURIComponent(cat.slug)}`,
+  }));
 
   return (
     <section className="border-b border-line bg-page py-16 md:py-24">
@@ -167,8 +175,17 @@ export function FeaturedCategories({ categories }) {
             <p className="text-label-sm font-semibold tracking-widest text-accent uppercase">
               Curated Wardrobe
             </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]">
-              Shop by Category
+            <h2 className="mt-2">
+              <BlurText
+                as="span"
+                text="Shop by Category"
+                className="font-display text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]"
+                animateBy="words"
+                direction="top"
+                delay={220}
+                stepDuration={0.35}
+                trigger="view"
+              />
             </h2>
           </div>
           <Link
@@ -180,12 +197,26 @@ export function FeaturedCategories({ categories }) {
           </Link>
         </div>
 
+        <div className="mt-10 hidden md:block">
+          <AccordionGallery
+            items={galleryItems}
+            defaultIndex={0}
+            height={460}
+            gap={12}
+            radius={20}
+            overlayColor="#1F1B18"
+            trigger="hover"
+            showLabels
+            grayscale={false}
+          />
+        </div>
+
         <motion.div
           variants={reducedMotion ? undefined : staggerContainer}
           initial={reducedMotion ? false : "hidden"}
           whileInView={reducedMotion ? undefined : "visible"}
           viewport={{ once: true, amount: 0.15 }}
-          className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6"
+          className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 md:hidden"
         >
           {items.map((cat) => (
             <CategoryCard key={cat.id} cat={cat} />

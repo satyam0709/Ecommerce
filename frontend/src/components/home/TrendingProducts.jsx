@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
+import BlurText from "@/components/BlurText";
 import { MOCK_TRENDING_PRODUCTS } from "@/data/homeShowcase";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
@@ -51,9 +52,18 @@ export function TrendingProducts({ products = [], loading = false }) {
             </p>
             <h2
               id="trending-now-heading"
-              className="mt-2 font-display text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]"
+              className="mt-2"
             >
-              Trending Now
+              <BlurText
+                as="span"
+                text="Trending Now"
+                className="font-display text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]"
+                animateBy="words"
+                direction="top"
+                delay={220}
+                stepDuration={0.35}
+                trigger="view"
+              />
             </h2>
           </div>
 
