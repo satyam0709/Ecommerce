@@ -35,9 +35,9 @@ export function TrendingProducts({ products = [], loading = false }) {
   return (
     <section
       aria-labelledby="trending-now-heading"
-      className="border-b border-line bg-surface py-16 lg:py-24"
+      className="border-b border-line bg-surface py-16 md:py-24"
     >
-      <Container className="px-5 sm:px-6 lg:px-10">
+      <Container>
         <motion.div
           initial={reducedMotion ? false : { opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -46,12 +46,12 @@ export function TrendingProducts({ products = [], loading = false }) {
           className="flex items-end justify-between gap-4"
         >
           <div>
-            <p className="text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
+            <p className="text-label-sm font-semibold tracking-widest text-accent uppercase">
               Curated Favourites
             </p>
             <h2
               id="trending-now-heading"
-              className="mt-2 font-display text-h2 font-bold tracking-tight text-ink"
+              className="mt-2 font-display text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]"
             >
               Trending Now
             </h2>
@@ -59,7 +59,7 @@ export function TrendingProducts({ products = [], loading = false }) {
 
           <Link
             href="/shop?sort=popular"
-            className="group inline-flex shrink-0 items-center gap-1.5 text-label-md font-semibold text-accent transition-colors hover:text-ink"
+            className="group inline-flex shrink-0 items-center gap-1.5 text-label-md font-semibold text-accent transition-all duration-300 hover:text-ink"
           >
             <span>View all</span>
             <ArrowRight

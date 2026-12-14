@@ -259,7 +259,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
   return (
     <article
       className={cn(
-        "group relative flex h-full overflow-hidden rounded-2xl border border-line/70 bg-surface transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:ring-2 focus-within:ring-accent/30",
+        "group relative flex h-full overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:ring-2 focus-within:ring-accent/30",
         !reducedMotion && "hover:-translate-y-1 hover:shadow-xl",
         isList ? "flex-row gap-3 p-2.5 sm:gap-5 sm:p-3" : "flex-col",
         className,
@@ -305,7 +305,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
 
         {/* Single Top-Left Badge */}
         {topBadgeLabel ? (
-          <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full bg-accent px-3 py-1 text-[11px] font-semibold tracking-wide text-white uppercase shadow-xs">
+          <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full bg-accent px-3.5 py-1 text-xs font-bold tracking-wider text-white uppercase shadow-sm">
             {topBadgeLabel}
           </span>
         ) : null}
@@ -458,7 +458,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
         {(colors.length > 0 || hasReviews) ? (
           <div className="mt-2.5 flex items-center justify-between gap-2">
             {colors.length > 0 ? (
-              <div className="flex items-center gap-1.5" aria-label={`${colors.length} colours`}>
+              <div className="flex items-center gap-2" aria-label={`${colors.length} colours`}>
                 {colors.slice(0, 4).map((color) => {
                   const isActive = activeColor === color;
                   return (
@@ -471,8 +471,8 @@ export function ProductCard({ product, className, layout = "grid" }) {
                       onClick={() => setSelectedColor(color)}
                       style={{ backgroundColor: resolveSwatchHex(color) ?? "#c9bea9" }}
                       className={cn(
-                        "size-3.5 rounded-full border border-charcoal/15 transition-transform",
-                        isActive && "ring-2 ring-accent ring-offset-1 ring-offset-surface",
+                        "size-4 rounded-full border border-charcoal/25 transition-transform duration-200 hover:scale-110",
+                        isActive && "ring-2 ring-accent ring-offset-2 ring-offset-surface",
                       )}
                     />
                   );

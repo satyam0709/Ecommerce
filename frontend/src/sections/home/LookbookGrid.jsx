@@ -14,15 +14,15 @@ export function LookbookGrid() {
   const reducedMotion = usePrefersReducedMotion();
 
   return (
-    <section className="border-b border-line bg-page py-16 lg:py-24">
+    <section className="border-b border-line bg-page py-16 md:py-24">
       <Container>
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="inline-flex items-center gap-2 text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
+            <p className="inline-flex items-center gap-2 text-label-sm font-semibold tracking-widest text-accent uppercase">
               <Camera aria-hidden="true" className="size-3.5" />
               <span>@loomandline</span>
             </p>
-            <h2 className="mt-2 text-h2 font-bold tracking-tight text-ink">
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]">
               Styled by our community
             </h2>
           </div>

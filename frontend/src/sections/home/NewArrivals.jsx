@@ -1,12 +1,16 @@
 "use client";
 import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
 import { MOCK_TRENDING_PRODUCTS } from "@/data/homeShowcase";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { apiGet } from "@/lib/api";
+
 export function NewArrivals({ products: initialProducts }) {
+  const reducedMotion = usePrefersReducedMotion();
   const [products, setProducts] = useState(initialProducts ?? []);
   const [loading, setLoading] = useState(!initialProducts?.length);
   useEffect(() => {
@@ -36,26 +40,34 @@ export function NewArrivals({ products: initialProducts }) {
   const displayProducts = products.length > 0 ? products : MOCK_TRENDING_PRODUCTS;
 
   return (
-    <section className="border-b border-line bg-section py-16 lg:py-24">
+    <section className="border-b border-line bg-section py-16 md:py-24">
       <Container>
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col justify-between gap-4 md:flex-row md:items-end"
+        >
           <div>
-            <p className="text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
+            <p className="text-label-sm font-semibold tracking-widest text-accent uppercase">
               Fresh Off The Rack
             </p>
-            <h2 className="mt-2 text-h2 font-bold tracking-tight text-ink">New Arrivals</h2>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]">
+              New Arrivals
+            </h2>
           </div>
           <Link
             href="/shop?sort=latest"
-            className="group flex items-center gap-1.5 text-label-md font-semibold text-accent transition-colors hover:text-ink"
+            className="group flex items-center gap-1.5 text-label-md font-semibold text-accent transition-all duration-300 hover:text-ink"
           >
             View all new in
             <ArrowRight
               aria-hidden="true"
-              className="size-4 transition-transform group-hover:translate-x-1"
+              className="size-4 transition-transform duration-300 group-hover:translate-x-1"
             />
           </Link>
-        </div>
+        </motion.div>
 
         <div className="mt-10">
           {loading ? (

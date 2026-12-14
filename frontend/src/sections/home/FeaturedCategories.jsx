@@ -1,10 +1,11 @@
 "use client";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Container } from "@/components/ui/Container";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { getCategoryFallbackImage, resolveImage } from "@/lib/images";
 
 const HERO_CATEGORY_IMAGES = {
@@ -90,10 +91,10 @@ function CategoryCard({ cat }) {
   const isRemoteOrData = /^https?:\/\/|^data:/i.test(activeSrc);
 
   return (
-    <motion.div variants={cardReveal}>
+    <motion.div variants={cardReveal} className="h-full">
       <Link
         href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-        className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl border border-line/80 bg-surface p-5 shadow-[0_12px_32px_-18px_rgb(36_36_32/0.28)] ring-1 ring-white/10 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_26px_54px_-20px_rgb(36_36_32/0.38)] sm:min-h-[360px] sm:p-6 lg:min-h-[400px] lg:p-7"
+        className="group relative flex min-h-[320px] h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/80 bg-surface p-5 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-xl sm:min-h-[360px] sm:p-6 lg:min-h-[400px]"
       >
         <div className="absolute inset-0">
           <Image
@@ -101,35 +102,33 @@ function CategoryCard({ cat }) {
             alt={cat.name}
             fill
             unoptimized={isRemoteOrData}
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
             onError={() => setFailedSrc(cat.image)}
-            className="object-cover object-[50%_20%] transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+            className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-110"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/45 to-charcoal/15 transition-opacity duration-300 group-hover:opacity-90" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent transition-opacity duration-300" />
         </div>
 
-        <div className="relative z-10 flex items-center justify-between gap-3">
-          <span className="rounded-full border border-white/25 bg-charcoal/45 px-3.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-white uppercase shadow-2xs backdrop-blur-md">
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <span className="rounded-full border border-white/25 bg-black/30 px-3 py-1 text-[10px] font-semibold tracking-[0.08em] text-white uppercase backdrop-blur-md">
             {cat.tag}
           </span>
-          <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-xs">
+          <span className="rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
             {cat.countLabel}
           </span>
         </div>
 
-        <div className="relative z-10 rounded-xl border border-white/12 bg-charcoal/30 p-4 backdrop-blur-xs transition-colors duration-300 group-hover:border-white/25 group-hover:bg-charcoal/45">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="min-w-0 truncate text-xl font-bold tracking-tight text-white transition-colors group-hover:text-cream sm:text-2xl">
-              {cat.name}
-            </h3>
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:border-white group-hover:bg-white group-hover:text-charcoal">
-              <ArrowUpRight className="size-4" />
-            </div>
-          </div>
-          <p className="mt-2 line-clamp-2 text-body text-white/80">{cat.description}</p>
+        <div className="relative z-10 pt-10">
+          <h3 className="text-xl leading-snug font-bold tracking-tight text-white break-words sm:text-2xl">
+            {cat.name}
+          </h3>
+          <p className="mt-1.5 line-clamp-2 text-body-sm text-white/85">{cat.description}</p>
           <span className="mt-3 inline-flex items-center gap-1.5 text-label-sm font-semibold text-highlight-surface transition-colors group-hover:text-white">
             <span>Shop now</span>
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            <ArrowRight
+              aria-hidden="true"
+              className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+            />
           </span>
         </div>
       </Link>
@@ -138,6 +137,7 @@ function CategoryCard({ cat }) {
 }
 
 export function FeaturedCategories({ categories }) {
+  const reducedMotion = usePrefersReducedMotion();
   const items =
     Array.isArray(categories) && categories.length > 0
       ? categories.slice(0, 4).map((cat, idx) => {
@@ -160,28 +160,30 @@ export function FeaturedCategories({ categories }) {
       : FALLBACK_CATEGORIES;
 
   return (
-    <section className="border-b border-line bg-page py-16 lg:py-24">
+    <section className="border-b border-line bg-page py-16 md:py-24">
       <Container>
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
+            <p className="text-label-sm font-semibold tracking-widest text-accent uppercase">
               Curated Wardrobe
             </p>
-            <h2 className="mt-2 text-h2 font-bold tracking-tight text-ink">Shop by Category</h2>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]">
+              Shop by Category
+            </h2>
           </div>
           <Link
             href="/shop"
-            className="group flex items-center gap-1.5 text-label-md font-semibold text-accent transition-colors hover:text-ink"
+            className="group flex items-center gap-1.5 text-label-md font-semibold text-accent transition-all duration-300 hover:text-ink"
           >
             Explore all categories
-            <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>
 
         <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
+          variants={reducedMotion ? undefined : staggerContainer}
+          initial={reducedMotion ? false : "hidden"}
+          whileInView={reducedMotion ? undefined : "visible"}
           viewport={{ once: true, amount: 0.15 }}
           className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6"
         >

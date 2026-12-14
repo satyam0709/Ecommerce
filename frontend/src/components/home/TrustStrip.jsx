@@ -32,44 +32,36 @@ export function TrustStrip({ className, tone = "default" }) {
   return (
     <div
       aria-label="Store guarantees"
-      className={cn(
-        "flex items-stretch overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        isInverse ? "divide-x divide-white/20" : "divide-x divide-line-strong/70",
-        className,
-      )}
+      className={cn("flex flex-wrap items-center gap-x-6 gap-y-4", className)}
     >
       {TRUST_ITEMS.map((item, index) => {
         const Icon = item.icon;
         return (
           <motion.div
             key={item.title}
-            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              duration: reducedMotion ? 0 : 0.55,
-              delay: reducedMotion ? 0 : 0.62 + index * 0.08,
+              duration: reducedMotion ? 0 : 0.5,
+              delay: reducedMotion ? 0 : 0.55 + index * 0.08,
               ease: EASE,
             }}
-            className={cn(
-              "group flex shrink-0 items-center gap-2.5 py-1",
-              index === 0 ? "pr-4 sm:pr-5" : "px-4 sm:px-5",
-              index === TRUST_ITEMS.length - 1 && "pr-0",
-            )}
+            className="group flex items-center gap-3"
           >
             <span
               className={cn(
-                "flex size-11 shrink-0 items-center justify-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110",
+                "flex size-11 shrink-0 items-center justify-center rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110",
                 isInverse
                   ? "border border-white/25 bg-white/12 text-white backdrop-blur-md"
                   : "bg-accent-soft text-accent",
               )}
             >
-              <Icon aria-hidden="true" className="size-4" />
+              <Icon aria-hidden="true" className="size-5" />
             </span>
             <div className="leading-tight">
               <p
                 className={cn(
-                  "text-label-sm font-semibold whitespace-nowrap",
+                  "text-label-sm font-semibold",
                   isInverse ? "text-white" : "text-ink",
                 )}
               >
@@ -77,7 +69,7 @@ export function TrustStrip({ className, tone = "default" }) {
               </p>
               <p
                 className={cn(
-                  "text-[11px] whitespace-nowrap",
+                  "text-[11px]",
                   isInverse ? "text-white/75" : "text-muted",
                 )}
               >

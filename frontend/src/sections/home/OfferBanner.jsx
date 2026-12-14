@@ -2,6 +2,7 @@
 
 import { ArrowRight, Check, Copy, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Container } from "@/components/ui/Container";
@@ -23,8 +24,8 @@ export function OfferBanner() {
 
   return (
     <section
-      aria-label="First order special offer"
-      className="relative overflow-hidden border-b border-line bg-accent py-14 text-on-accent lg:py-20"
+      aria-label="New season special offer"
+      className="relative overflow-hidden border-b border-line bg-accent py-16 text-on-accent md:py-24"
     >
       <div
         aria-hidden="true"
@@ -41,47 +42,57 @@ export function OfferBanner() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center"
+          className="relative z-10 grid items-center gap-10 lg:grid-cols-[1.3fr_0.7fr]"
         >
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-label-sm font-semibold tracking-[0.18em] text-on-accent uppercase backdrop-blur-xs">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-label-sm font-semibold tracking-widest text-on-accent uppercase backdrop-blur-xs">
               <Sparkles aria-hidden="true" className="size-3.5 text-highlight-surface" />
               Welcome Privilege
             </span>
-            <h2 className="mt-4 text-h1 font-bold tracking-tight text-on-accent">
-              Flat 30% OFF on your first order
+            <h2 className="mt-4 text-3xl font-bold tracking-tight text-on-accent md:text-4xl lg:text-[42px]">
+              Flat 30% Off on New Season
             </h2>
-            <p className="mt-2.5 text-body-lg text-on-accent/90">
+            <p className="mt-3 max-w-xl text-body-lg text-on-accent/90">
               Refresh your wardrobe across Men, Women, Kids &amp; Accessories with instant savings at
               checkout.
             </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:gap-4">
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label={`Copy promo code ${PROMO_CODE}`}
+                className="group inline-flex items-center gap-2.5 rounded-full border border-dashed border-white/60 bg-white/12 px-5 py-3 text-label-md font-bold tracking-[0.14em] text-on-accent uppercase backdrop-blur-xs transition-all duration-300 hover:bg-white/20"
+              >
+                <span>{PROMO_CODE}</span>
+                {copied ? (
+                  <Check aria-hidden="true" className="size-4 text-highlight-surface" />
+                ) : (
+                  <Copy aria-hidden="true" className="size-4 opacity-85 group-hover:opacity-100" />
+                )}
+              </button>
+
+              <Link
+                href="/shop?discounted=true"
+                className="group inline-flex items-center gap-2 rounded-full bg-highlight-surface px-7 py-3.5 text-label-md font-bold text-charcoal shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:brightness-105"
+              >
+                <span>Claim 30% Off</span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </Link>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3.5 sm:gap-4">
-            <button
-              type="button"
-              onClick={handleCopy}
-              aria-label={`Copy promo code ${PROMO_CODE}`}
-              className="group inline-flex items-center gap-2.5 rounded-full border border-dashed border-white/60 bg-white/12 px-5 py-3 text-label-md font-bold tracking-[0.14em] text-on-accent uppercase backdrop-blur-xs transition-colors hover:bg-white/20"
-            >
-              <span>{PROMO_CODE}</span>
-              {copied ? (
-                <Check aria-hidden="true" className="size-4 text-highlight-surface" />
-              ) : (
-                <Copy aria-hidden="true" className="size-4 opacity-85 group-hover:opacity-100" />
-              )}
-            </button>
-
-            <Link
-              href="/shop?discounted=true"
-              className="group inline-flex items-center gap-2 rounded-full bg-highlight-surface px-7 py-3.5 text-label-md font-bold text-charcoal shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105"
-            >
-              <span>Claim 30% Off</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 transition-transform duration-200 group-hover:translate-x-1"
-              />
-            </Link>
+          <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl border border-white/25 bg-white/10 shadow-xl lg:ml-auto">
+            <Image
+              src="/hero/hero-2.webp"
+              alt="Couple dressed in new season Loom & Line terracotta and cream linen outfits"
+              fill
+              sizes="(min-width: 1024px) 360px, 90vw"
+              className="object-cover object-top"
+            />
           </div>
         </motion.div>
       </Container>

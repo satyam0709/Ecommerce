@@ -1,11 +1,14 @@
 "use client";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Input } from "@/components/ui/Input";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 export function Newsletter() {
+  const reducedMotion = usePrefersReducedMotion();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const handleSubmit = (e) => {
@@ -14,14 +17,20 @@ export function Newsletter() {
     setSubscribed(true);
   };
   return (
-    <section className="border-b border-line bg-accent-soft py-16 lg:py-20">
+    <section className="border-b border-line bg-accent-soft py-16 md:py-24">
       <Container className="max-w-3xl text-center">
-        <span className="inline-flex items-center rounded-full bg-accent px-3.5 py-1 text-[11px] font-semibold tracking-[0.18em] text-on-accent uppercase">
-          The Journal &amp; Private Drops
-        </span>
-        <h2 className="mt-4 text-h2 font-bold tracking-tight text-ink">
-          Stay informed on seasonal drops
-        </h2>
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <span className="inline-flex items-center rounded-full bg-accent px-3.5 py-1 text-[11px] font-semibold tracking-widest text-on-accent uppercase">
+            The Journal &amp; Private Drops
+          </span>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]">
+            Stay informed on seasonal drops
+          </h2>
         <p className="mt-3 text-body-lg text-muted">
           Subscribe for early access to limited edition pieces, fabric guides, and exclusive private
           sales.
@@ -63,6 +72,7 @@ export function Newsletter() {
         <p className="mt-4 text-body-sm text-muted">
           Zero spam. You can unsubscribe anytime with one click.
         </p>
+        </motion.div>
       </Container>
     </section>
   );

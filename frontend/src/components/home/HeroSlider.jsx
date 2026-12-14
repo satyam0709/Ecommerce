@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CategoryCards } from "@/components/home/CategoryCards";
+import { Marquee } from "@/components/home/Marquee";
 import { TrustStrip } from "@/components/home/TrustStrip";
 import { Container } from "@/components/ui/Container";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -164,10 +165,10 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
       }}
       onKeyDown={handleKeyDown}
       className={cn(
-        "relative flex w-full flex-col justify-end overflow-hidden bg-page md:justify-center",
+        "relative flex w-full flex-col justify-between overflow-hidden bg-gradient-to-r from-[#FBF5EE] via-[#F3E3D3] to-[#E8C9A8]",
         embedded
           ? "h-full"
-          : "border-b border-line min-h-[calc(100svh-var(--header-offset,108px))] lg:h-[clamp(620px,calc(100svh-var(--header-offset,108px)),760px)]",
+          : "border-b border-line min-h-[calc(100svh-var(--header-offset,108px))] lg:min-h-[clamp(640px,calc(100svh-var(--header-offset,108px)),780px)]",
       )}
     >
       <style>{`
@@ -181,16 +182,10 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
       <div
         data-story-anchor
         aria-hidden="true"
-        className="pointer-events-none absolute top-[22%] right-[16%] hidden h-[220px] w-[180px] rounded-3xl opacity-0 md:block"
+        className="pointer-events-none absolute top-[22%] right-[24%] hidden h-[220px] w-[180px] rounded-3xl opacity-0 md:block"
       />
 
-      {/* Decorative colored shape behind the hero photo */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 right-0 z-0 h-[86%] w-[78%] rounded-bl-[110px] bg-accent-soft sm:w-[68%] md:w-[60%] md:rounded-bl-[160px] lg:w-[54%] lg:rounded-bl-[200px]"
-      />
-
-      {/* Background slides with parallax & Ken Burns (first image immediately visible for LCP) */}
+      {/* Background slides smoothly blended into the warm gradient (kept clear of right CategoryCards column) */}
       <motion.div
         style={parallaxActive ? { y: bgY } : undefined}
         className="pointer-events-none absolute inset-0 z-[1]"
@@ -199,53 +194,78 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
         <AnimatePresence initial={false} mode="sync">
           <motion.div
             key={activeSlide.id}
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.08 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.06 }}
             animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{
               opacity: { duration: reducedMotion ? 0.15 : 0.8, ease: EASE },
               scale: { duration: 8, ease: "easeOut" },
             }}
-            className="absolute inset-0 will-change-transform md:left-[26%] md:overflow-hidden md:rounded-bl-[140px] lg:left-[30%] lg:rounded-bl-[180px]"
+            className="absolute inset-0 will-change-transform md:left-[34%] lg:left-[36%] lg:right-[210px] xl:right-[235px] md:[mask-image:linear-gradient(to_right,transparent_0%,black_24%,black_90%,transparent_100%)]"
           >
             <Image
               src={activeSlide.image}
               alt={activeSlide.alt}
               fill
-              sizes="100vw"
-              quality={80}
+              sizes="(min-width: 1024px) 55vw, 100vw"
+              quality={85}
               priority={activeIndex === 0}
               className={cn("object-cover", activeSlide.objectPosition)}
             />
           </motion.div>
         </AnimatePresence>
 
-        {/* Mobile bottom-up cream readability gradient */}
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--bg-page)_0%,color-mix(in_srgb,var(--bg-page)_92%,transparent)_42%,color-mix(in_srgb,var(--bg-page)_45%,transparent)_62%,transparent_80%)] md:hidden" />
-
-        {/* Desktop left-to-right readability gradient */}
-        <div className="hidden md:block md:absolute md:inset-0 md:bg-[linear-gradient(90deg,var(--bg-page)_0%,color-mix(in_srgb,var(--bg-page)_92%,transparent)_30%,color-mix(in_srgb,var(--bg-page)_42%,transparent)_46%,transparent_62%)]" />
+        {/* Mobile bottom-up readability fade */}
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,#FBF5EE_0%,rgba(251,245,238,0.92)_42%,rgba(251,245,238,0.45)_64%,transparent_84%)] md:hidden" />
       </motion.div>
 
-      {/* Foreground Content + Right Category Stack */}
+      {/* Floating seasonal circular badge near the photo */}
+      <motion.div
+        aria-hidden="true"
+        initial={reducedMotion ? false : { opacity: 0, scale: 0.85, rotate: -10 }}
+        animate={
+          reducedMotion
+            ? { opacity: 1 }
+            : { opacity: 1, scale: 1, rotate: -6, y: [0, -8, 0] }
+        }
+        transition={
+          reducedMotion
+            ? { duration: 0 }
+            : {
+                opacity: { duration: 0.6, delay: 0.5 },
+                scale: { duration: 0.6, delay: 0.5 },
+                y: { duration: 4.5, repeat: Infinity, ease: "easeInOut" },
+              }
+        }
+        className="pointer-events-none absolute top-8 right-6 z-10 flex size-24 flex-col items-center justify-center rounded-full border-2 border-white/40 bg-accent p-2 text-center text-white shadow-lg md:top-10 md:right-[230px] lg:right-[250px] xl:right-[275px]"
+      >
+        <span className="text-[9px] font-bold tracking-[0.18em] uppercase opacity-90">
+          New Season
+        </span>
+        <span className="mt-0.5 text-xs font-extrabold leading-tight">
+          Up to {maxDiscountPercent}% OFF
+        </span>
+      </motion.div>
+
+      {/* Foreground Content + Separate Right Category Column */}
       <motion.div
         drag={reducedMotion ? false : "x"}
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.18}
         dragDirectionLock
         onDragEnd={handleDragEnd}
-        className="relative z-10 w-full touch-pan-y"
+        className="relative z-10 flex w-full flex-1 items-center touch-pan-y"
       >
         <Container
           className={cn(
-            "flex w-full max-w-[1520px] flex-col justify-end px-5 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-6 lg:px-8",
-            embedded ? "pt-[22svh] pb-5 md:py-6" : "pt-[33svh] pb-7 md:py-12",
+            "flex w-full flex-col justify-end gap-8 lg:flex-row lg:items-center lg:justify-between",
+            embedded ? "pt-[22svh] pb-6 md:py-8" : "pt-[28svh] pb-8 md:py-12",
           )}
         >
           {/* Left column: Slide copy, CTAs, TrustStrip, Counter & Controls */}
           <motion.div
             style={parallaxActive ? { y: contentY, opacity: contentOpacity } : undefined}
-            className="flex w-full max-w-[490px] flex-col lg:max-w-[540px]"
+            className="flex w-full max-w-xl flex-col"
           >
             <AnimatePresence mode="wait" custom={direction}>
               <motion.div
@@ -330,8 +350,8 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                 {/* Primary & Secondary Buttons */}
                 <div
                   className={cn(
-                    "flex flex-col gap-3 sm:flex-row sm:items-center",
-                    embedded ? "mt-5" : "mt-6 sm:mt-7",
+                    "flex flex-col gap-3.5 sm:flex-row sm:items-center",
+                    embedded ? "mt-6" : "mt-7 sm:mt-8",
                   )}
                 >
                   <motion.div
@@ -347,12 +367,12 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   >
                     <Link
                       href={activeSlide.primaryCta.href}
-                      className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-7 py-3.5 text-label-md font-semibold text-on-accent shadow-[0_12px_28px_-8px_rgb(181_71_43/0.4)] transition-[transform,background-color,box-shadow] duration-250 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_16px_32px_-8px_rgb(181_71_43/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                      className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-accent px-8 py-4 text-base font-semibold text-on-accent shadow-[0_14px_30px_-8px_rgb(181_71_43/0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_18px_36px_-8px_rgb(181_71_43/0.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                     >
                       <span>{activeSlide.primaryCta.label}</span>
                       <ArrowRight
                         aria-hidden="true"
-                        className="size-4 transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
+                        className="size-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5"
                       />
                     </Link>
                   </motion.div>
@@ -370,7 +390,7 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
                   >
                     <Link
                       href={activeSlide.secondaryCta.href}
-                      className="inline-flex w-full items-center justify-center rounded-full border-2 border-accent bg-surface/85 px-7 py-3.5 text-label-md font-semibold text-accent backdrop-blur-xs transition-colors duration-250 hover:bg-accent hover:text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+                      className="inline-flex w-full items-center justify-center rounded-full border-2 border-accent bg-surface/85 px-7 py-3.5 text-label-md font-semibold text-accent backdrop-blur-xs transition-all duration-300 hover:bg-accent hover:text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
                     >
                       {activeSlide.secondaryCta.label}
                     </Link>
@@ -379,8 +399,10 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
               </motion.div>
             </AnimatePresence>
 
-            {/* TrustStrip below CTAs */}
-            <TrustStrip className={embedded ? "mt-5" : "mt-6 sm:mt-7"} />
+            {/* Divider + TrustStrip below CTAs */}
+            <div className={cn("border-t border-charcoal/15 pt-5", embedded ? "mt-6" : "mt-7 sm:mt-8")}>
+              <TrustStrip />
+            </div>
 
             {/* Bottom-left counter, progress indicator & prev/next controls */}
             <motion.div
@@ -478,10 +500,12 @@ export function HeroSlider({ hasSale = true, maxDiscountPercent = 30, embedded =
             </motion.div>
           </motion.div>
 
-          {/* Right column (desktop >=1024px only): stays still across slide changes */}
+          {/* Right column: dedicated category cards outside photo faces */}
           <CategoryCards />
         </Container>
       </motion.div>
+
+      <Marquee />
     </section>
   );
 }

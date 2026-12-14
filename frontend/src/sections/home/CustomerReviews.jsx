@@ -29,10 +29,11 @@ const SHOWCASE_REVIEWS = [
     _id: "showcase-1",
     name: "Ananya Sharma",
     city: "Mumbai",
+    productName: "Oatmeal Tailored Trench Coat",
     rating: 5,
     title: "Quietly effortless tailoring",
     comment:
-      "The linen weave, the drape around the shoulders, and how thoughtfully the studio accommodated my sleeve note — I reach for it every week.",
+      "The fabric drape and shoulder fit feel genuinely bespoke. I wore it straight out of the box and received compliments all evening.",
     isVerifiedPurchase: true,
     isShowcase: true,
   },
@@ -40,10 +41,11 @@ const SHOWCASE_REVIEWS = [
     _id: "showcase-2",
     name: "Rohan & Meera Kapoor",
     city: "Bengaluru",
+    productName: "Indigo Melange Oxford Shirt",
     rating: 5,
     title: "Consistent sizing & fast dispatch",
     comment:
-      "Our matching overshirts became the favorite pieces in our wardrobe. Reviewing the proof before dispatch was seamless and the packaging felt truly personal.",
+      "Consistent fits across both Men and Women ranges, thoughtful packaging, and breathable cotton that gets softer with every wash.",
     isVerifiedPurchase: true,
     isShowcase: true,
   },
@@ -51,14 +53,30 @@ const SHOWCASE_REVIEWS = [
     _id: "showcase-3",
     name: "Rahul Mehta",
     city: "New Delhi",
+    productName: "Army Olive Utility Overshirt",
     rating: 5,
     title: "Built to stay in rotation",
     comment:
-      "Effortless ordering, thoughtful fit guidance from the team, and heavyweight cotton that feels genuinely restorative after every wash.",
+      "Delivery was right on time and the stitching quality easily rivals designer labels at twice the price. Already ordered a second colour.",
     isVerifiedPurchase: true,
     isShowcase: true,
   },
 ];
+
+const TEST_REVIEW_PATTERN = /^(abc|abcdef|test|dummy|sample|sam|best in the series)$/i;
+
+function isValidCustomerReview(review) {
+  if (!review) return false;
+  if (review.isShowcase) return true;
+  const name = String(review.name ?? "").trim();
+  const title = String(review.title ?? "").trim();
+  const comment = String(review.comment ?? "").trim();
+  if (TEST_REVIEW_PATTERN.test(name) || TEST_REVIEW_PATTERN.test(title) || TEST_REVIEW_PATTERN.test(comment)) {
+    return false;
+  }
+  if (comment.length < 20) return false;
+  return true;
+}
 
 function getInitials(name) {
   const cleaned = String(name ?? "").trim();
@@ -85,125 +103,80 @@ function avatarToneFor(name) {
 function ReviewCard({ review }) {
   const productObj =
     review.productId && typeof review.productId === "object" ? review.productId : null;
+  const productLabel = productObj?.name || review.productName || "";
   const filledStars = Math.min(5, Math.max(1, Math.round(Number(review.rating ?? 5))));
   const initials = getInitials(review.name);
   const avatarTone = avatarToneFor(review.name);
 
   return (
-    <div className="pt-6 pb-6">
-      <article className="group relative flex h-full flex-col justify-between rounded-2xl border border-line/90 bg-surface px-7 pt-9 pb-7 shadow-[0_10px_30px_-18px_rgb(36_36_32/0.2)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2 hover:border-accent/45 hover:shadow-[0_26px_48px_-22px_rgb(36_36_32/0.28)]">
-        {/* Top-left olive circular opening-quote badge */}
-        <span
-          aria-hidden="true"
-          className="absolute -top-4 -left-3 flex size-10 items-center justify-center rounded-full bg-accent font-display text-2xl leading-none text-on-accent shadow-sm ring-4 ring-page transition-transform duration-300 ease-out group-hover:scale-105"
-        >
-          “
-        </span>
-
-        {/* Top-right framed circular initials avatar */}
-        <div className="absolute -top-5 -right-2 rounded-2xl border border-line bg-surface p-1.5 shadow-sm transition-transform duration-300 ease-out group-hover:scale-105">
-          <div
-            className={cn(
-              "flex size-11 items-center justify-center rounded-xl text-label-md font-semibold tracking-wide text-white shadow-2xs",
-              avatarTone,
-            )}
-          >
-            {initials}
-          </div>
-        </div>
-
-        {/* Bottom-right closing-quote badge */}
-        <span
-          aria-hidden="true"
-          className="absolute -right-2 -bottom-4 flex size-9 items-center justify-center rounded-full border border-line bg-surface font-display text-xl leading-none text-accent shadow-xs transition-transform duration-300 ease-out group-hover:scale-105"
-        >
-          ”
-        </span>
-
-        {/* Bottom-center speech-bubble double-chevron pointer */}
-        <svg
-          width="24"
-          height="18"
-          viewBox="0 0 24 18"
-          fill="none"
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-4 left-1/2 -translate-x-1/2"
-        >
-          <polygon points="3,0 21,0 12,9" className="fill-accent/30" />
-          <polygon points="6,9 18,9 12,16" className="fill-page" />
-        </svg>
-
-        <div>
-          {/* 5-star row + verified indicator */}
-          <div className="flex flex-wrap items-center gap-2 pr-14">
+    <article className="group flex h-full flex-col justify-between rounded-2xl border border-line bg-page p-6 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-accent/40 hover:shadow-xl">
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
             <div
-              className="flex items-center gap-1"
-              aria-label={`${filledStars} out of 5 stars`}
+              className={cn(
+                "flex size-11 shrink-0 items-center justify-center rounded-full text-label-md font-bold tracking-wide text-white shadow-xs",
+                avatarTone,
+              )}
             >
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                  key={star}
-                  aria-hidden="true"
-                  className={cn(
-                    "size-4 transition-transform duration-200",
-                    star <= filledStars
-                      ? "fill-accent text-accent"
-                      : "text-line-strong",
-                  )}
-                />
-              ))}
+              {initials}
             </div>
-            {review.isVerifiedPurchase ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
-                <BadgeCheck aria-hidden="true" className="size-3.5" />
-                Verified
-              </span>
-            ) : null}
+            <div>
+              <p className="text-label-md font-semibold text-ink">{review.name}</p>
+              <p className="text-xs text-muted">
+                {review.city || (review.createdAt ? shortDate(review.createdAt) : "India")}
+              </p>
+            </div>
           </div>
 
-          {productObj?.name ? (
-            <div className="mt-2.5">
-              {productObj.slug ? (
-                <Link
-                  href={`/product/${encodeURIComponent(productObj.slug)}`}
-                  className="inline-block text-body-sm font-medium text-subtle underline-offset-4 hover:text-accent hover:underline"
-                >
-                  {productObj.name}
-                </Link>
-              ) : (
-                <span className="inline-block text-body-sm font-medium text-subtle">
-                  {productObj.name}
-                </span>
-              )}
-            </div>
-          ) : null}
-
-          {review.title ? (
-            <p className="mt-3 text-label-md font-semibold text-ink">{review.title}</p>
-          ) : null}
-
-          <blockquote className="mt-3 text-body leading-relaxed text-ink/85 italic">
-            “{review.comment}”
-          </blockquote>
-        </div>
-
-        <div className="mt-5 flex items-center justify-between gap-3 pt-1">
-          <span className="text-body-sm text-subtle">
-            {review.isShowcase
-              ? "Featured feedback"
-              : review.createdAt
-                ? shortDate(review.createdAt)
-                : "Recent review"}
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent">
+            <BadgeCheck aria-hidden="true" className="size-3.5" />
+            Verified Buyer
           </span>
-          <p className="text-right text-label-md font-semibold text-accent">
-            — {review.name}
-            {review.city ? (
-              <span className="font-normal text-subtle">, {review.city}</span>
-            ) : null}
-          </p>
         </div>
-      </article>
-    </div>
+
+        <div
+          className="mt-4 flex items-center gap-1"
+          aria-label={`${filledStars} out of 5 stars`}
+        >
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Star
+              key={star}
+              aria-hidden="true"
+              className={cn(
+                "size-4",
+                star <= filledStars
+                  ? "fill-highlight-surface text-highlight-surface"
+                  : "text-line-strong",
+              )}
+            />
+          ))}
+        </div>
+
+        {review.title ? (
+          <p className="mt-3 text-label-md font-semibold text-ink">{review.title}</p>
+        ) : null}
+
+        <blockquote className="mt-2 text-body leading-relaxed text-muted">
+          “{review.comment}”
+        </blockquote>
+      </div>
+
+      {productLabel ? (
+        <div className="mt-5 border-t border-line/70 pt-3">
+          {productObj?.slug ? (
+            <Link
+              href={`/product/${encodeURIComponent(productObj.slug)}`}
+              className="text-xs font-medium text-accent underline-offset-4 hover:underline"
+            >
+              {productLabel}
+            </Link>
+          ) : (
+            <span className="text-xs font-medium text-accent">{productLabel}</span>
+          )}
+        </div>
+      ) : null}
+    </article>
   );
 }
 
@@ -369,7 +342,11 @@ export function CustomerReviews({
     return [...map.values()];
   }, [products]);
 
-  const displayReviews = reviews.length > 0 ? reviews : SHOWCASE_REVIEWS;
+  const validReviews = reviews.filter(isValidCustomerReview);
+  const displayReviews =
+    validReviews.length >= 3
+      ? validReviews
+      : [...validReviews, ...SHOWCASE_REVIEWS].slice(0, 3);
   const maxStart = Math.max(0, displayReviews.length - visibleCount);
   const clampedStart = Math.min(startIndex, maxStart);
   const visibleReviews = displayReviews.slice(clampedStart, clampedStart + visibleCount);
@@ -436,7 +413,7 @@ export function CustomerReviews({
   return (
     <section
       id="customer-reviews"
-      className="scroll-mt-20 border-b border-line bg-surface py-16 lg:py-24"
+      className="scroll-mt-20 border-b border-line bg-surface py-16 md:py-24"
     >
       <Container>
         <motion.div
@@ -452,11 +429,11 @@ export function CustomerReviews({
                 aria-hidden="true"
                 className="inline-block size-2 rounded-full bg-success"
               />
-              <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
+              <p className="text-label-sm font-semibold tracking-widest text-accent uppercase">
                 Customer Voices · Live
               </p>
             </div>
-            <h2 className="mt-2 font-display text-h2 font-medium tracking-tight text-ink">
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink md:text-4xl lg:text-[42px]">
               What Customers Say
             </h2>
             <p className="mt-2 text-body text-muted">
