@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Instagram } from "lucide-react";
+import { ArrowUpRight, Camera } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,7 +19,7 @@ export function LookbookGrid() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="inline-flex items-center gap-2 text-label-sm font-semibold tracking-[0.18em] text-accent uppercase">
-              <Instagram aria-hidden="true" className="size-3.5" />
+              <Camera aria-hidden="true" className="size-3.5" />
               <span>@loomandline</span>
             </p>
             <h2 className="mt-2 text-h2 font-bold tracking-tight text-ink">
