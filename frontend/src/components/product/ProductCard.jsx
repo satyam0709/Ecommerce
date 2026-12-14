@@ -1,14 +1,14 @@
 "use client";
+import { motion } from "motion/react";
 import Link from "next/link";
-import { Check, Eye, Heart, ShoppingBag, Sparkles, Star } from "lucide-react";
+import { Check, Heart, ShoppingBag, Star } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/Badge";
-import { IconButton } from "@/components/ui/IconButton";
-import { getFallbackProductImage, resolveImage } from "@/lib/images";
-import { money } from "@/lib/format";
-import { cn } from "@/lib/utils/cn";
 import { triggerFlyToCart } from "@/components/ui/FlyToCart";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { money } from "@/lib/format";
+import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { useShop } from "@/lib/shop";
+import { cn } from "@/lib/utils/cn";
 
 export { resolveImage };
 
@@ -62,6 +62,8 @@ const COLOR_SWATCH_MAP = {
   mustard: "#c4912c",
 };
 
+const DEFAULT_SIZES = ["S", "M", "L", "XL"];
+
 function resolveSwatchHex(name) {
   const normalized = String(name ?? "")
     .trim()
@@ -92,7 +94,7 @@ export function ProductPlaceholder({ name = "", className }) {
       )}
       aria-hidden="true"
     >
-      <span className="font-display text-4xl font-medium tracking-tight text-ink/25">
+      <span className="font-display text-4xl font-semibold tracking-tight text-ink/25">
         {initials || "LL"}
       </span>
     </div>
@@ -105,26 +107,29 @@ export function ProductCardSkeleton({ layout = "grid", className }) {
     <div
       aria-hidden="true"
       className={cn(
-        "flex h-full overflow-hidden rounded-2xl border border-line/85 bg-surface p-2 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06)]",
-        isList ? "flex-row gap-4" : "flex-col",
+        "flex h-full overflow-hidden rounded-2xl border border-line/70 bg-surface",
+        isList ? "flex-row gap-4 p-2.5" : "flex-col",
         className,
       )}
     >
       <div
         className={cn(
-          "animate-pulse rounded-xl bg-section/65",
-          isList ? "aspect-square w-36 shrink-0 sm:w-48" : "aspect-4/5 w-full",
+          "animate-pulse rounded-2xl bg-[#F6EFE7]",
+          isList ? "aspect-square w-32 shrink-0 sm:w-44" : "aspect-[3/4] w-full",
         )}
       />
-      <div className="flex flex-1 flex-col justify-between px-2 pt-3 pb-2">
-        <div className="space-y-2.5">
-          <div className="h-2.5 w-16 animate-pulse rounded-full bg-section/70" />
+      <div className="flex flex-1 flex-col justify-between p-3">
+        <div className="space-y-2">
           <div className="h-4 w-4/5 animate-pulse rounded-md bg-section/80" />
-          <div className="h-3 w-24 animate-pulse rounded-full bg-section/60" />
+          <div className="flex items-center gap-2">
+            <div className="h-4 w-16 animate-pulse rounded-md bg-section/80" />
+            <div className="h-3 w-12 animate-pulse rounded-md bg-section/60" />
+          </div>
         </div>
-        <div className="mt-4 space-y-3 border-t border-line/60 pt-3">
-          <div className="h-5 w-28 animate-pulse rounded-md bg-section/80" />
-          <div className="h-10 w-full animate-pulse rounded-xl bg-section/70" />
+        <div className="mt-3 flex items-center gap-1.5">
+          <div className="size-3.5 animate-pulse rounded-full bg-section/70" />
+          <div className="size-3.5 animate-pulse rounded-full bg-section/70" />
+          <div className="size-3.5 animate-pulse rounded-full bg-section/70" />
         </div>
       </div>
     </div>
@@ -133,10 +138,14 @@ export function ProductCardSkeleton({ layout = "grid", className }) {
 
 export function ProductCard({ product, className, layout = "grid" }) {
   const isList = layout === "list";
+  const reducedMotion = usePrefersReducedMotion();
   const { addToCart, addToWishlist, removeFromWishlist, wishlist } = useShop();
   const [failedSrcs, setFailedSrcs] = useState({});
   const [adding, setAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [selectedSize, setSelectedSize] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
+  const [heartPopKey, setHeartPopKey] = useState(0);
 
   const markFailed = (src) => {
     if (!src) return;
@@ -163,7 +172,6 @@ export function ProductCard({ product, className, layout = "grid" }) {
   const discountPct = onSale
     ? Math.max(1, Math.round(((regularPrice - effectivePrice) / regularPrice) * 100))
     : 0;
-  const savingsAmount = onSale ? regularPrice - effectivePrice : 0;
 
   const inWishlist = wishlist.some(
     (item) =>
@@ -190,20 +198,29 @@ export function ProductCard({ product, className, layout = "grid" }) {
     return { colors: colorList, sizes: sizeList };
   }, [enabledVariants]);
 
-  const categoryOrBrand =
-    (typeof product.brandId === "object" && product.brandId?.name) ||
-    (typeof product.categoryId === "object" && product.categoryId?.name) ||
-    (typeof product.subcategoryId === "object" && product.subcategoryId?.name) ||
-    "";
+  const sizeOptions = sizes.length > 0 ? sizes.slice(0, 4) : DEFAULT_SIZES;
+  const activeSize = selectedSize || firstVariant?.size || sizeOptions[0] || "";
+  const activeColor = selectedColor || firstVariant?.color || colors[0] || "";
+
+  const chosenVariant = !enabledVariants.length
+    ? firstVariant
+    : (enabledVariants.find(
+        (v) =>
+          (!activeSize || String(v.size ?? "").trim() === activeSize) &&
+          (!activeColor || String(v.color ?? "").trim() === activeColor),
+      ) ??
+      enabledVariants.find((v) => String(v.size ?? "").trim() === activeSize) ??
+      firstVariant);
 
   const rating = Number(product.ratingAverage ?? 0);
   const reviewCount = Number(product.reviewCount ?? 0);
+  const hasReviews = rating > 0 && reviewCount > 0;
 
-  // Clean 2-badge maximum hierarchy so badges never wrap into 2 cluttered rows
-  const statusBadge = product.isBestSeller
-    ? { label: "Best seller", variant: "bestseller", showSparkle: true }
-    : product.isNewArrival
-      ? { label: "New", variant: "new", showSparkle: false }
+  // Single badge top-left: BEST SELLER takes priority, otherwise -XX% discount
+  const topBadgeLabel = product.isBestSeller
+    ? "BEST SELLER"
+    : onSale
+      ? `-${discountPct}%`
       : null;
 
   const handleQuickAdd = async (event) => {
@@ -212,9 +229,9 @@ export function ProductCard({ product, className, layout = "grid" }) {
     try {
       await addToCart({
         productId: product._id,
-        variantSku: firstVariant?.sku ?? "",
-        size: firstVariant?.size ?? "",
-        color: firstVariant?.color ?? "",
+        variantSku: chosenVariant?.sku ?? "",
+        size: chosenVariant?.size ?? activeSize ?? "",
+        color: chosenVariant?.color ?? activeColor ?? "",
         quantity: 1,
       });
       triggerFlyToCart({
@@ -231,6 +248,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
   };
 
   const handleWishlist = () => {
+    setHeartPopKey((prev) => prev + 1);
     if (inWishlist) {
       void removeFromWishlist(product._id);
       return;
@@ -241,21 +259,21 @@ export function ProductCard({ product, className, layout = "grid" }) {
   return (
     <article
       className={cn(
-        "group relative flex h-full overflow-hidden rounded-2xl border border-line/85 bg-surface p-1.5 shadow-[0_2px_10px_-4px_rgb(36_36_32/0.06),0_18px_38px_-30px_rgb(36_36_32/0.22)] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/35 hover:shadow-[0_10px_26px_-10px_rgb(36_36_32/0.12),0_28px_56px_-28px_rgb(36_36_32/0.3)] focus-within:ring-2 focus-within:ring-accent/25 sm:p-2",
-        isList ? "flex-row gap-3 sm:gap-5 sm:p-3" : "flex-col",
+        "group relative flex h-full overflow-hidden rounded-2xl border border-line/70 bg-surface transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:ring-2 focus-within:ring-accent/30",
+        !reducedMotion && "hover:-translate-y-1 hover:shadow-xl",
+        isList ? "flex-row gap-3 p-2.5 sm:gap-5 sm:p-3" : "flex-col",
         className,
       )}
     >
-      {/* Framed Media Stage */}
+      {/* Image Stage */}
       <div
         className={cn(
-          "relative shrink-0 overflow-hidden rounded-xl border border-line/50 bg-gradient-to-b from-page/95 via-page/60 to-section/45",
-          isList ? "aspect-square w-28 sm:w-48" : "aspect-4/5 w-full",
+          "relative shrink-0 overflow-hidden rounded-2xl bg-[#F6EFE7]",
+          isList ? "aspect-square w-28 sm:w-44" : "aspect-[3/4] w-full",
         )}
       >
         {image ? (
           <>
-            {/* Backend images can be data URLs or absolute URLs; next/image would need remote config. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={image}
@@ -263,8 +281,10 @@ export function ProductCard({ product, className, layout = "grid" }) {
               onError={() => markFailed(image)}
               loading="lazy"
               className={cn(
-                "size-full object-cover object-[50%_20%] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]",
-                secondaryImage && "group-hover:opacity-0",
+                "size-full object-cover object-top transition-all duration-300 ease-out",
+                secondaryImage
+                  ? "group-hover:opacity-0"
+                  : !reducedMotion && "group-hover:scale-105",
               )}
             />
             {secondaryImage ? (
@@ -275,7 +295,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
                 aria-hidden="true"
                 onError={() => markFailed(secondaryImage)}
                 loading="lazy"
-                className="pointer-events-none absolute inset-0 size-full object-cover object-[50%_20%] opacity-0 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05] group-hover:opacity-100"
+                className="pointer-events-none absolute inset-0 size-full object-cover object-top opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
               />
             ) : null}
           </>
@@ -283,222 +303,212 @@ export function ProductCard({ product, className, layout = "grid" }) {
           <ProductPlaceholder name={product.name} />
         )}
 
-        {/* Subtle bottom vignette on hover for contrast */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-charcoal/25 via-charcoal/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        />
+        {/* Single Top-Left Badge */}
+        {topBadgeLabel ? (
+          <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full bg-accent px-3 py-1 text-[11px] font-semibold tracking-wide text-white uppercase shadow-xs">
+            {topBadgeLabel}
+          </span>
+        ) : null}
 
-        {/* Curated Single-Row Status & Discount Badges */}
-        <div className="pointer-events-none absolute top-2 left-2 z-10 flex max-w-[calc(100%-3rem)] items-center gap-1 sm:top-2.5 sm:left-2.5 sm:max-w-[calc(100%-3.5rem)] sm:gap-1.5">
-          {onSale ? <Badge variant="sale">−{discountPct}%</Badge> : null}
-          {statusBadge ? (
-            <Badge variant={statusBadge.variant} className="truncate">
-              {statusBadge.showSparkle ? (
-                <Sparkles aria-hidden="true" className="size-2.5 text-highlight" />
-              ) : null}
-              <span className="truncate">{statusBadge.label}</span>
-            </Badge>
-          ) : null}
-        </div>
-
-        {/* Floating Quick Actions (Wishlist + Inspect) */}
-        <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
-          <IconButton
-            aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
-            aria-pressed={inWishlist}
-            variant="outline"
-            size="sm"
+        {/* Top-Right Wishlist Button */}
+        <motion.button
+          key={heartPopKey}
+          type="button"
+          onClick={handleWishlist}
+          aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
+          aria-pressed={inWishlist}
+          initial={heartPopKey > 0 && !reducedMotion ? { scale: 0.78 } : false}
+          animate={{ scale: 1 }}
+          whileTap={reducedMotion ? undefined : { scale: 0.85 }}
+          transition={{ type: "spring", stiffness: 450, damping: 20 }}
+          className="absolute top-2.5 right-2.5 z-20 flex size-8 items-center justify-center rounded-full bg-white/80 text-ink shadow-xs backdrop-blur-md transition-colors duration-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          <Heart
+            aria-hidden="true"
             className={cn(
-              "size-8 border-line/75 bg-surface/90 shadow-xs backdrop-blur-md transition-all duration-200 hover:scale-105",
-              inWishlist
-                ? "border-danger/30 bg-surface text-danger"
-                : "text-ink/80 sm:opacity-85 sm:group-hover:opacity-100 hover:border-danger/40 hover:text-danger",
+              "size-4 transition-colors duration-200",
+              inWishlist ? "fill-accent text-accent" : "text-ink",
             )}
-            onClick={handleWishlist}
-          >
-            <Heart aria-hidden="true" className={cn("size-3.5", inWishlist && "fill-current")} />
-          </IconButton>
+          />
+        </motion.button>
 
-          {!isList ? (
-            <Link
-              href={`/product/${product.slug}`}
-              tabIndex={-1}
-              aria-hidden="true"
-              className="hidden size-8 items-center justify-center rounded-full border border-line/75 bg-surface/90 text-ink/80 opacity-0 shadow-xs backdrop-blur-md transition-all duration-200 group-hover:opacity-100 hover:scale-105 hover:border-accent hover:text-accent sm:inline-flex"
-            >
-              <Eye className="size-3.5" />
-            </Link>
-          ) : null}
-        </div>
-
-        {/* Low stock / sold-out pill */}
+        {/* Out of stock overlay */}
         {stock <= 0 ? (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 flex justify-center">
-            <span className="rounded-full border border-white/15 bg-charcoal/85 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-on-inverse uppercase backdrop-blur-md">
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center">
+            <span className="rounded-full bg-charcoal/85 px-3 py-1 text-[10px] font-semibold tracking-wider text-white uppercase backdrop-blur-md">
               Sold out
             </span>
           </div>
-        ) : stock <= 5 ? (
-          <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-10">
-            <span className="inline-flex items-center gap-1 rounded-full border border-warning/25 bg-surface/92 px-2.5 py-0.5 text-[10px] font-semibold text-warning shadow-2xs backdrop-blur-md">
-              <span className="size-1.5 rounded-full bg-warning" />
-              Only {stock} left
-            </span>
-          </div>
-        ) : sizes.length > 0 && !isList ? (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 hidden translate-y-1 justify-center opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:flex">
-            <div className="inline-flex max-w-full items-center gap-1 overflow-hidden rounded-full border border-white/30 bg-surface/90 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-ink shadow-sm backdrop-blur-md">
-              {sizes.slice(0, 5).map((size) => (
-                <span key={size} className="px-1">
-                  {size}
-                </span>
-              ))}
-              {sizes.length > 5 ? <span className="text-subtle">+{sizes.length - 5}</span> : null}
-            </div>
-          </div>
-        ) : null}
+        ) : (
+          <>
+            {/* Mobile: always-visible small icon Quick add bottom-right */}
+            <button
+              type="button"
+              disabled={adding}
+              onClick={(event) => void handleQuickAdd(event)}
+              aria-label={`Quick add ${product.name} to bag`}
+              className={cn(
+                "absolute right-2.5 bottom-2.5 z-20 flex size-9 items-center justify-center rounded-full shadow-md transition-colors duration-200 disabled:opacity-50 sm:hidden",
+                justAdded ? "bg-success text-white" : "bg-inverse text-on-inverse",
+              )}
+            >
+              {justAdded ? (
+                <Check aria-hidden="true" className="size-4" />
+              ) : (
+                <ShoppingBag aria-hidden="true" className="size-4" />
+              )}
+            </button>
+
+            {/* Desktop: Slide-up Quick Add panel on hover */}
+            {!isList ? (
+              <div
+                className={cn(
+                  "absolute inset-x-0 bottom-0 z-20 hidden bg-gradient-to-t from-charcoal/85 via-charcoal/55 to-transparent p-3 pt-6 sm:block",
+                  !reducedMotion &&
+                    "translate-y-full transition-transform duration-300 ease-out group-hover:translate-y-0 group-focus-within:translate-y-0",
+                  reducedMotion &&
+                    "opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100",
+                )}
+              >
+                <div className="mb-2 flex items-center justify-center gap-1.5">
+                  {sizeOptions.map((size) => {
+                    const isSelected = activeSize === size;
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setSelectedSize(size)}
+                        className={cn(
+                          "min-w-7 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors",
+                          isSelected
+                            ? "bg-white text-charcoal shadow-2xs"
+                            : "bg-white/20 text-white backdrop-blur-xs hover:bg-white/35",
+                        )}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  disabled={adding}
+                  onClick={(event) => void handleQuickAdd(event)}
+                  aria-label={`Add ${product.name} to cart`}
+                  className={cn(
+                    "inline-flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors duration-200 disabled:opacity-50",
+                    justAdded
+                      ? "bg-success text-white"
+                      : "bg-inverse text-on-inverse hover:bg-accent hover:text-on-accent",
+                  )}
+                >
+                  {justAdded ? (
+                    <>
+                      <Check aria-hidden="true" className="size-3.5" />
+                      <span>Added to bag</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag aria-hidden="true" className="size-3.5" />
+                      <span>{adding ? "Adding…" : "Quick add"}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : null}
+          </>
+        )}
 
         <Link
           href={`/product/${product.slug}`}
           aria-label={`View ${product.name}`}
-          className="absolute inset-0 z-0"
+          className="absolute inset-0 z-10"
         />
       </div>
 
-      {/* Editorial Body */}
-      <div
-        className={cn(
-          "flex flex-1 flex-col justify-between",
-          isList ? "py-0.5 pr-1 sm:py-1 sm:pr-2" : "px-1.5 pt-2.5 pb-1 sm:px-2.5 sm:pt-3 sm:pb-1.5",
-        )}
-      >
+      {/* Minimal Info Area */}
+      <div className="flex flex-1 flex-col justify-between p-3">
         <div>
-          {/* Eyebrow + Swatches Row */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[10px] font-semibold tracking-[0.14em] text-subtle uppercase">
-              {categoryOrBrand || (product.isNewArrival ? "New Season" : "Loom & Line")}
-            </span>
-
-            {colors.length > 0 ? (
-              <div
-                className="flex shrink-0 items-center gap-1"
-                aria-label={`${colors.length} colour options`}
-              >
-                {colors.slice(0, 4).map((color) => (
-                  <span
-                    key={color}
-                    title={color}
-                    style={{ backgroundColor: resolveSwatchHex(color) ?? "#c9bea9" }}
-                    className="size-2.5 rounded-full ring-1 ring-charcoal/20 ring-offset-1 ring-offset-surface"
-                  />
-                ))}
-                {colors.length > 4 ? (
-                  <span className="text-[10px] font-medium text-subtle">+{colors.length - 4}</span>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-
           <Link
             href={`/product/${product.slug}`}
-            className={cn(
-              "mt-1 line-clamp-2 text-[13px] font-semibold tracking-[-0.01em] text-ink transition-colors duration-200 group-hover:text-accent sm:text-label-md",
-              !isList && "min-h-[2.25rem] sm:min-h-[2.5rem]",
-            )}
+            className="block truncate text-sm font-medium text-ink transition-colors duration-200 group-hover:text-accent"
           >
             {product.name}
           </Link>
 
-          {isList && product.shortDescription ? (
-            <p className="mt-1.5 line-clamp-2 text-body-sm text-muted">
-              {product.shortDescription}
-            </p>
-          ) : null}
-
-          {/* Rating / Status Pill Row */}
-          <div className="mt-1.5 flex items-center gap-1.5 text-body-sm">
-            {rating > 0 ? (
-              <div
-                className="inline-flex items-center gap-1 text-muted"
-                aria-label={`Rated ${rating.toFixed(1)} out of 5`}
-              >
-                <span className="flex items-center gap-0.5 text-highlight">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      aria-hidden="true"
-                      className={cn(
-                        "size-3",
-                        star <= Math.round(rating) ? "fill-current" : "text-line-strong",
-                      )}
-                    />
-                  ))}
+          {/* Price Row */}
+          <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+            <span className="text-sm font-bold text-ink tabular-nums">
+              {money(effectivePrice)}
+            </span>
+            {onSale ? (
+              <>
+                <span className="text-xs text-muted line-through tabular-nums">
+                  {money(regularPrice)}
                 </span>
-                <span className="text-[11px] font-semibold text-ink tabular-nums">
-                  {rating.toFixed(1)}
+                <span className="text-xs font-semibold text-success tabular-nums">
+                  {discountPct}% off
                 </span>
-                {reviewCount > 0 ? (
-                  <span className="text-[11px] text-subtle tabular-nums">({reviewCount})</span>
-                ) : null}
-              </div>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-subtle">
-                <Star aria-hidden="true" className="size-3 fill-accent/25 text-accent" />
-                <span>Fresh arrival</span>
-              </span>
-            )}
+              </>
+            ) : null}
           </div>
         </div>
 
-        {/* Footer: Price Block + Refined Quick Add CTA */}
-        <div className="mt-2.5 border-t border-line/70 pt-2.5 sm:mt-3 sm:pt-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-            <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
-              <span className="text-label-md font-bold tracking-tight text-ink tabular-nums sm:text-label-lg">
-                {money(effectivePrice)}
-              </span>
-              {onSale ? (
-                <span className="text-[11px] text-subtle/85 line-through tabular-nums sm:text-body-sm">
-                  {money(regularPrice)}
-                </span>
-              ) : null}
-            </div>
-            {onSale && savingsAmount > 0 ? (
-              <span className="hidden rounded-md bg-highlight-soft/85 px-1.5 py-0.5 text-[10px] font-semibold text-highlight tabular-nums sm:inline-block">
-                Save {money(savingsAmount)}
-              </span>
+        {/* Swatches & Optional Rating */}
+        {(colors.length > 0 || hasReviews) ? (
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            {colors.length > 0 ? (
+              <div className="flex items-center gap-1.5" aria-label={`${colors.length} colours`}>
+                {colors.slice(0, 4).map((color) => {
+                  const isActive = activeColor === color;
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      title={color}
+                      aria-label={`Select colour ${color}`}
+                      aria-pressed={isActive}
+                      onClick={() => setSelectedColor(color)}
+                      style={{ backgroundColor: resolveSwatchHex(color) ?? "#c9bea9" }}
+                      className={cn(
+                        "size-3.5 rounded-full border border-charcoal/15 transition-transform",
+                        isActive && "ring-2 ring-accent ring-offset-1 ring-offset-surface",
+                      )}
+                    />
+                  );
+                })}
+                {colors.length > 4 ? (
+                  <span className="text-[11px] font-medium text-muted">+{colors.length - 4}</span>
+                ) : null}
+              </div>
+            ) : (
+              <span />
+            )}
+
+            {hasReviews ? (
+              <div
+                className="inline-flex items-center gap-1 text-xs text-muted"
+                aria-label={`Rated ${rating.toFixed(1)} out of 5 from ${reviewCount} reviews`}
+              >
+                <Star aria-hidden="true" className="size-3.5 fill-highlight-surface text-highlight-surface" />
+                <span className="font-semibold text-ink tabular-nums">{rating.toFixed(1)}</span>
+                <span className="tabular-nums">({reviewCount})</span>
+              </div>
             ) : null}
           </div>
+        ) : null}
 
+        {isList ? (
           <button
             type="button"
             disabled={stock <= 0 || adding}
             onClick={(event) => void handleQuickAdd(event)}
-            aria-label={
-              stock <= 0 ? `${product.name} is out of stock` : `Add ${product.name} to cart`
-            }
-            className={cn(
-              "mt-2.5 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold transition-all duration-300 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:mt-3 sm:min-h-10 sm:translate-y-1 sm:gap-2 sm:px-3.5 sm:text-label-sm sm:opacity-90 sm:group-hover:translate-y-0 sm:group-hover:opacity-100",
-              justAdded
-                ? "border border-success bg-success text-white shadow-xs"
-                : "border border-line-strong/80 bg-page/75 text-ink shadow-2xs group-hover:border-inverse group-hover:bg-inverse group-hover:text-on-inverse hover:!border-accent hover:!bg-accent hover:!text-on-accent hover:shadow-sm",
-              isList && "sm:w-auto sm:px-5",
-            )}
+            className="mt-3 hidden w-fit items-center gap-1.5 rounded-full bg-inverse px-4 py-2 text-xs font-semibold text-on-inverse transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-50 sm:inline-flex"
           >
-            {justAdded ? (
-              <>
-                <Check aria-hidden="true" className="size-4 shrink-0" />
-                <span>Added to bag</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag aria-hidden="true" className="size-3.5 shrink-0" />
-                <span>{stock <= 0 ? "Out of stock" : adding ? "Adding…" : "Quick add"}</span>
-              </>
-            )}
+            <ShoppingBag aria-hidden="true" className="size-3.5" />
+            <span>{stock <= 0 ? "Out of stock" : justAdded ? "Added to bag" : "Quick add"}</span>
           </button>
-        </div>
+        ) : null}
       </div>
     </article>
   );
