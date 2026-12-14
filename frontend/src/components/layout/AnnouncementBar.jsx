@@ -65,7 +65,7 @@ export function AnnouncementBar() {
     >
       <Container className="relative flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 pr-11 text-[11px] sm:px-6 sm:pr-14 sm:text-body-sm lg:px-8 lg:pr-16">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <span className="shrink-0 rounded-full bg-highlight-surface px-2 py-0.5 text-[9px] font-bold tracking-wider text-ink uppercase sm:px-2.5 sm:text-[10px]">
+          <span className="shrink-0 rounded-full bg-highlight-surface px-2 py-0.5 text-[9px] font-bold tracking-wider text-charcoal uppercase sm:px-2.5 sm:text-[10px]">
             FREE DELIVERY
           </span>
           <span className="truncate font-medium text-on-accent">

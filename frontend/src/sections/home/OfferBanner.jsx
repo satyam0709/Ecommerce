@@ -74,7 +74,7 @@ export function OfferBanner() {
 
             <Link
               href="/shop?discounted=true"
-              className="group inline-flex items-center gap-2 rounded-full bg-highlight-surface px-7 py-3.5 text-label-md font-bold text-ink shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105"
+              className="group inline-flex items-center gap-2 rounded-full bg-highlight-surface px-7 py-3.5 text-label-md font-bold text-charcoal shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105"
             >
               <span>Claim 30% Off</span>
               <ArrowRight

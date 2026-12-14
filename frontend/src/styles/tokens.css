@@ -47,31 +47,30 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
+/* Opt-in dark theme tokens (set data-theme="dark" on <html> when enabling a theme toggle). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-    --bg-page: #181412;
-    --bg-section: #221d1a;
-    --bg-surface: #28221f;
-    --bg-elevated: #302925;
-    --bg-inverse: #fbf6ef;
-    --overlay: rgb(12 10 9 / 0.65);
+  --bg-page: #181412;
+  --bg-section: #221d1a;
+  --bg-surface: #28221f;
+  --bg-elevated: #302925;
+  --bg-inverse: #fbf6ef;
+  --overlay: rgb(12 10 9 / 0.65);
 
-    --text-primary: #fbf6ef;
-    --text-secondary: #d7cdc2;
-    --text-muted: #b5a99c;
-    --text-inverse: #231f1c;
+  --text-primary: #fbf6ef;
+  --text-secondary: #d7cdc2;
+  --text-muted: #b5a99c;
+  --text-inverse: #231f1c;
 
-    --accent: #d96446;
-    --accent-hover: #e57a5e;
-    --accent-soft: #3a231d;
-    --accent-contrast: #ffffff;
-    --highlight: #e0b45c;
-    --highlight-soft: #362c1c;
+  --accent: #d96446;
+  --accent-hover: #e57a5e;
+  --accent-soft: #3a231d;
+  --accent-contrast: #ffffff;
+  --highlight: #e0b45c;
+  --highlight-soft: #362c1c;
 
-    --border: #3a322d;
-    --border-strong: #544942;
-    --focus-ring: #d96446;
-  }
+  --border: #3a322d;
+  --border-strong: #544942;
+  --focus-ring: #d96446;
 }

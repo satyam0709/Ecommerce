@@ -350,7 +350,7 @@ export function Header() {
 
           <Link
             href="/shop?discounted=true"
-            className="inline-flex items-center whitespace-nowrap rounded-full bg-highlight-surface px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-ink transition-opacity hover:opacity-90 lg:px-3 lg:py-1 lg:text-label-sm"
+            className="inline-flex items-center whitespace-nowrap rounded-full bg-highlight-surface px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-charcoal transition-opacity hover:opacity-90 lg:px-3 lg:py-1 lg:text-label-sm"
           >
             Sale
           </Link>
