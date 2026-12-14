@@ -25,15 +25,16 @@ const TRUST_ITEMS = [
   },
 ];
 
-export function TrustStrip({ className }) {
+export function TrustStrip({ className, tone = "default" }) {
   const reducedMotion = usePrefersReducedMotion();
+  const isInverse = tone === "inverse";
 
   return (
     <div
       aria-label="Store guarantees"
       className={cn(
         "flex items-stretch overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        "divide-x divide-line-strong/70",
+        isInverse ? "divide-x divide-white/20" : "divide-x divide-line-strong/70",
         className,
       )}
     >
@@ -55,12 +56,33 @@ export function TrustStrip({ className }) {
               index === TRUST_ITEMS.length - 1 && "pr-0",
             )}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong/70 bg-surface/80 text-ink transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110">
+            <span
+              className={cn(
+                "flex size-11 shrink-0 items-center justify-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110",
+                isInverse
+                  ? "border border-white/25 bg-white/12 text-white backdrop-blur-md"
+                  : "bg-accent-soft text-accent",
+              )}
+            >
               <Icon aria-hidden="true" className="size-4" />
             </span>
             <div className="leading-tight">
-              <p className="text-label-sm font-semibold text-ink whitespace-nowrap">{item.title}</p>
-              <p className="text-[11px] text-muted whitespace-nowrap">{item.subtitle}</p>
+              <p
+                className={cn(
+                  "text-label-sm font-semibold whitespace-nowrap",
+                  isInverse ? "text-white" : "text-ink",
+                )}
+              >
+                {item.title}
+              </p>
+              <p
+                className={cn(
+                  "text-[11px] whitespace-nowrap",
+                  isInverse ? "text-white/75" : "text-muted",
+                )}
+              >
+                {item.subtitle}
+              </p>
             </div>
           </motion.div>
         );
