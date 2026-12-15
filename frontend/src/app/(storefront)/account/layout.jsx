@@ -10,7 +10,7 @@ import {
   User,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Container } from "@/components/ui/Container";
 import { useAuth } from "@/lib/auth";
@@ -19,22 +19,22 @@ import { cn } from "@/lib/utils/cn";
 
 export default function AccountLayout({ children }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, ready, isAdmin, logout } = useAuth();
+  const { user, ready, loggingOut, isAdmin, logout } = useAuth();
   const { wishlist } = useShop();
 
   useEffect(() => {
-    if (ready && isAdmin) {
-      router.replace("/admin/dashboard");
+    if (!ready) return;
+    if (!user && !loggingOut) {
+      window.location.replace("/");
+      return;
     }
-  }, [ready, isAdmin, router]);
+    if (isAdmin) {
+      window.location.replace("/admin/dashboard");
+    }
+  }, [ready, user, loggingOut, isAdmin]);
 
-  if (ready && isAdmin) {
-    return (
-      <div className="py-20 text-center text-body text-muted">
-        Redirecting to Admin Dashboard…
-      </div>
-    );
+  if (!ready || !user || isAdmin) {
+    return null;
   }
 
   const navItems = [
@@ -99,7 +99,7 @@ export default function AccountLayout({ children }) {
 
               {isAdmin ? (
                 <Link
-                  href="/admin"
+                  href="/admin/dashboard"
                   className="mt-2 flex items-center gap-3 rounded-xl border border-line bg-page px-3 py-2.5 text-body-sm font-semibold text-accent transition-colors hover:border-accent"
                 >
                   <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
@@ -113,7 +113,7 @@ export default function AccountLayout({ children }) {
                 <button
                   type="button"
                   onClick={() => {
-                    void logout().then(() => router.push("/"));
+                    void logout().then(() => window.location.replace("/"));
                   }}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-body-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
                 >

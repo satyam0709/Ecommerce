@@ -2,8 +2,8 @@
 
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AuthInput } from "@/components/auth/AuthInput";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
@@ -15,7 +15,6 @@ import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 export function LoginForm({ adminOnly = false }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const explicitNext = searchParams.get("next");
   const requestedNext = explicitNext || "/account";
@@ -33,7 +32,7 @@ export function LoginForm({ adminOnly = false }) {
         ? "/admin/dashboard"
         : explicitNext
       : "/admin/dashboard";
-  const { user, login, adminLogin } = useAuth();
+  const { user, ready, isAdmin, login, adminLogin } = useAuth();
   const [values, setValues] = useState({ identifier: "", password: "", totpCode: "" });
   const [remember, setRemember] = useState(false);
   const [needsTotp, setNeedsTotp] = useState(false);
@@ -42,6 +41,15 @@ export function LoginForm({ adminOnly = false }) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!ready || !user) return;
+    if (isAdmin) {
+      window.location.replace(adminNext);
+    } else if (!adminOnly) {
+      window.location.replace(next);
+    }
+  }, [ready, user, isAdmin, adminOnly, adminNext, next]);
+
   const set = (key) => (event) =>
     setValues((current) => ({ ...current, [key]: event.target.value }));
 
@@ -49,10 +57,10 @@ export function LoginForm({ adminOnly = false }) {
     const role = signedInUser?.role ?? user?.role;
     const isStaffOrAdmin = ["staff", "manager", "admin", "superadmin", "viewer"].includes(role);
     if (adminOnly || isStaffOrAdmin) {
-      router.replace(adminNext);
+      window.location.replace(adminNext);
       return;
     }
-    router.replace(next);
+    window.location.replace(next);
   };
 
   async function handleSubmit(event) {

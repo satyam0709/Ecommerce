@@ -1,7 +1,6 @@
 "use client";
 import { RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -26,14 +25,13 @@ function label(value) {
   return value.orderNumber ?? value.name ?? value._id;
 }
 export default function ReturnsPage() {
-  const router = useRouter();
   const { user, ready } = useAuth();
   const [returns, setReturns] = useState([]);
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (ready && !user) router.replace("/login?next=/account/returns");
-  }, [ready, user, router]);
+    if (ready && !user) window.location.replace("/");
+  }, [ready, user]);
   useEffect(() => {
     if (!ready || !user) return;
     let cancelled = false;

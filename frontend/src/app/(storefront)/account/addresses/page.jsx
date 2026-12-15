@@ -1,6 +1,5 @@
 "use client";
 import { Edit2, MapPin, Plus, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -45,7 +44,6 @@ function asAddresses(value) {
     }));
 }
 export default function AddressesPage() {
-  const router = useRouter();
   const { user, ready, refresh, updateUser } = useAuth();
   const { toast } = useToast();
   const [editing, setEditing] = useState(null);
@@ -53,8 +51,8 @@ export default function AddressesPage() {
   const [saving, setSaving] = useState(false);
   const addresses = asAddresses(user?.addresses);
   useEffect(() => {
-    if (ready && !user) router.replace("/login?next=/account/addresses");
-  }, [ready, user, router]);
+    if (ready && !user) window.location.replace("/");
+  }, [ready, user]);
   if (!ready)
     return (
       <Container className="py-20 text-center text-body text-muted">Loading addresses…</Container>

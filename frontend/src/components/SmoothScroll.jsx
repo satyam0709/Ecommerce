@@ -1,6 +1,7 @@
 "use client";
 
 import Lenis from "lenis";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 /**
@@ -8,7 +9,11 @@ import { useEffect } from "react";
  * Lenis still fires normal `scroll` events, so ScrollStory keeps working.
  */
 export function SmoothScroll({ children }) {
+  const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin");
+
   useEffect(() => {
+    if (isAdminRoute) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
 
@@ -29,7 +34,7 @@ export function SmoothScroll({ children }) {
       cancelAnimationFrame(id);
       lenis.destroy();
     };
-  }, []);
+  }, [isAdminRoute]);
 
   return children;
 }

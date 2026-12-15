@@ -189,8 +189,8 @@ export default function AccountPage() {
   const isAdminAccount = ["staff", "manager", "admin", "superadmin", "viewer"].includes(user?.role);
 
   useEffect(() => {
-    if (ready && !user) router.replace("/login?next=/account");
-  }, [ready, user, router]);
+    if (ready && !user) window.location.replace("/");
+  }, [ready, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -507,7 +507,7 @@ export default function AccountPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             {isAdminAccount ? (
-              <ButtonLink href="/admin" size="sm">
+              <ButtonLink href="/admin/dashboard" size="sm">
                 <LayoutDashboard aria-hidden="true" className="size-4" />
                 Open Admin Dashboard
               </ButtonLink>

@@ -39,7 +39,12 @@ export function Drawer({ open, onClose, title, side = "right", bodyClassName, ch
             <X aria-hidden="true" className="size-4" />
           </button>
         </div>
-        <div className={cn("flex-1 overflow-y-auto", bodyClassName ?? "px-6 py-6")}>{children}</div>
+        <div
+          data-lenis-prevent
+          className={cn("flex-1 overflow-y-auto overscroll-contain", bodyClassName ?? "px-6 py-6")}
+        >
+          {children}
+        </div>
         {footer ? <div className="border-t border-line px-6 py-5">{footer}</div> : null}
       </div>
     </div>,

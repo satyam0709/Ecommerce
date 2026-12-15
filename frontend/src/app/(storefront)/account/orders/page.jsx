@@ -1,7 +1,6 @@
 "use client";
 import { Package } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getFallbackProductImage, resolveImage } from "@/lib/images";
 import { Badge } from "@/components/ui/Badge";
@@ -16,14 +15,13 @@ import { useAuth } from "@/lib/auth";
 import { money, ORDER_STATUSES, shortDate } from "@/lib/format";
 import { useSocketEvent } from "@/lib/realtime";
 export default function OrdersPage() {
-  const router = useRouter();
   const { user, ready } = useAuth();
   const [orders, setOrders] = useState([]);
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (ready && !user) router.replace("/login?next=/account/orders");
-  }, [ready, user, router]);
+    if (ready && !user) window.location.replace("/");
+  }, [ready, user]);
   useEffect(() => {
     if (!ready || !user) return;
     let cancelled = false;

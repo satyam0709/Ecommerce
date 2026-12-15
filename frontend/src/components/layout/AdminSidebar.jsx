@@ -179,10 +179,10 @@ export function AdminSidebar({ onNavigate, className }) {
           : "E-Commerce Admin";
 
   return (
-    <aside className={cn("flex h-full flex-col bg-inverse text-on-inverse", className)}>
+    <aside className={cn("flex h-full min-h-0 flex-col bg-inverse text-on-inverse", className)}>
       <div className="flex h-16 shrink-0 items-center border-b border-on-inverse/10 px-5">
         <Link
-          href="/admin"
+          href="/admin/dashboard"
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
@@ -198,7 +198,11 @@ export function AdminSidebar({ onNavigate, className }) {
         </Link>
       </div>
 
-      <nav aria-label="Admin navigation" className="flex-1 overflow-y-auto px-3 py-4">
+      <nav
+        aria-label="Admin navigation"
+        data-lenis-prevent
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4"
+      >
         {groups.map((group) => (
           <div key={group.title} className="mb-5 last:mb-0">
             <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.14em] text-on-inverse/45 uppercase">

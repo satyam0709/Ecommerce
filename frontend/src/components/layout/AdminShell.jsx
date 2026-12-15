@@ -1,6 +1,5 @@
 "use client";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { AdminTopbar } from "@/components/layout/AdminTopbar";
@@ -14,7 +13,6 @@ export function AdminShell({ children }) {
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const { user, ready, loggingOut } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const isPublicAdminPage = ["/admin/login", "/admin/installation"].includes(pathname);
 
   const isAdmin = Boolean(
@@ -37,54 +35,42 @@ export function AdminShell({ children }) {
     user &&
     (user.role === "superadmin" || pathname === "/admin/profile" || (route && canViewItem(route))),
   );
-  const shouldRedirectToFirstPermitted = Boolean(
-    !isPublicAdminPage &&
-    ready &&
-    isAdmin &&
-    pathname === "/admin" &&
-    !hasPermission &&
-    firstPermittedHref &&
-    firstPermittedHref !== "/admin",
-  );
+
+  let redirectTarget = null;
+  if (!isPublicAdminPage && ready) {
+    if (!user) {
+      redirectTarget = "/";
+    } else if (!isAdmin) {
+      redirectTarget = "/account";
+    } else if (
+      pathname === "/admin" ||
+      (!route && pathname !== "/admin/profile") ||
+      !hasPermission
+    ) {
+      if (firstPermittedHref && pathname !== firstPermittedHref) {
+        redirectTarget = firstPermittedHref;
+      } else if (
+        pathname !== "/admin/dashboard" &&
+        (user.role === "superadmin" || user.permissions?.includes("dashboard:view") === true)
+      ) {
+        redirectTarget = "/admin/dashboard";
+      } else {
+        redirectTarget = "/";
+      }
+    }
+  }
 
   useEffect(() => {
-    if (!isPublicAdminPage && ready && !user && !loggingOut) {
-      router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
-      return;
+    if (!isPublicAdminPage && redirectTarget && !loggingOut) {
+      window.location.replace(redirectTarget);
     }
-    if (shouldRedirectToFirstPermitted) {
-      router.replace(firstPermittedHref);
-    }
-  }, [
-    firstPermittedHref,
-    isPublicAdminPage,
-    loggingOut,
-    pathname,
-    ready,
-    router,
-    shouldRedirectToFirstPermitted,
-    user,
-  ]);
+  }, [isPublicAdminPage, loggingOut, redirectTarget]);
 
   if (isPublicAdminPage) {
     return children;
   }
-  if (!ready || !user || shouldRedirectToFirstPermitted) {
-    return <p className="p-8 text-body text-muted">Checking admin access…</p>;
-  }
-
-  if (!isAdmin || (!route && pathname !== "/admin/profile") || !hasPermission) {
-    return (
-      <main className="mx-auto max-w-xl px-6 py-24 text-center">
-        <h1 className="text-h2 font-medium">Admin access denied</h1>
-        <p className="mt-3 text-body text-muted">
-          Your account does not have permission to view this section.
-        </p>
-        <Link href="/admin" className="mt-6 inline-block text-accent underline">
-          Back to dashboard
-        </Link>
-      </main>
-    );
+  if (!ready || !user || !isAdmin || Boolean(redirectTarget)) {
+    return <div className="min-h-dvh bg-page" />;
   }
 
   const handleMenuToggle = () => {
@@ -98,29 +84,34 @@ export function AdminShell({ children }) {
   return (
     <div
       className={cn(
-        "min-h-dvh bg-page",
+        "min-h-dvh bg-page md:grid md:h-dvh md:grid-rows-[minmax(0,1fr)] md:overflow-hidden",
         desktopSidebarCollapsed
-          ? "md:grid md:grid-cols-[minmax(0,1fr)]"
-          : "md:grid md:grid-cols-[16.5rem_minmax(0,1fr)]",
+          ? "md:grid-cols-[minmax(0,1fr)]"
+          : "md:grid-cols-[16.5rem_minmax(0,1fr)]",
       )}
     >
       {!desktopSidebarCollapsed ? (
-        <div className="sticky top-0 hidden h-dvh md:block">
+        <div className="hidden min-h-0 md:block md:h-full">
           <AdminSidebar className="h-full w-full" />
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-col md:h-full">
         <AdminTopbar onOpenMenu={handleMenuToggle} sidebarCollapsed={desktopSidebarCollapsed} />
         {user.role === "viewer" ? (
           <div
             role="status"
-            className="border-b border-accent/20 bg-accent-soft px-4 py-2 text-center text-body-sm text-ink lg:px-8"
+            className="shrink-0 border-b border-accent/20 bg-accent-soft px-4 py-2 text-center text-body-sm text-ink lg:px-8"
           >
             Read-only demo account — you can explore the admin panel, but changes are blocked.
           </div>
         ) : null}
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <main
+          data-lenis-prevent
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 lg:px-8 lg:py-8"
+        >
+          {children}
+        </main>
       </div>
 
       <Drawer
