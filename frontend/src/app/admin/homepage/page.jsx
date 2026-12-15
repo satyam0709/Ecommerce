@@ -200,11 +200,7 @@ export default function AdminHomepagePage() {
                   label={ticker.enabled ? "Visible" : "Hidden"}
                 />
                 <PermissionGate permission="banners:update">
-                  <Button
-                    size="sm"
-                    onClick={() => void saveTicker()}
-                    disabled={savingTicker}
-                  >
+                  <Button size="sm" onClick={() => void saveTicker()} disabled={savingTicker}>
                     <Save aria-hidden="true" className="size-4" />
                     {savingTicker ? "Saving…" : "Save ticker"}
                   </Button>
@@ -280,13 +276,17 @@ export default function AdminHomepagePage() {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="block text-label-md text-ink">Scroll speed (seconds per loop)</span>
+                <span className="block text-label-md text-ink">
+                  Scroll speed (seconds per loop)
+                </span>
                 <Input
                   type="number"
                   min={10}
                   max={60}
                   value={ticker.speedSeconds}
-                  onChange={(event) => setTickerValue("speedSeconds", Number(event.target.value) || 26)}
+                  onChange={(event) =>
+                    setTickerValue("speedSeconds", Number(event.target.value) || 26)
+                  }
                 />
               </label>
             </div>

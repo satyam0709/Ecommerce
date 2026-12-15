@@ -382,7 +382,10 @@ const couponCodeField = z
   )
   .transform((v) => v.toUpperCase());
 const couponDescriptionField = z.string().trim().max(300);
-const couponValueField = z.coerce.number().finite().positive("Discount value must be greater than 0");
+const couponValueField = z.coerce
+  .number()
+  .finite()
+  .positive("Discount value must be greater than 0");
 const couponExpiresAtField = z.preprocess(
   (v) => (v === "" ? null : v),
   z.union([z.string().min(1), z.date()]).nullable(),

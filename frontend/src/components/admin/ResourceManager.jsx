@@ -519,7 +519,9 @@ export function ResourceManager({
                                   </Button>
                                 ) : null}
                               </div>
-                              <p className="text-body-sm text-subtle">JPG, PNG or WebP · up to 5 MB</p>
+                              <p className="text-body-sm text-subtle">
+                                JPG, PNG or WebP · up to 5 MB
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -547,9 +549,7 @@ export function ResourceManager({
                           className={fieldStyles}
                         />
                       )}
-                      {field.hint ? (
-                        <p className="text-body-sm text-subtle">{field.hint}</p>
-                      ) : null}
+                      {field.hint ? <p className="text-body-sm text-subtle">{field.hint}</p> : null}
                     </div>
                   );
                 })}

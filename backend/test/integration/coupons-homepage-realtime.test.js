@@ -168,10 +168,7 @@ describe("Coupons validation and cart calculation", () => {
     assert.match(belowMin.body.message, /₹500/);
 
     // Increase quantity to 2 (subtotal = 2000) and apply SAVE20 (20% = 400)
-    await Cart.updateOne(
-      { userId: users.customerA.user._id },
-      { $set: { "items.0.quantity": 2 } },
-    );
+    await Cart.updateOne({ userId: users.customerA.user._id }, { $set: { "items.0.quantity": 2 } });
     const appliedPercent = await request(app)
       .post("/api/v1/cart/coupon")
       .set("Authorization", authHeader(users.customerA.token))
@@ -214,10 +211,7 @@ describe("Coupons validation and cart calculation", () => {
       .send({ code: "ABC50" });
     assert.equal(badApply.status, 400);
 
-    await Cart.updateOne(
-      { userId: users.customerA.user._id },
-      { $set: { couponCode: "ABC50" } },
-    );
+    await Cart.updateOne({ userId: users.customerA.user._id }, { $set: { couponCode: "ABC50" } });
     const recoveredCart = await request(app)
       .get("/api/v1/cart")
       .set("Authorization", authHeader(users.customerA.token));
@@ -230,15 +224,13 @@ describe("Coupons validation and cart calculation", () => {
 
 describe("Homepage & ticker persistence, RBAC, and realtime broadcasts", () => {
   it("enforces auth and banners:update permission on /settings/ticker and /home", async () => {
-    const unauthTicker = await request(app)
-      .patch("/api/v1/settings/ticker")
-      .send({
-        enabled: true,
-        text: "TEST",
-        bgColor: "#b5472b",
-        textColor: "#ffffff",
-        accentColor: "#c9993f",
-      });
+    const unauthTicker = await request(app).patch("/api/v1/settings/ticker").send({
+      enabled: true,
+      text: "TEST",
+      bgColor: "#b5472b",
+      textColor: "#ffffff",
+      accentColor: "#c9993f",
+    });
     assert.equal(unauthTicker.status, 401);
 
     const staffHome = await request(app)

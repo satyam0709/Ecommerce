@@ -16,8 +16,15 @@ import { money } from "@/lib/format";
 import { useShop } from "@/lib/shop";
 export default function CartPage() {
   const { user, ready } = useAuth();
-  const { cart, cartCount, updateQuantity, updateCartItem, removeFromCart, applyCoupon, removeCoupon } =
-    useShop();
+  const {
+    cart,
+    cartCount,
+    updateQuantity,
+    updateCartItem,
+    removeFromCart,
+    applyCoupon,
+    removeCoupon,
+  } = useShop();
   const { toast } = useToast();
   const [coupon, setCoupon] = useState("");
   const [busyItem, setBusyItem] = useState("");

@@ -80,12 +80,10 @@ export function hasSessionCredential() {
   if (typeof window === "undefined") {
     return false;
   }
-  const hasCookieHint = document.cookie
-    .split(";")
-    .some((part) => {
-      const trimmed = part.trim();
-      return trimmed === `${SESSION_HINT_COOKIE}=1` || trimmed === `${ADMIN_HINT_COOKIE}=1`;
-    });
+  const hasCookieHint = document.cookie.split(";").some((part) => {
+    const trimmed = part.trim();
+    return trimmed === `${SESSION_HINT_COOKIE}=1` || trimmed === `${ADMIN_HINT_COOKIE}=1`;
+  });
   return Boolean(
     hasCookieHint ||
     window.localStorage.getItem(REFRESH_KEY) ||

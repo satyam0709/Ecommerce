@@ -77,11 +77,7 @@ export default function HomePage() {
           ...(home.bestSellers ?? []),
           ...(home.newArrivals ?? []),
         ]
-      : [
-          ...(home.trending ?? []),
-          ...(home.bestSellers ?? []),
-          ...(home.newArrivals ?? []),
-        ];
+      : [...(home.trending ?? []), ...(home.bestSellers ?? []), ...(home.newArrivals ?? [])];
     const seen = new Set();
     const withImages = [];
     const withoutImages = [];

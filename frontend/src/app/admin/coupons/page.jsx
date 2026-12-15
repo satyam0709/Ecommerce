@@ -8,7 +8,14 @@ function numeric(value) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 const fields = [
-  { section: "Basics", name: "code", label: "Code", required: true, wide: true, placeholder: "SUMMER20" },
+  {
+    section: "Basics",
+    name: "code",
+    label: "Code",
+    required: true,
+    wide: true,
+    placeholder: "SUMMER20",
+  },
   {
     section: "Basics",
     name: "description",
@@ -60,7 +67,13 @@ const fields = [
     transform: numeric,
   },
   { name: "usedCount", label: "Used", form: false },
-  { section: "Discount & limits", name: "expiresAt", label: "Expires on", kind: "date", table: false },
+  {
+    section: "Discount & limits",
+    name: "expiresAt",
+    label: "Expires on",
+    kind: "date",
+    table: false,
+  },
   {
     section: "Options",
     name: "freeShipping",
