@@ -21,6 +21,9 @@ const DEFAULT_SYNC_EVENTS = [
   "return:created",
   "contact:created",
   "ticker:updated",
+  "home:updated",
+  "settings:updated",
+  "coupon:updated",
 ];
 
 let sharedSocket = null;

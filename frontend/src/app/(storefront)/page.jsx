@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { TrendingProducts } from "@/components/home/TrendingProducts";
 import { MarqueeStrip } from "@/components/home/MarqueeStrip";
 import { apiGet } from "@/lib/api";
-import { useRealtimeSync } from "@/lib/realtime";
+import { useRealtimeSync, useSocketEvent } from "@/lib/realtime";
 import { CustomerReviews } from "@/sections/home/CustomerReviews";
 import { FeaturedCategories } from "@/sections/home/FeaturedCategories";
 import { Hero } from "@/sections/home/Hero";
@@ -36,10 +36,16 @@ export default function HomePage() {
 
   useEffect(() => fetchHome(), [fetchHome]);
   useRealtimeSync(fetchHome, { intervalMs: 15000 });
+  useSocketEvent("home:updated", fetchHome);
 
   const sections = home.sections ?? {};
   const visible = (key) => sections[key] !== false;
-  const liveCategories = home.categoryTree?.length ? home.categoryTree : (home.categories ?? []);
+  const liveCategories =
+    sections.featuredCategoryIds?.length > 0 && home.categories?.length > 0
+      ? home.categories
+      : home.categoryTree?.length
+        ? home.categoryTree
+        : (home.categories ?? []);
 
   const { hasSale, maxDiscountPercent } = useMemo(() => {
     const offers = home.offers ?? [];
@@ -61,12 +67,21 @@ export default function HomePage() {
     };
   }, [home.offers, loaded]);
 
+  const featuredProductIds = home.sections?.featuredProductIds;
   const trendingProducts = useMemo(() => {
-    const merged = [
-      ...(home.trending ?? []),
-      ...(home.bestSellers ?? []),
-      ...(home.newArrivals ?? []),
-    ];
+    const hasFeaturedSelection = (featuredProductIds?.length ?? 0) > 0;
+    const merged = hasFeaturedSelection
+      ? [
+          ...(home.featured ?? []),
+          ...(home.trending ?? []),
+          ...(home.bestSellers ?? []),
+          ...(home.newArrivals ?? []),
+        ]
+      : [
+          ...(home.trending ?? []),
+          ...(home.bestSellers ?? []),
+          ...(home.newArrivals ?? []),
+        ];
     const seen = new Set();
     const withImages = [];
     const withoutImages = [];
@@ -80,7 +95,7 @@ export default function HomePage() {
       }
     }
     return [...withImages, ...withoutImages].slice(0, 8);
-  }, [home.trending, home.bestSellers, home.newArrivals]);
+  }, [featuredProductIds, home.featured, home.trending, home.bestSellers, home.newArrivals]);
 
   return (
     <>
@@ -97,9 +112,13 @@ export default function HomePage() {
 
       <FeaturedCategories categories={liveCategories} />
 
-      <TrendingProducts products={trendingProducts} loading={!loaded} />
+      {visible("showBestSellers") || visible("showFeatured") ? (
+        <TrendingProducts products={trendingProducts} loading={!loaded} />
+      ) : null}
 
-      <OfferBanner />
+      {visible("showOffers") ? (
+        <OfferBanner title={sections.offerTitle} description={sections.offerDescription} />
+      ) : null}
 
       {visible("showNewArrivals") ? <NewArrivals products={home.newArrivals} /> : null}
 

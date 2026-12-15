@@ -10,9 +10,14 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 const PROMO_CODE = "FIRST30";
 
-export function OfferBanner() {
+export function OfferBanner({ title, description } = {}) {
   const reducedMotion = usePrefersReducedMotion();
   const [copied, setCopied] = useState(false);
+
+  const heading = String(title ?? "").trim() || "Flat 30% Off on New Season";
+  const bodyText =
+    String(description ?? "").trim() ||
+    "Refresh your wardrobe across Men, Women, Kids & Accessories with instant savings at checkout.";
 
   const handleCopy = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -50,12 +55,9 @@ export function OfferBanner() {
               Welcome Privilege
             </span>
             <h2 className="mt-4 text-3xl font-bold tracking-tight text-on-accent md:text-4xl lg:text-[42px]">
-              Flat 30% Off on New Season
+              {heading}
             </h2>
-            <p className="mt-3 max-w-xl text-body-lg text-on-accent/90">
-              Refresh your wardrobe across Men, Women, Kids &amp; Accessories with instant savings at
-              checkout.
-            </p>
+            <p className="mt-3 max-w-xl text-body-lg text-on-accent/90">{bodyText}</p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:gap-4">
               <button

@@ -137,6 +137,13 @@ export async function evaluateCoupon(
   if (!coupon || !coupon.isActive) {
     throw AppError.badRequest("Invalid coupon code");
   }
+  if (
+    !Number.isFinite(coupon.value) ||
+    coupon.value <= 0 ||
+    (coupon.type === "percent" && coupon.value > 100)
+  ) {
+    throw AppError.badRequest("This coupon is misconfigured and cannot be applied");
+  }
   if (coupon.expiresAt && coupon.expiresAt.getTime() < Date.now()) {
     throw AppError.badRequest("This coupon has expired");
   }
@@ -144,7 +151,10 @@ export async function evaluateCoupon(
     throw AppError.badRequest("This coupon has reached its usage limit");
   }
   if (subtotal < coupon.minCartAmount) {
-    throw AppError.badRequest(`Add items worth ${coupon.minCartAmount} more to use this coupon`);
+    const needed = roundMoney(coupon.minCartAmount - subtotal);
+    throw AppError.badRequest(
+      `Minimum cart amount is ₹${coupon.minCartAmount}. Add items worth ₹${needed} more to use this coupon.`,
+    );
   }
   if (
     coupon.customerIds.length > 0 &&
@@ -181,11 +191,16 @@ export async function evaluateCoupon(
   if (eligible.length === 0) {
     throw AppError.badRequest("This coupon does not apply to the items in your cart");
   }
-  const eligibleTotal = eligible.reduce((sum, line) => sum + line.lineTotal, 0);
+  const eligibleTotal = roundMoney(eligible.reduce((sum, line) => sum + line.lineTotal, 0));
   const rawDiscount =
     coupon.type === "percent" ? (eligibleTotal * coupon.value) / 100 : coupon.value;
   const discount = roundMoney(
-    Math.min(rawDiscount, coupon.maxDiscount > 0 ? coupon.maxDiscount : rawDiscount, subtotal),
+    Math.min(
+      rawDiscount,
+      coupon.maxDiscount > 0 ? coupon.maxDiscount : rawDiscount,
+      eligibleTotal,
+      subtotal,
+    ),
   );
   return {
     coupon,

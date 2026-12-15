@@ -40,6 +40,7 @@ import { sendTemplatedMail } from "../lib/mailer.js";
 import { issueProviderRefund } from "../services/payment.js";
 import { inTransaction } from "../services/transaction.js";
 import { assertOrderTransition } from "../services/order-lifecycle.js";
+import { roundMoney } from "../lib/utils.js";
 const admin = [requireAuth, requireAdmin];
 function sessionId(req) {
   return sanitizeSessionId(req.get?.("x-session-id") ?? req.body?.sessionId ?? "");
@@ -75,12 +76,36 @@ async function cartSummary(cart, req) {
       color: item.color,
     })),
   );
-  const totals = await computeTotals({
+  const customerEmail = req.user?.email ?? "";
+  const orderCount = customerEmail
+    ? await Order.countDocuments({
+        status: { $ne: "Cancelled" },
+        ...(req.user
+          ? { $or: [{ userId: req.user.id }, { "customer.email": customerEmail }] }
+          : { "customer.email": customerEmail }),
+      })
+    : 1;
+  const computeInput = {
     lines,
-    code: cart.couponCode || undefined,
     userId: cart.userId ? String(cart.userId) : null,
-    customerEmail: req.user?.email ?? "",
-  });
+    customerEmail,
+    orderCount,
+  };
+  let totals;
+  try {
+    totals = await computeTotals({
+      ...computeInput,
+      code: cart.couponCode || undefined,
+    });
+  } catch (error) {
+    if (cart.couponCode && error instanceof AppError && error.statusCode === 400) {
+      cart.couponCode = "";
+      await cart.save();
+      totals = await computeTotals(computeInput);
+    } else {
+      throw error;
+    }
+  }
   return { lines, totals };
 }
 /* ---------------------------------- Cart ---------------------------------- */
@@ -187,29 +212,56 @@ cartRouter.delete("/", optionalAuth, async (req, res) => {
 cartRouter.post(
   "/coupon",
   optionalAuth,
-  validate({ body: z.object({ code: z.string().min(2), sessionId: z.string().optional() }) }),
+  validate({
+    body: z.object({
+      code: z.string().trim().min(2, "Enter a valid coupon code"),
+      sessionId: z.string().optional(),
+    }),
+  }),
   async (req, res) => {
     const cart = await currentCart(req);
-    const { lines } = await cartSummary(cart, req);
-    const orderCount = cart.userId ? await Order.countDocuments({ userId: cart.userId }) : 1;
+    const lines = await resolveLines(
+      cart.items.map((item) => ({
+        _id: String(item._id),
+        productId: String(item.productId),
+        variantSku: item.variantSku,
+        quantity: item.quantity,
+        size: item.size,
+        color: item.color,
+      })),
+    );
+    const customerEmail = req.user?.email ?? "";
+    const orderCount = customerEmail
+      ? await Order.countDocuments({
+          status: { $ne: "Cancelled" },
+          ...(req.user
+            ? { $or: [{ userId: req.user.id }, { "customer.email": customerEmail }] }
+            : { "customer.email": customerEmail }),
+        })
+      : 1;
+    const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.lineTotal, 0));
     await evaluateCoupon(
       req.body.code,
       cart.userId ? String(cart.userId) : null,
-      lines.reduce((sum, line) => sum + line.lineTotal, 0),
+      subtotal,
       lines,
       orderCount,
+      { customerEmail },
     );
-    cart.couponCode = req.body.code.toUpperCase();
+    cart.couponCode = req.body.code.trim().toUpperCase();
     await cart.save();
-    const { totals } = await cartSummary(cart, req);
-    ok(res, req, totals, "Coupon applied");
+    const { lines: freshLines, totals } = await cartSummary(cart, req);
+    emitCartUpdated(cart, totals);
+    ok(res, req, { items: freshLines, ...totals }, "Coupon applied");
   },
 );
 cartRouter.delete("/coupon", optionalAuth, async (req, res) => {
   const cart = await currentCart(req);
   cart.couponCode = "";
   await cart.save();
-  ok(res, req, { couponCode: "" }, "Coupon removed");
+  const { lines, totals } = await cartSummary(cart, req);
+  emitCartUpdated(cart, totals);
+  ok(res, req, { items: lines, ...totals }, "Coupon removed");
 });
 /* -------------------------------- Wishlist -------------------------------- */
 export const wishlistRouter = Router();
@@ -319,6 +371,71 @@ couponRouter.post(
     });
   },
 );
+const couponCodeField = z
+  .string()
+  .trim()
+  .min(2)
+  .max(40)
+  .regex(
+    /^[A-Za-z0-9_-]+$/,
+    "Coupon code may only contain letters, numbers, hyphens, and underscores",
+  )
+  .transform((v) => v.toUpperCase());
+const couponDescriptionField = z.string().trim().max(300);
+const couponValueField = z.coerce.number().finite().positive("Discount value must be greater than 0");
+const couponExpiresAtField = z.preprocess(
+  (v) => (v === "" ? null : v),
+  z.union([z.string().min(1), z.date()]).nullable(),
+);
+
+const couponUpdateSchema = z
+  .object({
+    code: couponCodeField,
+    description: couponDescriptionField,
+    type: z.enum(["fixed", "percent"]),
+    value: couponValueField,
+    minCartAmount: z.coerce.number().finite().min(0),
+    maxDiscount: z.coerce.number().finite().min(0),
+    usageLimit: z.coerce.number().int().min(0),
+    perCustomerLimit: z.coerce.number().int().min(0),
+    expiresAt: couponExpiresAtField,
+    firstOrderOnly: z.boolean(),
+    freeShipping: z.boolean(),
+    isActive: z.boolean(),
+    productIds: z.array(z.string()),
+    categoryIds: z.array(z.string()),
+    customerIds: z.array(z.string()),
+  })
+  .partial();
+
+const couponCreateSchema = z.object({
+  code: couponCodeField,
+  description: couponDescriptionField.optional().default(""),
+  type: z.enum(["fixed", "percent"]).default("percent"),
+  value: couponValueField,
+  minCartAmount: z.coerce.number().finite().min(0).default(0),
+  maxDiscount: z.coerce.number().finite().min(0).default(0),
+  usageLimit: z.coerce.number().int().min(0).default(0),
+  perCustomerLimit: z.coerce.number().int().min(0).default(0),
+  expiresAt: couponExpiresAtField.optional().default(null),
+  firstOrderOnly: z.boolean().optional().default(false),
+  freeShipping: z.boolean().optional().default(false),
+  isActive: z.boolean().optional().default(true),
+  productIds: z.array(z.string()).optional(),
+  categoryIds: z.array(z.string()).optional(),
+  customerIds: z.array(z.string()).optional(),
+});
+
+function assertValidCouponRules(type, value) {
+  const numericValue = Number(value);
+  if (!Number.isFinite(numericValue) || numericValue <= 0) {
+    throw AppError.badRequest("Coupon value must be greater than 0");
+  }
+  if (type === "percent" && numericValue > 100) {
+    throw AppError.badRequest("Percentage coupon value must be between 1 and 100");
+  }
+}
+
 couponRouter.use(requireAuth, requireAdmin);
 couponRouter.use(
   "/",
@@ -326,8 +443,23 @@ couponRouter.use(
     model: Coupon,
     module: "coupons",
     middleware: [],
-    beforeCreate: (data) => ({ ...data, code: String(data.code).toUpperCase() }),
-    beforeUpdate: (data) => (data.code ? { ...data, code: String(data.code).toUpperCase() } : data),
+    createSchema: couponCreateSchema,
+    updateSchema: couponUpdateSchema,
+    beforeCreate: (data) => {
+      assertValidCouponRules(data.type, data.value);
+      return { ...data, code: String(data.code).toUpperCase() };
+    },
+    beforeUpdate: async (data, req) => {
+      const existing = await Coupon.findById(req.params.id).lean();
+      if (!existing) {
+        throw AppError.notFound("Resource not found");
+      }
+      assertValidCouponRules(data.type ?? existing.type, data.value ?? existing.value);
+      return data.code ? { ...data, code: String(data.code).toUpperCase() } : data;
+    },
+    afterChange: (_action, item) => {
+      emitPublic("coupon:updated", { code: item?.code ?? "" });
+    },
     searchFields: ["code", "description"],
   }),
 );

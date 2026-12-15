@@ -102,6 +102,12 @@ export function ShopProvider({ children }) {
     },
     [toast],
   );
+  const removeCoupon = useCallback(async () => {
+    const data = await apiDelete("/cart/coupon");
+    setCart((current) => ({ ...current, ...data }));
+    notifyStorefrontSync();
+    toast({ title: "Coupon removed", variant: "success" });
+  }, [toast]);
   const addToWishlist = useCallback(
     async (productId) => {
       if (!getAccessToken()) {
@@ -139,6 +145,7 @@ export function ShopProvider({ children }) {
       removeFromCart,
       clearCart,
       applyCoupon,
+      removeCoupon,
       addToWishlist,
       removeFromWishlist,
       refresh,
@@ -153,6 +160,7 @@ export function ShopProvider({ children }) {
       removeFromCart,
       clearCart,
       applyCoupon,
+      removeCoupon,
       addToWishlist,
       removeFromWishlist,
       refresh,

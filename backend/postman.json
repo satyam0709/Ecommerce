@@ -1402,14 +1402,15 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"WELCOME10\",\n  \"type\": \"percent\",\n  \"value\": 10,\n  \"isActive\": true\n}",
+              "raw": "{\n  \"code\": \"WELCOME10\",\n  \"description\": \"10% welcome discount\",\n  \"type\": \"percent\",\n  \"value\": 10,\n  \"minCartAmount\": 0,\n  \"maxDiscount\": 0,\n  \"usageLimit\": 0,\n  \"perCustomerLimit\": 0,\n  \"expiresAt\": null,\n  \"firstOrderOnly\": false,\n  \"freeShipping\": false,\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "url": "{{baseUrl}}/coupons"
+            "url": "{{baseUrl}}/coupons",
+            "description": "Creates a coupon. Validation rules: type 'percent' requires 0 < value <= 100; type 'fixed' requires value > 0."
           }
         },
         {
@@ -2298,6 +2299,37 @@
           }
         },
         {
+          "name": "Get top navbar ticker",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/ticker",
+            "description": "Returns the persisted top navbar promo ticker configuration with Cache-Control: no-store."
+          }
+        },
+        {
+          "name": "Update top navbar ticker (admin, permission: banners:update)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"text\": \"NEW SEASON • UP TO 30% OFF • SHOP NOW • SALE • FREE DELIVERY ON ORDERS OVER ₹999\",\n  \"bgColor\": \"#b5472b\",\n  \"textColor\": \"#ffffff\",\n  \"accentColor\": \"#c9993f\",\n  \"linkLabel\": \"SHOP NOW\",\n  \"linkUrl\": \"/shop?discounted=true\",\n  \"direction\": \"rtl\",\n  \"speedSeconds\": 26\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/settings/ticker",
+            "description": "Persists the top navbar promo ticker in MongoDB and broadcasts ticker:updated via Socket.IO."
+          }
+        },
+        {
           "name": "Update settings group (admin)",
           "request": {
             "method": "PATCH",
@@ -2709,7 +2741,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"featuredProductIds\": [\"{{productId}}\"],\n  \"featuredCategoryIds\": [\"{{categoryId}}\"],\n  \"showBanners\": true,\n  \"showNewArrivals\": true,\n  \"showFeatured\": true,\n  \"showBestSellers\": true,\n  \"showOffers\": true,\n  \"showBrands\": true,\n  \"offerTitle\": \"Season offers\",\n  \"offerDescription\": \"Selected pieces for a limited time.\"\n}",
+              "raw": "{\n  \"featuredProductIds\": [\n    \"{{productId}}\"\n  ],\n  \"featuredCategoryIds\": [\n    \"{{categoryId}}\"\n  ],\n  \"showBanners\": true,\n  \"showNewArrivals\": true,\n  \"showFeatured\": true,\n  \"showBestSellers\": true,\n  \"showOffers\": true,\n  \"showBrands\": true,\n  \"showProcess\": true,\n  \"showReviews\": true,\n  \"offerTitle\": \"Season offers\",\n  \"offerDescription\": \"Selected pieces for a limited time.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3015,7 +3047,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"featuredProductIds\": [\"{{productId}}\"],\n  \"featuredCategoryIds\": [\"{{categoryId}}\"],\n  \"showBanners\": true,\n  \"showNewArrivals\": true,\n  \"showFeatured\": true,\n  \"showBestSellers\": true,\n  \"showOffers\": true,\n  \"showBrands\": true,\n  \"offerTitle\": \"Season offers\",\n  \"offerDescription\": \"Selected pieces for a limited time.\"\n}",
+              "raw": "{\n  \"featuredProductIds\": [\n    \"{{productId}}\"\n  ],\n  \"featuredCategoryIds\": [\n    \"{{categoryId}}\"\n  ],\n  \"showBanners\": true,\n  \"showNewArrivals\": true,\n  \"showFeatured\": true,\n  \"showBestSellers\": true,\n  \"showOffers\": true,\n  \"showBrands\": true,\n  \"showProcess\": true,\n  \"showReviews\": true,\n  \"offerTitle\": \"Season offers\",\n  \"offerDescription\": \"Selected pieces for a limited time.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

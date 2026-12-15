@@ -4,6 +4,7 @@ import { crudRouter } from "../lib/crud.js";
 import { ok, okList, paginationFrom } from "../lib/http.js";
 import { AppError } from "../lib/AppError.js";
 import { emitPublic, emitToPermission } from "../lib/realtime.js";
+import { logActivity } from "../lib/activity.js";
 import { storeMany } from "../lib/upload.js";
 import { requireAuth, requireAdmin, requirePermission, optionalAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -12,7 +13,6 @@ import { encryptSecret, isEncryptedSecret } from "../lib/secrets.js";
 import { Banner, ContactMessage, NewsletterSubscriber, Page } from "../models/content.js";
 import { Brand, Category, Product } from "../models/catalog.js";
 import {
-  ActivityLog,
   EmailTemplate,
   Notification,
   Redirect,
@@ -330,6 +330,7 @@ const tickerSchema = z.object({
 
 export const settingsRouter = Router();
 settingsRouter.get("/", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const publicFields = {
     site: [
       "name",
@@ -377,6 +378,10 @@ settingsRouter.get("/", async (req, res) => {
       );
     }
   }
+  result.ticker = {
+    ...DEFAULT_SETTINGS.ticker,
+    ...(result.ticker && typeof result.ticker === "object" ? result.ticker : {}),
+  };
   ok(res, req, result);
 });
 settingsRouter.get("/admin", ...admin, requirePermission("settings", "view"), async (req, res) => {
@@ -395,6 +400,7 @@ settingsRouter.get("/admin", ...admin, requirePermission("settings", "view"), as
   ok(res, req, result);
 });
 settingsRouter.get("/ticker", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const record = await Setting.findOne({ key: "ticker" }).lean();
   const value = {
     ...DEFAULT_SETTINGS.ticker,
@@ -415,14 +421,12 @@ settingsRouter.patch(
       { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
     const saved = { ...DEFAULT_SETTINGS.ticker, ...(setting.value ?? {}) };
-    await ActivityLog.create({
-      actorId: req.user.id,
-      actorName: req.user.name || req.user.email,
+    await logActivity(req, {
       action: "update",
       module: "banners",
-      targetId: String(setting._id),
-      summary: `Updated top navbar ticker (${saved.enabled ? "visible" : "hidden"})`,
-    }).catch(() => {});
+      entityId: String(setting._id),
+      details: { key: "ticker", enabled: saved.enabled, text: saved.text },
+    });
     emitPublic("ticker:updated", saved);
     ok(res, req, saved, "Top ticker saved");
   },
@@ -455,6 +459,7 @@ settingsRouter.patch(
         password: "",
       };
     }
+    emitPublic("settings:updated", { key: req.params.key });
     if (req.params.key === "ticker") {
       emitPublic("ticker:updated", { ...DEFAULT_SETTINGS.ticker, ...(result.value ?? {}) });
     }

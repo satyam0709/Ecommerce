@@ -317,7 +317,9 @@ export function ResourceManager({
                   >
                     {tableFields.map((field) => (
                       <td key={field.name} className="px-4 py-3 align-top">
-                        {display(getPath(row, field.name))}
+                        {field.render
+                          ? field.render(getPath(row, field.name), row)
+                          : display(getPath(row, field.name))}
                       </td>
                     ))}
                     {canEdit || canDelete ? (

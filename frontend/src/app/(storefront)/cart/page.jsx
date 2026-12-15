@@ -16,12 +16,13 @@ import { money } from "@/lib/format";
 import { useShop } from "@/lib/shop";
 export default function CartPage() {
   const { user, ready } = useAuth();
-  const { cart, cartCount, updateQuantity, updateCartItem, removeFromCart, applyCoupon } =
+  const { cart, cartCount, updateQuantity, updateCartItem, removeFromCart, applyCoupon, removeCoupon } =
     useShop();
   const { toast } = useToast();
   const [coupon, setCoupon] = useState("");
   const [busyItem, setBusyItem] = useState("");
   const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [removingCoupon, setRemovingCoupon] = useState(false);
   const [variantsByProduct, setVariantsByProduct] = useState({});
   const productIds = [...new Set(cart.items.map((item) => item.productId))].join(",");
   useEffect(() => {
@@ -253,7 +254,28 @@ export default function CartPage() {
               </Button>
             </form>
             {cart.couponCode ? (
-              <p className="mt-2 text-body-sm text-success">Coupon {cart.couponCode} applied.</p>
+              <div className="mt-2 flex items-center justify-between gap-2 text-body-sm">
+                <p className="text-success">Coupon {cart.couponCode} applied.</p>
+                <button
+                  type="button"
+                  disabled={removingCoupon}
+                  onClick={() => {
+                    setRemovingCoupon(true);
+                    void removeCoupon()
+                      .catch((cause) => {
+                        toast({
+                          title: "Could not remove coupon",
+                          description: errorMessage(cause),
+                          variant: "error",
+                        });
+                      })
+                      .finally(() => setRemovingCoupon(false));
+                  }}
+                  className="font-medium text-muted underline underline-offset-4 hover:text-danger disabled:opacity-50"
+                >
+                  {removingCoupon ? "Removing…" : "Remove"}
+                </button>
+              </div>
             ) : null}
 
             <dl className="mt-6 space-y-3 border-t border-line pt-5 text-body">

@@ -23,6 +23,7 @@ const fields = [
     label: "Discount type",
     kind: "select",
     required: true,
+    render: (value) => (value === "fixed" ? "Fixed (₹)" : "Percent (%)"),
     options: [
       { label: "Fixed amount", value: "fixed" },
       { label: "Percentage", value: "percent" },
@@ -31,10 +32,11 @@ const fields = [
   {
     section: "Discount & limits",
     name: "value",
-    label: "Value",
+    label: "Value (% or ₹)",
     kind: "number",
     required: true,
     transform: numeric,
+    render: (value, row) => (row?.type === "fixed" ? `₹${value}` : `${value}%`),
   },
   {
     section: "Discount & limits",
@@ -86,7 +88,7 @@ export default function AdminCouponsPage() {
       fields={fields}
       defaultValues={{
         type: "percent",
-        value: 0,
+        value: 10,
         minCartAmount: 0,
         maxDiscount: 0,
         usageLimit: 0,
@@ -94,10 +96,22 @@ export default function AdminCouponsPage() {
         firstOrderOnly: false,
         isActive: true,
       }}
-      transformPayload={(values) => ({
-        ...values,
-        expiresAt: values.expiresAt ? values.expiresAt : null,
-      })}
+      transformPayload={(values) => {
+        const value = numeric(values.value);
+        if (value <= 0) {
+          throw new Error("Discount value must be greater than 0.");
+        }
+        if (values.type === "percent" && value > 100) {
+          throw new Error(
+            "Percentage discount must be between 1 and 100. Switch Discount type to Fixed amount for flat ₹ discounts.",
+          );
+        }
+        return {
+          ...values,
+          value,
+          expiresAt: values.expiresAt ? values.expiresAt : null,
+        };
+      }}
     />
   );
 }

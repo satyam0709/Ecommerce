@@ -184,6 +184,7 @@ export async function api(path, options = {}) {
   const request = () =>
     fetch(`${API_BASE}${path}`, {
       ...rest,
+      cache: rest.cache ?? "no-store",
       headers: requestHeaders,
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: "include",
@@ -243,6 +244,7 @@ export async function apiList(path, options = {}) {
   const request = () =>
     fetch(`${API_BASE}${path}`, {
       ...rest,
+      cache: rest.cache ?? "no-store",
       headers: requestHeaders,
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: "include",

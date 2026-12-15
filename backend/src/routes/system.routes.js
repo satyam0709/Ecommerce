@@ -15,6 +15,9 @@ import { storeDataUrl, removeUpload } from "../lib/upload.js";
 import { reportResponse } from "../lib/export.js";
 import { seedDemoData, seedEmailTemplates } from "../lib/seed.js";
 import { roundMoney } from "../lib/utils.js";
+import { emitPublic } from "../lib/realtime.js";
+import { logActivity } from "../lib/activity.js";
+import { DEFAULT_SETTINGS } from "./content.routes.js";
 const admin = [requireAuth, requireAdmin];
 export const systemRouter = Router();
 /* ------------------------------- Dashboard -------------------------------- */
@@ -897,8 +900,15 @@ function homepageSettings(value) {
 }
 homepageRouter.get("/", async (req, res) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  const setting = await Setting.findOne({ key: "homepage" }).lean();
+  const [setting, tickerSetting] = await Promise.all([
+    Setting.findOne({ key: "homepage" }).lean(),
+    Setting.findOne({ key: "ticker" }).lean(),
+  ]);
   const sections = homepageSettings(setting?.value);
+  const ticker = {
+    ...DEFAULT_SETTINGS.ticker,
+    ...(tickerSetting?.value && typeof tickerSetting.value === "object" ? tickerSetting.value : {}),
+  };
   const featuredFilter = sections.featuredProductIds.length
     ? { _id: { $in: sections.featuredProductIds } }
     : { isFeatured: true };
@@ -1055,6 +1065,7 @@ homepageRouter.get("/", async (req, res) => {
     reviews,
     reviewStats,
     sections,
+    ticker,
     serverTime: new Date().toISOString(),
   });
 });
@@ -1065,6 +1076,13 @@ const saveHomepage = async (req, res) => {
     { $set: { key: "homepage", value, group: "homepage", label: "Homepage sections" } },
     { upsert: true, returnDocument: "after" },
   );
+  await logActivity(req, {
+    action: "update",
+    module: "banners",
+    entityId: "homepage",
+    details: { offerTitle: value.offerTitle },
+  });
+  emitPublic("home:updated", value);
   ok(res, req, value, "Homepage settings saved");
 };
 homepageRouter.put(

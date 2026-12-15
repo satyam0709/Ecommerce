@@ -92,7 +92,7 @@ export default function AdminHomepagePage() {
         apiGet("/home"),
         apiList("/products?limit=100&isActive=true"),
         apiList("/categories?limit=100&all=true&isActive=true"),
-        apiGet("/settings/ticker").catch(() => null),
+        apiGet("/settings/ticker"),
       ]);
       setSections({ ...defaultSections, ...(home.sections ?? {}) });
       if (tickerResult && typeof tickerResult === "object") {
@@ -142,9 +142,22 @@ export default function AdminHomepagePage() {
   const save = async () => {
     setSaving(true);
     try {
-      await apiPatch("/home", sections);
+      const [savedSections, savedTicker] = await Promise.all([
+        apiPatch("/home", sections),
+        apiPatch("/settings/ticker", {
+          ...ticker,
+          speedSeconds: Number(ticker.speedSeconds) || 26,
+        }),
+      ]);
+      setSections({ ...defaultSections, ...(savedSections ?? {}) });
+      setTicker({ ...DEFAULT_TICKER, ...(savedTicker ?? {}) });
       notifyStorefrontSync("home");
-      toast({ title: "Homepage settings saved", variant: "success" });
+      notifyStorefrontSync("ticker");
+      toast({
+        title: "Homepage & top ticker saved",
+        description: "Storefront updated live.",
+        variant: "success",
+      });
     } catch (error) {
       toast({ title: "Save failed", description: errorMessage(error), variant: "error" });
     } finally {
@@ -159,9 +172,11 @@ export default function AdminHomepagePage() {
         title="Homepage"
         description="Choose the products and categories featured on the storefront home page, and control which sections appear."
         actions={
-          <Button onClick={() => void save()} disabled={saving || loading}>
-            <Save aria-hidden="true" className="size-4" /> {saving ? "Saving…" : "Save changes"}
-          </Button>
+          <PermissionGate permission="banners:update">
+            <Button onClick={() => void save()} disabled={saving || loading}>
+              <Save aria-hidden="true" className="size-4" /> {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </PermissionGate>
         }
       />
 
