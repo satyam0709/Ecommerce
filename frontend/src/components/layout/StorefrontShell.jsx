@@ -2,6 +2,7 @@ import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { QuoteSplashGate } from "@/components/layout/QuoteSplashGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { DeferredMascot } from "@/components/mascot/DeferredMascot";
 import { SiteSettingsProvider } from "@/lib/site-settings";
 
 export function StorefrontShell({ children }) {
@@ -15,6 +16,7 @@ export function StorefrontShell({ children }) {
             {children}
           </main>
           <SiteFooter />
+          <DeferredMascot />
         </div>
       </QuoteSplashGate>
     </SiteSettingsProvider>

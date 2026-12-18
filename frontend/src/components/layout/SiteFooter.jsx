@@ -2,9 +2,10 @@
 import { ArrowUpRight, CreditCard, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Container } from "@/components/ui/Container";
 import { footerNavigation } from "@/constants/navigation";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { apiGet } from "@/lib/api";
 import { useRealtimeSync } from "@/lib/realtime";
 import { useSiteSettings } from "@/lib/site-settings";
@@ -49,8 +50,24 @@ function initials(name) {
 
 export function SiteFooter() {
   const site = useSiteSettings();
+  const reducedMotion = usePrefersReducedMotion();
+  const fabricWordmarkRef = useRef(null);
   const [categories, setCategories] = useState([]);
   const [pages, setPages] = useState([]);
+
+  const handleFooterPointerMove = (event) => {
+    if (reducedMotion || !fabricWordmarkRef.current) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    fabricWordmarkRef.current.style.backgroundPosition = `calc(50% + ${(nx * 24).toFixed(1)}px) calc(50% + ${(ny * 16).toFixed(1)}px)`;
+  };
+
+  const handleFooterPointerLeave = () => {
+    if (!fabricWordmarkRef.current) return;
+    fabricWordmarkRef.current.style.backgroundPosition = "50% 50%";
+  };
 
   const fetchFooterData = useCallback(() => {
     let cancelled = false;
@@ -119,7 +136,11 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="overflow-hidden bg-inverse text-on-inverse">
+    <footer
+      onPointerMove={handleFooterPointerMove}
+      onPointerLeave={handleFooterPointerLeave}
+      className="overflow-hidden bg-inverse text-on-inverse"
+    >
       <Container className="py-16 lg:py-20">
         <motion.div
           variants={staggerContainer}
@@ -193,7 +214,9 @@ export function SiteFooter() {
             <p>
               © {new Date().getFullYear()} {site.name}. All rights reserved.
             </p>
-            <p className="text-on-inverse/60">{site.tagline || "Designed for a slower wardrobe."}</p>
+            <p className="text-on-inverse/60">
+              {site.tagline || "Designed for a slower wardrobe."}
+            </p>
           </div>
 
           <div
@@ -215,16 +238,26 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* Giant watermark brand text inspired by REQ/footer.txt */}
+        {/* Giant fabric-filled brand wordmark */}
         <motion.div
+          ref={fabricWordmarkRef}
           variants={giantTextVariant}
-          initial="hidden"
-          whileInView="visible"
+          initial={reducedMotion ? false : "hidden"}
+          whileInView={reducedMotion ? undefined : "visible"}
           viewport={{ once: true, amount: 0.2 }}
           aria-hidden="true"
-          className="mt-10 select-none text-center text-[clamp(3.2rem,11vw,8.5rem)] leading-none font-bold tracking-tighter text-on-inverse/6 uppercase"
+          style={{
+            backgroundImage:
+              'url("/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp")',
+            backgroundSize: "125%",
+            backgroundPosition: "50% 50%",
+            WebkitBackgroundClip: "text",
+            backgroundClip: "text",
+            color: "transparent",
+          }}
+          className="mt-10 select-none text-center text-[clamp(3.2rem,12.5vw,11rem)] leading-[0.92] font-extrabold tracking-tight uppercase transition-[background-position] duration-300 ease-out"
         >
-          {site.name}
+          {site.name || "Loom & Line"}
         </motion.div>
       </Container>
     </footer>

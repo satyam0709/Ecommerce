@@ -1,16 +1,21 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TrendingProducts } from "@/components/home/TrendingProducts";
-import { MarqueeStrip } from "@/components/home/MarqueeStrip";
 import { apiGet } from "@/lib/api";
 import { useRealtimeSync, useSocketEvent } from "@/lib/realtime";
+import { CharacterScrollSequence } from "@/sections/home/CharacterScrollSequence";
 import { CustomerReviews } from "@/sections/home/CustomerReviews";
 import { FeaturedCategories } from "@/sections/home/FeaturedCategories";
+import { HangerScrollRail } from "@/sections/home/HangerScrollRail";
 import { Hero } from "@/sections/home/Hero";
+import { HoodieColorShowcase } from "@/sections/home/HoodieColorShowcase";
+import { JacketScrollShowcase } from "@/sections/home/JacketScrollShowcase";
+import { OutfitShowcase } from "@/sections/home/OutfitShowcase";
 import { LookbookGrid } from "@/sections/home/LookbookGrid";
 import { NewArrivals } from "@/sections/home/NewArrivals";
 import { Newsletter } from "@/sections/home/Newsletter";
 import { OfferBanner } from "@/sections/home/OfferBanner";
+import { StorePromises } from "@/sections/home/StorePromises";
 import { ValuesStrip } from "@/sections/home/ValuesStrip";
 
 export default function HomePage() {
@@ -102,7 +107,11 @@ export default function HomePage() {
             maxDiscountPercent={maxDiscountPercent}
             storyProducts={home.storyProducts}
           />
-          <MarqueeStrip />
+          <CharacterScrollSequence />
+          <OutfitShowcase />
+          <JacketScrollShowcase />
+          <HangerScrollRail />
+          <HoodieColorShowcase products={trendingProducts} />
         </>
       ) : null}
 
@@ -133,6 +142,8 @@ export default function HomePage() {
       ) : null}
 
       <LookbookGrid />
+
+      <StorePromises />
 
       <Newsletter />
     </>

@@ -3,13 +3,17 @@
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
+import BlurText from "@/components/BlurText";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
-import BlurText from "@/components/BlurText";
+import { RAW_STUDIO_PRODUCTS } from "@/data/catalog";
 import { MOCK_TRENDING_PRODUCTS } from "@/data/homeShowcase";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { cn } from "@/lib/utils/cn";
 
 const EASE = [0.22, 1, 0.36, 1];
+const CATEGORY_TABS = ["All", "Women", "Men", "Boys", "Girls"];
 
 function TrendingProductCard({ product, index, reducedMotion }) {
   return (
@@ -31,7 +35,30 @@ function TrendingProductCard({ product, index, reducedMotion }) {
 
 export function TrendingProducts({ products = [], loading = false }) {
   const reducedMotion = usePrefersReducedMotion();
-  const displayProducts = products.length > 0 ? products : MOCK_TRENDING_PRODUCTS;
+  const [activeTab, setActiveTab] = useState("All");
+
+  const mergedProducts = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const item of [...products, ...RAW_STUDIO_PRODUCTS, ...MOCK_TRENDING_PRODUCTS]) {
+      const key = item?.slug || item?._id;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      list.push(item);
+    }
+    return list;
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    if (activeTab === "All") {
+      return mergedProducts.slice(0, 12);
+    }
+    const target = activeTab.toLowerCase();
+    return mergedProducts.filter((item) => {
+      const cat = String(item?.categoryId?.slug || item?.categoryId?.name || "").toLowerCase();
+      return cat === target || cat.includes(target);
+    });
+  }, [activeTab, mergedProducts]);
 
   return (
     <section
@@ -44,16 +71,13 @@ export function TrendingProducts({ products = [], loading = false }) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: reducedMotion ? 0 : 0.6, ease: EASE }}
-          className="flex items-end justify-between gap-4"
+          className="flex flex-col justify-between gap-5 md:flex-row md:items-end"
         >
           <div>
             <p className="text-label-sm font-semibold tracking-widest text-accent uppercase">
               Curated Favourites
             </p>
-            <h2
-              id="trending-now-heading"
-              className="mt-2"
-            >
+            <h2 id="trending-now-heading" className="mt-2">
               <BlurText
                 as="span"
                 text="Trending Now"
@@ -67,31 +91,58 @@ export function TrendingProducts({ products = [], loading = false }) {
             </h2>
           </div>
 
-          <Link
-            href="/shop?sort=popular"
-            className="group inline-flex shrink-0 items-center gap-1.5 text-label-md font-semibold text-accent transition-all duration-300 hover:text-ink"
-          >
-            <span>View all</span>
-            <ArrowRight
-              aria-hidden="true"
-              className="size-4 transition-transform duration-200 group-hover:translate-x-1"
-            />
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div
+              role="tablist"
+              aria-label="Filter collection by category"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {CATEGORY_TABS.map((tab) => {
+                const selected = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveTab(tab)}
+                    className={cn(
+                      "cursor-pointer rounded-full px-4 py-1.5 text-label-sm font-semibold transition-colors duration-200",
+                      selected
+                        ? "bg-charcoal text-cream shadow-xs"
+                        : "border border-line-strong bg-page text-muted hover:border-charcoal hover:text-ink",
+                    )}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
+            </div>
+
+            <Link
+              href={activeTab === "All" ? "/shop?sort=popular" : `/shop?category=${activeTab.toLowerCase()}`}
+              className="group inline-flex shrink-0 items-center gap-1.5 text-label-md font-semibold text-accent transition-all duration-300 hover:text-ink"
+            >
+              <span>View all</span>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+              />
+            </Link>
+          </div>
         </motion.div>
 
         <div className="mt-8 grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
           {loading
-            ? [0, 1, 2, 3].map((idx) => <ProductCardSkeleton key={idx} />)
-            : displayProducts
-                .slice(0, 8)
-                .map((product, index) => (
-                  <TrendingProductCard
-                    key={product._id}
-                    product={product}
-                    index={index}
-                    reducedMotion={reducedMotion}
-                  />
-                ))}
+            ? [0, 1, 2, 3, 4, 5, 6, 7].map((idx) => <ProductCardSkeleton key={idx} />)
+            : filteredProducts.map((product, index) => (
+                <TrendingProductCard
+                  key={product._id || product.slug}
+                  product={product}
+                  index={index}
+                  reducedMotion={reducedMotion}
+                />
+              ))}
         </div>
       </Container>
     </section>

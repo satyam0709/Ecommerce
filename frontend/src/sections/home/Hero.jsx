@@ -1,358 +1,475 @@
 "use client";
 
-import Image from "next/image";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { HeroSlider } from "@/components/home/HeroSlider";
-import ScrollStory from "@/components/home/ScrollStory";
-import { getFallbackProductImage, resolveImage } from "@/lib/images";
-import { money } from "@/lib/format";
-import { useSiteSettings } from "@/lib/site-settings";
+import { useEffect, useRef } from "react";
+import { ButtonLink } from "@/components/ui/Button";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
-/* ─── Static lookbook & fallback product data ─────────────────────── */
-
-const SCENE_PRODUCTS = {
-  men: [
-    {
-      name: "Classic Oxford Weave",
-      color: "Indigo Melange",
-      price: "₹2,499",
-      image: "/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp",
-      href: "/shop?category=men",
-    },
-    {
-      name: "Double Cloth Utility",
-      color: "Army Olive",
-      price: "₹2,899",
-      image: "/images/products/men/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp",
-      href: "/shop?category=shirts",
-    },
-    {
-      name: "Merino Knit Pullover",
-      color: "Charcoal Heather",
-      price: "₹3,499",
-      image: "/images/products/men/2-8.jpg",
-      href: "/shop?category=men",
-    },
-  ],
-  women: [
-    {
-      name: "Textured Ribbed Knit",
-      color: "Warm Sand",
-      price: "₹2,699",
-      image: "/images/products/women/pexels-izafi-18600910.jpg",
-      href: "/shop?category=women",
-    },
-    {
-      name: "Structured Trench",
-      color: "Oatmeal",
-      price: "₹4,299",
-      image: "/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg",
-      href: "/shop?category=women",
-    },
-    {
-      name: "Enzyme Wash Chambray",
-      color: "Sky Indigo",
-      price: "₹2,399",
-      image: "/images/products/women/pexels-mart-production-9558711.jpg",
-      href: "/shop?category=women",
-    },
-  ],
-  kids: [
-    {
-      name: "Cotton Crew Tee",
-      color: "Navy Blue",
-      price: "₹999",
-      image: "/images/products/kid/tshirt.webp",
-      href: "/shop?category=kids",
-    },
-    {
-      name: "All-Weather Bomber",
-      color: "Classic Denim",
-      price: "₹1,699",
-      image: "/images/products/kid/jacket.webp",
-      href: "/shop?category=kids",
-    },
-    {
-      name: "Smart Casual Shirt",
-      color: "Sage Check",
-      price: "₹1,299",
-      image: "/images/products/kid/shirt.webp",
-      href: "/shop?category=kids",
-    },
-  ],
-  girls: [
-    {
-      name: "Pleated Everyday Frock",
-      color: "Rose Petal",
-      price: "₹1,499",
-      image: "/images/products/girl/frock.webp",
-      href: "/shop?category=girls",
-    },
-    {
-      name: "Cozy Hooded Jacket",
-      color: "Blush Quilted",
-      price: "₹1,899",
-      image: "/images/products/girl/jacket.webp",
-      href: "/shop?category=girls",
-    },
-    {
-      name: "Organic Cotton Tee",
-      color: "Soft Lavender",
-      price: "₹999",
-      image: "/images/products/girl/tshirt.webp",
-      href: "/shop?category=girls",
-    },
-  ],
-};
-
-/* Scroll-story group scenes. Defined once at module level so the array is stable. */
-const STORY_CHARACTERS = [
+const HERO_JACKETS = [
   {
-    id: "men",
-    label: "Men",
-    bg: "#E8EBE2",
-    src: "/images/products/men/men-group.jpg",
-    imageClass: "object-[50%_15%]",
-    eyebrow: "Curated Runway · 02",
-    title: "MEN",
-    href: "/shop?category=men",
-    muted: "text-charcoal/70",
-    accent: "text-accent",
+    id: "olive-utility",
+    title: "Olive Utility Jacket",
+    tag: "Men",
+    frontSrc: "/cutouts/public/cutouts/olive_jacket_front.png",
+    href: "/product/olive-utility-jacket",
+    zIndex: "z-10",
   },
   {
-    id: "women",
-    label: "Women",
-    bg: "#EFE4D8",
-    src: "/images/products/women/women-group.jpg",
-    imageClass: "object-[50%_32%]",
-    eyebrow: "Curated Runway · 03",
-    title: "WOMEN",
-    href: "/shop?category=women",
-    muted: "text-tan/70",
-    accent: "text-tan",
+    id: "signature-black",
+    title: "Signature Black Bomber",
+    tag: "Men",
+    frontSrc: "/cutouts/public/cutouts/black_jacket_front.png",
+    href: "/product/signature-black-bomber",
+    zIndex: "z-20",
   },
   {
-    id: "kids",
-    label: "Kids",
-    bg: "#D8CBB8",
-    src: "/images/products/kid/group-kids.jpg",
-    imageClass: "object-[50%_30%]",
-    eyebrow: "Curated Runway · 04",
-    title: "KIDS",
-    href: "/shop?category=kids",
-    muted: "text-tan/70",
-    accent: "text-tan",
-  },
-  {
-    id: "girls",
-    label: "Girls",
-    bg: "#EFE8DC",
-    src: "/images/products/girl/group-kid.jpg",
-    imageClass: "object-[50%_34%]",
-    eyebrow: "Curated Runway · 05",
-    title: "GIRLS",
-    href: "/shop?category=girls",
-    muted: "text-charcoal/70",
-    accent: "text-accent",
+    id: "cream-bomber",
+    title: "Cream Bomber Jacket",
+    tag: "Girls",
+    frontSrc: "/cutouts/public/cutouts/Cream_bomber_jacket_front.png",
+    href: "/product/cream-bomber-jacket",
+    zIndex: "z-10",
   },
 ];
 
-/* One scroll-story scene (group lookbook photo + products).
-   ScrollStory sets data-active="1" on the scene while it is the current one,
-   and the CSS below uses that to play the entrance pop and the card stagger. */
-function StoryScene({ c, liveProducts, currency = "INR" }) {
-  const [failedSrcs, setFailedSrcs] = useState({});
-  const fallbackList = SCENE_PRODUCTS[c.id] ?? [];
-  const seenImages = new Set();
+// Two extra garments that slide in from the sides while the row spreads,
+// so the full width of the stage is filled with clothing only (desktop).
+const HERO_EXTRAS = [
+  {
+    id: "tailored-blazer-row",
+    title: "Structured Blazer",
+    side: -1,
+    frontSrc: "/cutouts/public/cutouts/Blazer_front.png",
+    href: "/product/structured-blazer",
+  },
+  {
+    id: "denim-layer-row",
+    title: "Indigo Denim Jacket",
+    side: 1,
+    frontSrc: "/cutouts/public/cutouts/Denim_jacket_front.png",
+    href: "/product/indigo-denim-jacket",
+  },
+];
 
-  const markFailed = (src) => {
-    if (!src) return;
-    setFailedSrcs((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+const FLOATING_ACCESSORIES = [
+  {
+    id: "tailored-blazer",
+    label: "Tailored Blazer",
+    src: "/cutouts/public/cutouts/Blazer_front.png",
+    className: "top-6 right-6 sm:right-12 lg:top-8 lg:right-16",
+    depth: 18,
+    delay: "0s",
+  },
+  {
+    id: "denim-layer",
+    label: "Denim Layer",
+    src: "/cutouts/public/cutouts/Denim_jacket_front.png",
+    className: "bottom-8 right-6 sm:right-14 lg:bottom-10 lg:right-20",
+    depth: -14,
+    delay: "1.4s",
+  },
+];
+
+export function Hero() {
+  const reducedMotion = usePrefersReducedMotion();
+  const sectionRef = useRef(null);
+  const stageRef = useRef(null);
+  const headlineRef = useRef(null);
+  const jacketRefs = useRef([]);
+  const jacketInnerRefs = useRef([]);
+  const extraRefs = useRef([]);
+  const floatingWrapRefs = useRef([]);
+  const floatingShiftRefs = useRef([]);
+
+  const handlePointerMove = (event) => {
+    if (reducedMotion || !stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+
+    FLOATING_ACCESSORIES.forEach((acc, idx) => {
+      const el = floatingShiftRefs.current[idx];
+      if (!el) return;
+      el.style.transform = `translate3d(${(nx * acc.depth).toFixed(1)}px, ${(ny * acc.depth * 0.7).toFixed(1)}px, 0)`;
+    });
   };
 
-  const dbProducts =
-    Array.isArray(liveProducts) && liveProducts.length > 0
-      ? liveProducts.slice(0, 3).map((p, idx) => {
-          const primaryImg = resolveImage(p.images?.[0]);
-          const fallbackImg = fallbackList[idx]?.image ?? getFallbackProductImage(p);
-          const chosenImage =
-            primaryImg && !seenImages.has(primaryImg) ? primaryImg : fallbackImg;
-          seenImages.add(chosenImage);
-          const effectivePrice =
-            Number(p.discountedPrice ?? 0) > 0
-              ? Number(p.discountedPrice)
-              : Number(p.regularPrice ?? p.price ?? 0);
-          return {
-            name: p.name,
-            color: p.tags?.[0] || p.sku || c.label,
-            price: money(effectivePrice, currency),
-            image: chosenImage,
-            fallbackImage: fallbackImg,
-            href: p.slug ? `/product/${p.slug}` : c.href,
-          };
-        })
-      : null;
-  const products =
-    dbProducts ??
-    fallbackList.map((item) => ({
-      ...item,
-      fallbackImage: item.image,
-    }));
+  const handlePointerLeave = () => {
+    FLOATING_ACCESSORIES.forEach((_, idx) => {
+      const el = floatingShiftRefs.current[idx];
+      if (el) el.style.transform = "translate3d(0px, 0px, 0)";
+    });
+  };
 
-  return (
-    <div className="flex h-full w-full items-center justify-center px-3 py-3 sm:px-8 sm:py-6">
-      <div
-        className="relative flex h-[min(84svh,660px)] max-h-full w-full max-w-[1140px] overflow-x-hidden overflow-y-auto rounded-[28px] border border-black/10 shadow-2xl sm:h-[min(78svh,660px)] sm:rounded-[40px]"
-        style={{ backgroundColor: c.bg }}
+  // On-load entrance: 3 jackets rise in one by one
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    const targets = jacketInnerRefs.current.filter(Boolean);
+    if (targets.length === 0) return undefined;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        targets,
+        { y: 72, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.75,
+          stagger: 0.16,
+          ease: "power3.out",
+          clearProps: "transform",
+        },
+      );
+    }, stageRef);
+
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
+  // Pinned ScrollTrigger choreography: fade headline -> spread row
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    if (!section || !stage) return undefined;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const getRowMetrics = () => {
+      const w = stage.clientWidth || window.innerWidth;
+      const jacketW = Math.min(355, Math.max(210, w * 0.26));
+      const step = Math.min(w * 0.19, 350);
+      const scale = Math.min(1.1, step / (jacketW * 0.92));
+      return { w, step, scale, isDesktop: w >= 768 };
+    };
+
+    const getExtraLayout = (side) => {
+      const { step, scale, isDesktop } = getRowMetrics();
+      return {
+        start: { x: side * (step * 2 + 110), y: 24, scale: scale * 0.8, opacity: 0 },
+        row: { x: side * step * 2, y: 0, scale, opacity: isDesktop ? 1 : 0 },
+      };
+    };
+
+    const getLayout = (idx) => {
+      const w = stage.clientWidth || window.innerWidth;
+      const h = stage.clientHeight || window.innerHeight;
+      const isDesktop = w >= 768;
+
+      if (isDesktop) {
+        const stackCenterX = w * 0.19;
+        const stackStep = Math.min(w * 0.125, 160);
+        const offsetIdx = idx - 1;
+        const initial = {
+          x: stackCenterX + offsetIdx * stackStep,
+          y: idx === 1 ? -14 : 14,
+          rotation: 0,
+          scale: idx === 1 ? 1.05 : 0.94,
+        };
+        const { step, scale: rowScale } = getRowMetrics();
+        const row = {
+          x: offsetIdx * step,
+          y: 0,
+          rotation: 0,
+          scale: rowScale,
+        };
+        return { initial, row, exitY: -h * 0.36 };
+      }
+
+      const offsetIdx = idx - 1;
+      const initial = {
+        x: offsetIdx * Math.min(w * 0.19, 74),
+        y: h * 0.16 + (idx === 1 ? -10 : 12),
+        rotation: 0,
+        scale: idx === 1 ? 1.04 : 0.92,
+      };
+      const row = {
+        x: offsetIdx * Math.min(w * 0.29, 118),
+        y: 0,
+        rotation: 0,
+        scale: 1,
+      };
+      return { initial, row, exitY: -h * 0.36 };
+    };
+
+    const ctx = gsap.context(() => {
+      const jackets = jacketRefs.current.filter(Boolean);
+      const floaters = floatingWrapRefs.current.filter(Boolean);
+      const extras = extraRefs.current;
+
+      jackets.forEach((el, idx) => {
+        const { initial } = getLayout(idx);
+        gsap.set(el, initial);
+      });
+
+      HERO_EXTRAS.forEach((item, idx) => {
+        const el = extras[idx];
+        if (el) gsap.set(el, getExtraLayout(item.side).start);
+      });
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top 72px",
+          end: "bottom bottom",
+          scrub: 0.6,
+          invalidateOnRefresh: true,
+        },
+        onUpdate: () => {
+          if (headlineRef.current) {
+            headlineRef.current.style.pointerEvents = tl.progress() > 0.22 ? "none" : "auto";
+          }
+          extras.forEach((el) => {
+            if (el) el.style.pointerEvents = tl.progress() > 0.3 ? "auto" : "none";
+          });
+        },
+      });
+
+      if (headlineRef.current) {
+        tl.to(headlineRef.current, { opacity: 0, y: -36, duration: 0.25, ease: "power2.in" }, 0);
+      }
+
+      if (floaters.length > 0) {
+        tl.to(floaters, { opacity: 0, y: -24, duration: 0.22, ease: "power2.in" }, 0);
+      }
+
+      // Phase 1 (0 -> 0.42): Spread upright overlapping jackets into an evenly spaced centered row
+      jackets.forEach((el, idx) => {
+        tl.to(
+          el,
+          {
+            x: () => getLayout(idx).row.x,
+            y: () => getLayout(idx).row.y,
+            rotation: () => getLayout(idx).row.rotation,
+            scale: () => getLayout(idx).row.scale,
+            duration: 0.42,
+            ease: "power2.out",
+          },
+          0,
+        );
+      });
+
+      // Side garments join the row so the whole stage width is clothing
+      HERO_EXTRAS.forEach((item, idx) => {
+        const el = extras[idx];
+        if (!el) return;
+        tl.to(
+          el,
+          {
+            x: () => getExtraLayout(item.side).row.x,
+            y: () => getExtraLayout(item.side).row.y,
+            scale: () => getExtraLayout(item.side).row.scale,
+            opacity: () => getExtraLayout(item.side).row.opacity,
+            duration: 0.36,
+            ease: "power2.out",
+          },
+          0.06,
+        );
+      });
+
+      // Short settle hold before scrolling onward
+      tl.to({}, { duration: 0.15 }, 0.42);
+    }, sectionRef);
+
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => ScrollTrigger.refresh())
+        : null;
+    observer?.observe(stage);
+
+    return () => {
+      observer?.disconnect();
+      ctx.revert();
+    };
+  }, [reducedMotion]);
+
+  if (reducedMotion) {
+    return (
+      <section
+        aria-label="Hero showcase"
+        className="relative border-b border-line bg-page py-16 text-ink md:py-24"
       >
-        <div className="grid w-full grid-cols-1 items-center gap-3.5 p-4 sm:gap-6 sm:p-8 lg:grid-cols-2 lg:gap-10 lg:p-10">
-          {/* Left: group lookbook image */}
-          <div className="relative flex flex-col items-center justify-end">
-            <div className="wave-target relative flex h-[28svh] min-h-[185px] max-h-[240px] w-full max-w-[440px] items-center justify-center overflow-hidden rounded-2xl border border-black/10 bg-white/40 shadow-2xl sm:h-[34svh] sm:max-h-[320px] sm:rounded-3xl lg:h-[42svh] lg:max-h-[420px]">
-              <Image
-                src={c.src}
-                alt={`${c.label} collection lookbook`}
-                fill
-                sizes="(min-width: 1024px) 440px, 92vw"
-                className={`object-cover transition-transform duration-700 ${c.imageClass || "object-center"}`}
-              />
-            </div>
-            <div className="stagger mt-2.5 text-center sm:mt-4" style={{ "--d": "0.25s" }}>
-              <span className={`text-[10px] font-bold uppercase tracking-[0.2em] sm:text-[11px] ${c.muted}`}>
-                {c.eyebrow}
-              </span>
-              <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-5xl lg:text-7xl">
-                {c.title}
-              </h2>
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:grid-cols-[0.9fr_1.1fr] lg:px-8">
+          <div className="max-w-lg">
+            <p className="text-label-sm font-semibold tracking-[0.2em] text-accent uppercase">
+              Atelier Autumn / Winter
+            </p>
+            <h1 className="mt-3 font-display text-display text-ink">Tailored for every day</h1>
+            <p className="mt-4 max-w-md text-body-lg text-muted">
+              Effortless outerwear and natural-fibre essentials cut to layer, move, and last.
+            </p>
+            <div className="mt-7">
+              <ButtonLink href="/shop" variant="primary" size="lg">
+                <span>Explore Collection</span>
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </ButtonLink>
             </div>
           </div>
 
-          {/* Right: products */}
-          <div>
-            <div className="mb-2.5 flex items-center justify-between sm:mb-4">
-              <span className={`text-[10px] font-bold uppercase tracking-[0.15em] sm:text-xs ${c.muted}`}>
-                Signature Pieces
-              </span>
-              <Link href={c.href} className={`text-xs font-semibold hover:underline ${c.accent}`}>
-                View All →
+          <div className="grid grid-cols-3 items-center gap-2 sm:gap-4">
+            {HERO_JACKETS.map((jacket) => (
+              <Link
+                key={jacket.id}
+                href={jacket.href}
+                aria-label={jacket.title}
+                className="group flex flex-col items-center"
+              >
+                <div className="relative aspect-[4/5] w-full overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={jacket.frontSrc}
+                    alt={jacket.title}
+                    className="size-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                  />
+                </div>
               </Link>
-            </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {products.map((prod, i) => {
-                const imgSrc =
-                  prod.image && !failedSrcs[prod.image] ? prod.image : prod.fallbackImage;
-                return (
-                  <Link
-                    key={`${c.id}-${prod.name}-${i}`}
-                    href={prod.href}
-                    className="stagger group flex flex-col overflow-hidden rounded-xl border border-black/10 bg-white/85 shadow-sm backdrop-blur-xs hover:shadow-lg sm:rounded-2xl"
-                    style={{ "--d": `${0.35 + i * 0.12}s` }}
-                  >
-                    <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-page sm:aspect-[4/5] sm:rounded-xl">
-                      {/* Product images may use relative uploads or local assets */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imgSrc}
-                        alt={prod.name}
-                        loading="lazy"
-                        onError={() => markFailed(imgSrc)}
-                        className="size-full object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <span className="absolute top-1.5 left-1.5 flex size-4 items-center justify-center rounded-full bg-white/90 text-[9px] font-bold text-ink shadow-xs sm:top-2 sm:left-2 sm:size-5 sm:text-[10px]">
-                        {i + 1}
-                      </span>
-                    </div>
-                    <div className="p-1.5 sm:p-2.5">
-                      <p className={`truncate text-[8px] font-semibold uppercase tracking-wide sm:text-[9px] ${c.accent}`}>
-                        {prod.color}
-                      </p>
-                      <p className="mt-0.5 line-clamp-1 text-[10px] font-semibold leading-tight text-ink sm:text-[11px]">
-                        {prod.name}
-                      </p>
-                      <p className="mt-0.5 text-[10px] font-bold text-ink sm:mt-1 sm:text-[12px]">
-                        {prod.price}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label="Hero showcase"
+      className="relative h-[165vh] w-full bg-page text-ink"
+    >
+      <style>{`
+        @keyframes heroAccFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-10px); }
+        }
+      `}</style>
+
+      <div
+        ref={stageRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        className="sticky top-[72px] flex h-[calc(100svh-72px)] w-full items-center overflow-hidden bg-page"
+      >
+        {/* Left copy & Shop CTA */}
+        <div className="relative z-30 mx-auto w-full max-w-7xl px-5 sm:px-8">
+          <div ref={headlineRef} className="max-w-md pt-4 md:max-w-lg md:pt-0">
+            <p className="text-label-sm font-semibold tracking-[0.22em] text-accent uppercase">
+              Atelier Autumn / Winter
+            </p>
+            <h1 className="mt-3 font-display text-[clamp(2.5rem,6vw,5.25rem)] leading-[0.94] font-bold tracking-[-0.04em] text-ink">
+              Tailored for every day
+            </h1>
+            <p className="mt-4 max-w-sm text-body text-muted sm:text-body-lg">
+              Effortless outerwear and natural-fibre essentials cut to layer, move, and last.
+            </p>
+            <div className="mt-6">
+              <ButtonLink href="/shop" variant="primary" size="lg">
+                <span>Explore Collection</span>
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </ButtonLink>
             </div>
           </div>
         </div>
+
+        {/* Frameless floating accessories that bob gently and shift with pointer */}
+        {FLOATING_ACCESSORIES.map((acc, idx) => (
+          <div
+            key={acc.id}
+            ref={(el) => {
+              floatingWrapRefs.current[idx] = el;
+            }}
+            aria-hidden="true"
+            className={`pointer-events-none absolute z-10 hidden sm:block ${acc.className}`}
+          >
+            <div
+              ref={(el) => {
+                floatingShiftRefs.current[idx] = el;
+              }}
+              className="transition-transform duration-200 ease-out"
+            >
+              <div
+                style={{
+                  animation: `heroAccFloat 4.2s ease-in-out ${acc.delay} infinite`,
+                }}
+                className="aspect-[4/5] w-20 overflow-hidden lg:w-24"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={acc.src}
+                  alt={acc.label}
+                  className="size-full object-cover object-center"
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {/* Three frameless overlapping jackets -> spread row */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          {HERO_JACKETS.map((jacket, idx) => (
+            <div
+              key={jacket.id}
+              ref={(el) => {
+                jacketRefs.current[idx] = el;
+              }}
+              data-hero-jacket={jacket.id}
+              className={`absolute ${jacket.zIndex} will-change-transform`}
+            >
+              <div
+                ref={(el) => {
+                  jacketInnerRefs.current[idx] = el;
+                }}
+              >
+                <Link
+                  href={jacket.href}
+                  aria-label={jacket.title}
+                  style={{ width: "clamp(210px, 26vw, 355px)" }}
+                  className="pointer-events-auto group flex flex-col items-center"
+                >
+                  <div className="relative aspect-[4/5] w-full overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={jacket.frontSrc}
+                      alt={jacket.title}
+                      className="size-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                    />
+                  </div>
+                </Link>
+              </div>
+            </div>
+          ))}
+
+          {HERO_EXTRAS.map((item, idx) => (
+            <div
+              key={item.id}
+              ref={(el) => {
+                extraRefs.current[idx] = el;
+              }}
+              style={{ opacity: 0, pointerEvents: "none" }}
+              className="absolute z-10 hidden will-change-transform md:block"
+            >
+              <Link
+                href={item.href}
+                aria-label={item.title}
+                tabIndex={-1}
+                style={{ width: "clamp(210px, 26vw, 355px)" }}
+                className="group flex flex-col items-center"
+              >
+                <div className="relative aspect-[4/5] w-full overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.frontSrc}
+                    alt={item.title}
+                    className="size-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                  />
+                </div>
+              </Link>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
-  );
-}
-
-/* ─── Component ───────────────────────────────────────────────────── */
-
-export function Hero({
-  hasSale = true,
-  maxDiscountPercent = 30,
-  storyProducts = {},
-} = {}) {
-  const site = useSiteSettings();
-
-  const heroLayer = (
-    <HeroSlider embedded hasSale={hasSale} maxDiscountPercent={maxDiscountPercent} />
-  );
-
-  /* Text that appears on top of the video once it fills the screen */
-  const introOverlay = (
-    <>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/30" />
-      <div className="absolute inset-x-0 bottom-16 flex flex-col items-center px-6 text-center text-white">
-        <span className="rounded-full bg-white/20 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.25em] backdrop-blur-md">
-          Runway Story · Scene 01
-        </span>
-        <h2 className="mt-3 text-4xl font-semibold tracking-tight drop-shadow-md sm:text-5xl lg:text-6xl">
-          Wear it your way.
-        </h2>
-        <p className="mt-2 max-w-md text-sm text-white/80 sm:text-base">
-          Natural movement, sculpted comfort, and considered textures for everyday rhythm.
-        </p>
-        <p className="mt-6 text-[12px] font-semibold uppercase tracking-[0.18em] text-white/60">
-          Scroll to meet the collection ↓
-        </p>
-      </div>
-    </>
-  );
-
-  return (
-    <div className="relative border-b border-line bg-page text-ink">
-      <style>{`
-        @keyframes waveHop {
-          0%{transform:scale(1,1) rotate(0) translateY(0)}
-          15%{transform:scale(1.03,.96) rotate(-5deg) translateY(4px)}
-          30%{transform:scale(.97,1.04) rotate(14deg) translateY(-16px)}
-          50%{transform:scale(1.04,.96) rotate(-10deg) translateY(-8px)}
-          70%{transform:scale(.98,1.02) rotate(10deg) translateY(-4px)}
-          85%{transform:scale(1.01,.99) rotate(-3deg) translateY(2px)}
-          100%{transform:scale(1,1) rotate(0) translateY(0)}
-        }
-
-        /* Scroll-story scenes: ScrollStory sets data-active="1" on the current scene */
-        .wave-target { transform-origin:50% 90%; }
-        [data-active="1"] .wave-target { animation: waveHop 1.3s cubic-bezier(.34,1.56,.64,1) .15s both; }
-        .stagger { opacity:0; transform:translateY(28px); transition:opacity .3s ease, transform .3s ease; }
-        [data-active="1"] .stagger { opacity:1; transform:none; transition:opacity .5s ease var(--d,0s), transform .5s ease var(--d,0s); }
-      `}</style>
-
-      {/* Pinned scroll sequence: redesigned HeroSlider -> video grows -> Men -> Women -> Kids -> Girls pop in */}
-      <ScrollStory
-        hero={heroLayer}
-        introVideo="/Walking_video.mp4"
-        introOverlay={introOverlay}
-        characters={STORY_CHARACTERS}
-        renderScene={(c) => (
-          <StoryScene
-            c={c}
-            liveProducts={storyProducts?.[c.id]}
-            currency={site.currency}
-          />
-        )}
-      />
-    </div>
+    </section>
   );
 }

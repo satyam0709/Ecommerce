@@ -30,6 +30,7 @@ const SHOWCASE_REVIEWS = [
     name: "Ananya Sharma",
     city: "Mumbai",
     productName: "Oatmeal Tailored Trench Coat",
+    productSlug: "oatmeal-tailored-trench-coat",
     rating: 5,
     title: "Quietly effortless tailoring",
     comment:
@@ -42,6 +43,7 @@ const SHOWCASE_REVIEWS = [
     name: "Rohan & Meera Kapoor",
     city: "Bengaluru",
     productName: "Indigo Melange Oxford Shirt",
+    productSlug: "indigo-melange-oxford-shirt",
     rating: 5,
     title: "Consistent sizing & fast dispatch",
     comment:
@@ -54,6 +56,7 @@ const SHOWCASE_REVIEWS = [
     name: "Rahul Mehta",
     city: "New Delhi",
     productName: "Army Olive Utility Overshirt",
+    productSlug: "army-olive-utility-overshirt",
     rating: 5,
     title: "Built to stay in rotation",
     comment:
@@ -104,6 +107,7 @@ function ReviewCard({ review }) {
   const productObj =
     review.productId && typeof review.productId === "object" ? review.productId : null;
   const productLabel = productObj?.name || review.productName || "";
+  const productSlug = productObj?.slug || review.productSlug || "";
   const filledStars = Math.min(5, Math.max(1, Math.round(Number(review.rating ?? 5))));
   const initials = getInitials(review.name);
   const avatarTone = avatarToneFor(review.name);
@@ -164,9 +168,9 @@ function ReviewCard({ review }) {
 
       {productLabel ? (
         <div className="mt-5 border-t border-line/70 pt-3">
-          {productObj?.slug ? (
+          {productSlug ? (
             <Link
-              href={`/product/${encodeURIComponent(productObj.slug)}`}
+              href={`/product/${encodeURIComponent(productSlug)}`}
               className="text-xs font-medium text-accent underline-offset-4 hover:underline"
             >
               {productLabel}

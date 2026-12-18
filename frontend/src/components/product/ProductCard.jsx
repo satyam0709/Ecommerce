@@ -260,7 +260,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
     <article
       className={cn(
         "group relative flex h-full overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:ring-2 focus-within:ring-accent/30",
-        !reducedMotion && "hover:-translate-y-1 hover:shadow-xl",
+        !reducedMotion && "hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(31,27,24,0.22)]",
         isList ? "flex-row gap-3 p-2.5 sm:gap-5 sm:p-3" : "flex-col",
         className,
       )}
@@ -268,7 +268,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
       {/* Image Stage */}
       <div
         className={cn(
-          "relative shrink-0 overflow-hidden rounded-2xl bg-[#F6EFE7]",
+          "relative shrink-0 overflow-hidden rounded-2xl bg-[#F5EFE6] ring-1 ring-inset ring-black/[0.04]",
           isList ? "aspect-square w-28 sm:w-44" : "aspect-[3/4] w-full",
         )}
       >
@@ -281,7 +281,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
               onError={() => markFailed(image)}
               loading="lazy"
               className={cn(
-                "size-full object-cover object-top transition-all duration-300 ease-out",
+                "size-full object-cover object-top transition-all duration-500 ease-out",
                 secondaryImage
                   ? "group-hover:opacity-0"
                   : !reducedMotion && "group-hover:scale-105",
@@ -295,7 +295,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
                 aria-hidden="true"
                 onError={() => markFailed(secondaryImage)}
                 loading="lazy"
-                className="pointer-events-none absolute inset-0 size-full object-cover object-top opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
+                className="pointer-events-none absolute inset-0 size-full object-cover object-top opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
               />
             ) : null}
           </>
@@ -426,9 +426,14 @@ export function ProductCard({ product, className, layout = "grid" }) {
         />
       </div>
 
-      {/* Minimal Info Area */}
-      <div className="flex flex-1 flex-col justify-between p-3">
+      {/* Editorial Info Area */}
+      <div className="flex flex-1 flex-col justify-between p-3.5">
         <div>
+          {product.categoryId?.name ? (
+            <p className="mb-0.5 truncate text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
+              {product.categoryId.name}
+            </p>
+          ) : null}
           <Link
             href={`/product/${product.slug}`}
             className="block truncate text-sm font-medium text-ink transition-colors duration-200 group-hover:text-accent"

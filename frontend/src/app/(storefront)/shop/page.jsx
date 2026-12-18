@@ -7,6 +7,7 @@ import { ProductFilters } from "@/components/product/ProductFilters";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
+import { FALLBACK_CATEGORIES, filterFallbackProducts } from "@/data/catalog";
 import { apiList } from "@/lib/api";
 import { cn } from "@/lib/utils/cn";
 function findCategory(nodes, slug, depth = 0) {
@@ -18,6 +19,17 @@ function findCategory(nodes, slug, depth = 0) {
     if (child) return child;
   }
   return null;
+}
+function findCategorySlug(nodes, id) {
+  if (!id) return "";
+  for (const node of nodes) {
+    if (node._id === id || node.slug === id) {
+      return node.slug || "";
+    }
+    const childSlug = findCategorySlug(node.children ?? [], id);
+    if (childSlug) return childSlug;
+  }
+  return "";
 }
 function ShopContent() {
   const router = useRouter();
@@ -37,7 +49,7 @@ function ShopContent() {
       apiList("/brands?limit=100").catch(() => ({ items: [], total: 0, page: 1, totalPages: 1 })),
     ]).then(([categoryResult, brandResult]) => {
       if (cancelled) return;
-      setCategories(categoryResult.items);
+      setCategories(categoryResult.items?.length ? categoryResult.items : FALLBACK_CATEGORIES);
       setBrands(brandResult.items);
     });
     return () => {
@@ -87,10 +99,34 @@ function ShopContent() {
           if (cancelled) return;
           setProducts(result.items);
           setPagination({ page: result.page, total: result.total, totalPages: result.totalPages });
-        } catch (cause) {
+        } catch {
           if (cancelled) return;
-          setProducts([]);
-          setError(cause instanceof Error ? cause.message : "Could not load products");
+          const fallbackCategorySlug =
+            searchParams.get("category") ||
+            findCategorySlug(
+              categories.length ? categories : FALLBACK_CATEGORIES,
+              searchParams.get("categoryId") ?? searchParams.get("subcategoryId"),
+            );
+          const fallback = filterFallbackProducts({
+            category: fallbackCategorySlug,
+            search: searchParams.get("q") ?? searchParams.get("search"),
+            sort: searchParams.get("sort"),
+            discounted: searchParams.get("discounted"),
+            minPrice: searchParams.get("minPrice"),
+            maxPrice: searchParams.get("maxPrice"),
+            size: searchParams.get("size"),
+            color: searchParams.get("color"),
+            availability: searchParams.get("availability"),
+            page: Number(searchParams.get("page") ?? 1),
+            limit: 12,
+          });
+          setProducts(fallback.items);
+          setPagination({
+            page: fallback.page,
+            total: fallback.total,
+            totalPages: fallback.totalPages,
+          });
+          setError("");
         } finally {
           if (!cancelled) setLoading(false);
         }

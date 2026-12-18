@@ -7,11 +7,10 @@ import Image from "next/image";
 import "./AccordionGallery.css";
 
 const DEFAULT_ITEMS = [
-  { image: "https://picsum.photos/id/1015/900/1200", label: "Canyon", link: "#" },
-  { image: "https://picsum.photos/id/1018/900/1200", label: "Ridgeline", link: "#" },
-  { image: "https://picsum.photos/id/1039/900/1200", label: "Falls", link: "#" },
-  { image: "https://picsum.photos/id/1043/900/1200", label: "Harbour", link: "#" },
-  { image: "https://picsum.photos/id/1044/900/1200", label: "Skyline", link: "#" },
+  { image: "/hero/cat-women.webp", label: "Women", link: "/shop?category=women" },
+  { image: "/hero/cat-men.webp", label: "Men", link: "/shop?category=men" },
+  { image: "/hero/cat-kids.webp", label: "Kids", link: "/shop?category=kids" },
+  { image: "/hero/cat-accessories.webp", label: "Accessories", link: "/shop?category=accessories" },
 ];
 
 const AccordionGallery = ({

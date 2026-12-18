@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
-import { MOCK_TRENDING_PRODUCTS } from "@/data/homeShowcase";
+import { NEW_ARRIVAL_FALLBACK_PRODUCTS } from "@/data/catalog";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { apiGet } from "@/lib/api";
 
@@ -37,7 +37,7 @@ export function NewArrivals({ products: initialProducts }) {
       cancelled = true;
     };
   }, [initialProducts]);
-  const displayProducts = products.length > 0 ? products : MOCK_TRENDING_PRODUCTS;
+  const displayProducts = products.length > 0 ? products : NEW_ARRIVAL_FALLBACK_PRODUCTS;
 
   return (
     <section className="border-b border-line bg-section py-16 md:py-24">
@@ -78,7 +78,7 @@ export function NewArrivals({ products: initialProducts }) {
             </div>
           ) : (
             <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {displayProducts.slice(0, 8).map((product) => (
+              {displayProducts.slice(0, 12).map((product) => (
                 <div
                   key={product._id}
                   className="w-[72vw] shrink-0 snap-start sm:w-[44vw] md:w-[31vw] lg:w-[270px] xl:w-[290px]"

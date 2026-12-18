@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { siteConfig } from "@/constants/site";
+import { findFallbackProductBySlug } from "@/data/catalog";
 import { apiGet, apiList, apiPost, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { money, shortDate } from "@/lib/format";
@@ -65,9 +66,7 @@ export default function ProductDetailPage() {
         if (cancelled) return;
         setLoading(true);
         setError("");
-        try {
-          const data = await apiGet(`/products/${encodeURIComponent(slug)}`);
-          if (cancelled) return;
+        const applyLoadedProduct = (data) => {
           setProduct(data);
           try {
             const summary = { ...data };
@@ -90,8 +89,29 @@ export default function ProductDetailPage() {
           setSelectedColor(firstEnabled?.color ?? "");
           setSelectedImage(resolveImage(data.images?.[0] ?? firstEnabled?.images?.[0]));
           setQuantity(1);
+        };
+        try {
+          const data = await apiGet(`/products/${encodeURIComponent(slug)}`);
+          if (cancelled) return;
+          if (data) {
+            applyLoadedProduct(data);
+          } else {
+            const fallback = findFallbackProductBySlug(slug);
+            if (fallback) {
+              applyLoadedProduct(fallback);
+            } else {
+              setError("Product not found");
+            }
+          }
         } catch (cause) {
-          if (!cancelled) setError(errorMessage(cause));
+          if (cancelled) return;
+          const fallback = findFallbackProductBySlug(slug);
+          if (fallback) {
+            applyLoadedProduct(fallback);
+            setError("");
+          } else {
+            setError(errorMessage(cause));
+          }
         } finally {
           if (!cancelled) setLoading(false);
         }
