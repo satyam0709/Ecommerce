@@ -7,10 +7,14 @@ import Image from "next/image";
 import "./AccordionGallery.css";
 
 const DEFAULT_ITEMS = [
-  { image: "/hero/cat-women.webp", label: "Women", link: "/shop?category=women" },
-  { image: "/hero/cat-men.webp", label: "Men", link: "/shop?category=men" },
-  { image: "/hero/cat-kids.webp", label: "Kids", link: "/shop?category=kids" },
-  { image: "/hero/cat-accessories.webp", label: "Accessories", link: "/shop?category=accessories" },
+  { image: "/hero/cat-women-centered.webp", label: "Women", link: "/shop?category=women" },
+  { image: "/hero/cat-men-centered.webp", label: "Men", link: "/shop?category=men" },
+  { image: "/hero/cat-kids-centered.webp", label: "Kids", link: "/shop?category=kids" },
+  {
+    image: "/hero/cat-accessories-centered.webp",
+    label: "Accessories",
+    link: "/shop?category=accessories",
+  },
 ];
 
 const AccordionGallery = ({
@@ -79,7 +83,7 @@ const AccordionGallery = ({
 
         if (media) {
           const drift = Math.max(-1.5, Math.min(1.5, active - i));
-          const shift = drift * parallax * mediaSize * 0.06;
+          const shift = drift * parallax * Math.min(mediaSize * 0.03, 14);
           const gray = grayscale ? (isActive ? 0 : 1) : 0;
           tl.to(
             media,
@@ -221,10 +225,11 @@ const AccordionGallery = ({
                   src={item.image}
                   alt={item.alt || item.label || ""}
                   fill
-                  sizes="(min-width: 768px) 25vw, 50vw"
+                  sizes="(min-width: 768px) 45vw, 50vw"
                   unoptimized={/^(https?:\/\/|data:)/i.test(item.image)}
                   draggable={false}
-                  className="object-cover object-top"
+                  style={{ objectPosition: item.objectPosition || "50% 18%" }}
+                  className="object-cover"
                 />
               </span>
               <span className="ag-panel__overlay" aria-hidden="true" />

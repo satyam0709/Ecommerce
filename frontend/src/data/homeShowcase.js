@@ -175,7 +175,7 @@ export const LOOKBOOK_IMAGES = [
   },
   {
     id: "look-6",
-    image: "/hero/cat-accessories.webp",
+    image: "/hero/cat-accessories-centered.webp",
     alt: "Curated everyday leather and canvas accessories",
     label: "Accessories",
     href: "/product/artisan-leather-canvas-tote",

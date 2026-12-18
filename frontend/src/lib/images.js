@@ -68,7 +68,7 @@ export const CATEGORY_FALLBACK_IMAGES = {
   kids: "/images/products/kid/tshirt.webp",
   boys: "/images/products/kid/shirt.webp",
   girls: "/images/products/girl/frock.webp",
-  accessories: "/hero/cat-accessories.webp",
+  accessories: "/hero/cat-accessories-centered.webp",
 };
 
 const CATEGORY_FALLBACK_LIST = [

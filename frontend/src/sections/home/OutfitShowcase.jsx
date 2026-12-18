@@ -276,7 +276,7 @@ export function OutfitShowcase() {
     <div
       role="tablist"
       aria-label="Collection categories"
-      className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface/90 p-1 shadow-2xs backdrop-blur-xs"
+      className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#E8A89B]/70 bg-[#FFF3EA] p-1 shadow-2xs"
     >
       {OUTFIT_TABS.map((tab) => {
         const selected = tab.id === activeTabId;
@@ -289,8 +289,8 @@ export function OutfitShowcase() {
             onClick={() => handleTabChange(tab.id)}
             className={`cursor-pointer rounded-full px-4 py-1.5 text-label-sm font-semibold transition-all duration-200 ${
               selected
-                ? "bg-charcoal text-cream shadow-xs"
-                : "text-muted hover:bg-page hover:text-ink"
+                ? "bg-[#B91C1C] text-white shadow-xs"
+                : "text-[#5F514B] hover:bg-white hover:text-[#B91C1C]"
             }`}
           >
             {tab.label}
@@ -313,10 +313,18 @@ export function OutfitShowcase() {
         onMouseLeave={() => {
           isHoveredOrFocused.current = false;
         }}
-        className="relative w-full border-b border-line bg-page py-8 text-ink sm:py-14"
+        className="relative w-full border-b border-[#E8A89B]/50 bg-[#FFF8F2] py-8 text-ink sm:py-14"
       >
-        <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 sm:gap-6 sm:px-8">
-          <div className="space-y-3 sm:space-y-4">
+        <div className="relative mx-auto flex max-w-5xl flex-col gap-5 overflow-hidden rounded-[40px] border border-[#E8A89B] bg-[#FFF8F2] p-4 shadow-[0_22px_54px_-28px_rgba(115,34,24,0.22)] sm:gap-6 sm:p-7">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-[#B91C1C]/10 blur-2xl"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-16 -left-12 size-44 rounded-full bg-[#B91C1C]/10 blur-2xl"
+          />
+          <div className="relative z-10 space-y-3 sm:space-y-4">
             {renderTabs()}
             <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl">
               One model, {outfits.length} pieces.
@@ -327,7 +335,7 @@ export function OutfitShowcase() {
           <div
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
-            className="relative h-[46svh] max-h-[460px] min-h-[260px] w-full touch-pan-y select-none overflow-hidden sm:h-[58svh] sm:max-h-none"
+            className="relative z-10 h-[46svh] max-h-[460px] min-h-[260px] w-full touch-pan-y select-none overflow-hidden rounded-[28px] bg-[#FFF3EA] sm:h-[58svh] sm:max-h-none"
           >
             <Image
               src={currentTab.base}
@@ -350,7 +358,10 @@ export function OutfitShowcase() {
           </div>
 
           {/* Horizontal chip row */}
-          <div aria-label="Outfit selector" className="flex gap-2 overflow-x-auto pb-1">
+          <div
+            aria-label="Outfit selector"
+            className="relative z-10 flex gap-2 overflow-x-auto pb-1"
+          >
             {outfits.map((outfit, idx) => {
               const selected = idx === activeIndex;
               return (
@@ -360,8 +371,8 @@ export function OutfitShowcase() {
                   onClick={() => jumpToOutfit(idx)}
                   className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-label-sm font-medium transition-colors ${
                     selected
-                      ? "bg-accent text-on-accent"
-                      : "border border-line-strong bg-surface text-ink hover:border-accent"
+                      ? "bg-[#B91C1C] text-white"
+                      : "border border-[#E8A89B]/60 bg-[#FFF3EA] text-ink hover:border-[#B91C1C]"
                   }`}
                 >
                   <span className="tabular-nums opacity-75">
@@ -374,12 +385,17 @@ export function OutfitShowcase() {
           </div>
 
           {/* Details & CTA below */}
-          <div className="flex flex-col items-start justify-between gap-4 border-t border-line pt-4 sm:flex-row sm:items-center">
+          <div className="relative z-10 flex flex-col items-start justify-between gap-4 border-t border-[#E8A89B]/60 pt-4 sm:flex-row sm:items-center">
             <div>
               <h3 className="text-h3 font-bold text-ink">{currentOutfit.name}</h3>
-              <p className="mt-0.5 text-label-lg font-semibold text-muted">{currentOutfit.price}</p>
+              <p className="mt-0.5 text-label-lg font-bold text-[#B91C1C]">{currentOutfit.price}</p>
             </div>
-            <ButtonLink href={currentOutfit.href} variant="primary" size="md">
+            <ButtonLink
+              href={currentOutfit.href}
+              variant="primary"
+              size="md"
+              className="bg-[#B91C1C] text-white shadow-md hover:bg-[#991B1B]"
+            >
               <span>View piece</span>
               <ArrowRight aria-hidden="true" className="size-4" />
             </ButtonLink>
@@ -405,11 +421,11 @@ export function OutfitShowcase() {
         isHoveredOrFocused.current = false;
       }}
       style={{ height: `${(outfits.length + 1) * 80}vh` }}
-      className="relative w-full border-b border-line bg-page text-ink"
+      className="relative w-full border-b border-[#E8A89B]/50 bg-[#FFF8F2] text-ink"
     >
       <div
         ref={stageRef}
-        className="sticky top-[72px] h-[calc(100svh-72px)] w-full overflow-hidden bg-page"
+        className="sticky top-[72px] h-[calc(100svh-72px)] w-full overflow-hidden bg-[#FFF8F2]"
       >
         {/* Two large very faded side garments drifting slowly (transform only) */}
         <div
@@ -444,15 +460,23 @@ export function OutfitShowcase() {
           className="relative z-10 mx-auto grid h-full max-w-7xl items-center gap-8 px-8 py-5"
         >
           {/* Left column: Refined Atelier Sidebar Panel */}
-          <div className="flex h-full max-h-[calc(100svh-104px)] flex-col justify-between rounded-3xl border border-line/90 bg-surface/82 p-6 shadow-[0_22px_54px_-28px_rgba(35,31,28,0.18)] backdrop-blur-md xl:p-7">
+          <div className="relative isolate flex h-full max-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden rounded-[40px] border border-[#E8A89B] bg-[#FFF8F2] p-5 shadow-[0_22px_54px_-28px_rgba(115,34,24,0.22)] xl:p-7">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-[#B91C1C]/10 blur-2xl"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-16 -left-12 size-44 rounded-full bg-[#B91C1C]/10 blur-2xl"
+            />
             {/* Top header & segmented category tabs */}
-            <div className="space-y-3">
+            <div className="relative z-10 space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] text-accent uppercase">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] text-[#B91C1C] uppercase">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-[#B91C1C]" />
                   Modular Wardrobe
                 </p>
-                <span className="rounded-full border border-line bg-page px-2.5 py-0.5 text-[11px] font-bold tracking-[0.14em] text-charcoal tabular-nums">
+                <span className="rounded-full border border-[#E8A89B]/70 bg-[#FFF3EA] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.14em] text-[#3A2924] tabular-nums">
                   {String(activeIndex + 1).padStart(2, "0")}{" "}
                   <span className="font-normal text-muted">
                     / {String(outfits.length).padStart(2, "0")}
@@ -468,12 +492,12 @@ export function OutfitShowcase() {
             </div>
 
             {/* Interactive garment selector list with cutout thumbnails & prices */}
-            <div className="my-3 min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+            <div className="relative z-10 my-3 min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-[10px] font-semibold tracking-[0.2em] text-muted uppercase">
+                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#665751] uppercase">
                   Scroll or select a piece
                 </p>
-                <span className="text-[10px] font-medium text-subtle">Click to preview</span>
+                <span className="text-[10px] font-medium text-[#766861]">Click to preview</span>
               </div>
 
               <ol className="space-y-1.5">
@@ -484,22 +508,22 @@ export function OutfitShowcase() {
                       <button
                         type="button"
                         onClick={() => jumpToOutfit(idx)}
-                        className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-[22px] border px-3 py-2 text-left transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           selected
-                            ? "border-accent/45 bg-gradient-to-r from-accent-soft/80 via-surface to-surface shadow-xs"
-                            : "border-transparent bg-page/55 hover:border-line hover:bg-surface"
+                            ? "border-[#D98270] bg-[#FCE8E2] shadow-xs"
+                            : "border-transparent bg-[#FFF3EA] hover:border-[#E8A89B]/70 hover:bg-white"
                         }`}
                       >
                         {selected ? (
                           <span
                             aria-hidden="true"
-                            className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
+                            className="absolute top-1/2 left-0 h-7 w-1 -translate-y-1/2 rounded-r-full bg-[#B91C1C]"
                           />
                         ) : null}
 
                         <span
                           className={`w-5 shrink-0 text-[11px] font-bold tabular-nums transition-colors ${
-                            selected ? "text-accent" : "text-subtle group-hover:text-ink"
+                            selected ? "text-[#B91C1C]" : "text-[#766861] group-hover:text-ink"
                           }`}
                         >
                           {String(idx + 1).padStart(2, "0")}
@@ -508,8 +532,8 @@ export function OutfitShowcase() {
                         <span
                           className={`relative size-10 shrink-0 overflow-hidden rounded-xl border transition-transform duration-300 ${
                             selected
-                              ? "scale-105 border-accent/30 bg-surface shadow-2xs"
-                              : "border-line/70 bg-surface/80 group-hover:scale-105"
+                              ? "scale-105 border-[#E8A89B] bg-white shadow-2xs"
+                              : "border-[#E8A89B]/50 bg-white/80 group-hover:scale-105"
                           }`}
                         >
                           <Image
@@ -534,9 +558,7 @@ export function OutfitShowcase() {
                         </span>
 
                         <span
-                          className={`shrink-0 text-xs font-semibold tabular-nums transition-colors ${
-                            selected ? "text-accent" : "text-muted group-hover:text-ink"
-                          }`}
+                          className={`shrink-0 text-xs font-semibold tabular-nums transition-colors ${"text-[#B91C1C]"}`}
                         >
                           {outfit.price}
                         </span>
@@ -545,8 +567,8 @@ export function OutfitShowcase() {
                           aria-hidden="true"
                           className={`size-3.5 shrink-0 transition-all duration-200 ${
                             selected
-                              ? "translate-x-0 text-accent opacity-100"
-                              : "-translate-x-1 text-muted opacity-0 group-hover:translate-x-0 group-hover:opacity-70"
+                              ? "translate-x-0 text-[#B91C1C] opacity-100"
+                              : "-translate-x-1 text-[#B91C1C] opacity-0 group-hover:translate-x-0 group-hover:opacity-70"
                           }`}
                         />
                       </button>
@@ -557,7 +579,7 @@ export function OutfitShowcase() {
             </div>
 
             {/* Active Piece Highlight Footer Dock */}
-            <div className="border-t border-line pt-3.5">
+            <div className="relative z-10 border-t border-[#E8A89B]/60 pt-3.5">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${activeTabId}-${currentOutfit.id}`}
@@ -568,13 +590,13 @@ export function OutfitShowcase() {
                   className="flex items-center justify-between gap-4"
                 >
                   <div className="min-w-0">
-                    <p className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">
+                    <p className="text-[10px] font-semibold tracking-[0.18em] text-[#665751] uppercase">
                       Active Piece · {currentTab.label}
                     </p>
                     <h3 className="mt-0.5 truncate font-display text-lg font-bold tracking-tight text-ink xl:text-xl">
                       {currentOutfit.name}
                     </h3>
-                    <p className="text-sm font-bold text-accent tabular-nums">
+                    <p className="text-sm font-bold text-[#B91C1C] tabular-nums">
                       {currentOutfit.price}
                     </p>
                   </div>
@@ -582,7 +604,7 @@ export function OutfitShowcase() {
                     href={currentOutfit.href}
                     variant="primary"
                     size="md"
-                    className="shrink-0 shadow-xs"
+                    className="shrink-0 bg-[#B91C1C] text-white shadow-md hover:bg-[#991B1B]"
                   >
                     <span>View piece</span>
                     <ArrowRight aria-hidden="true" className="size-4" />

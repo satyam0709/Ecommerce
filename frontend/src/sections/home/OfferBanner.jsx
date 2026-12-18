@@ -87,13 +87,13 @@ export function OfferBanner({ title, description } = {}) {
             </div>
           </div>
 
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl border border-white/25 bg-white/10 shadow-xl lg:ml-auto">
+          <div className="relative mx-auto aspect-[16/15] w-full max-w-[360px] overflow-hidden rounded-2xl border border-white/25 bg-white/10 shadow-xl lg:ml-auto">
             <Image
-              src="/hero/hero-2.webp"
+              src="/hero/hero-2-centered.webp"
               alt="Couple dressed in new season Loom & Line terracotta and cream linen outfits"
               fill
               sizes="(min-width: 1024px) 360px, 90vw"
-              className="object-cover object-top"
+              className="object-cover object-center"
             />
           </div>
         </motion.div>

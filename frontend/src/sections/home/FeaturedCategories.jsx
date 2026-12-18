@@ -11,10 +11,10 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { getCategoryFallbackImage, resolveImage } from "@/lib/images";
 
 const HERO_CATEGORY_IMAGES = {
-  women: "/hero/cat-women.webp",
-  men: "/hero/cat-men.webp",
-  kids: "/hero/cat-kids.webp",
-  accessories: "/hero/cat-accessories.webp",
+  women: "/hero/cat-women-centered.webp",
+  men: "/hero/cat-men-centered.webp",
+  kids: "/hero/cat-kids-centered.webp",
+  accessories: "/hero/cat-accessories-centered.webp",
 };
 
 function resolveHeroCategoryImage(slugOrName, idx) {
@@ -34,7 +34,7 @@ const FALLBACK_CATEGORIES = [
     slug: "women",
     description: "Flowing dresses, artisanal kurtis, crisp poplin shirts, and tailored jackets.",
     tag: "Women's Collection",
-    image: "/hero/cat-women.webp",
+    image: "/hero/cat-women-centered.webp",
     fallbackImage: getCategoryFallbackImage("women", 1),
   },
   {
@@ -44,7 +44,7 @@ const FALLBACK_CATEGORIES = [
     slug: "men",
     description: "Tailored oxford shirts, utility jackets, slim denim, and organic cotton tees.",
     tag: "Men's Collection",
-    image: "/hero/cat-men.webp",
+    image: "/hero/cat-men-centered.webp",
     fallbackImage: getCategoryFallbackImage("men", 0),
   },
   {
@@ -54,7 +54,7 @@ const FALLBACK_CATEGORIES = [
     slug: "kids",
     description: "Soft cotton tees, all-weather bombers, festive sets, and everyday layers.",
     tag: "Kids' Collection",
-    image: "/hero/cat-kids.webp",
+    image: "/hero/cat-kids-centered.webp",
     fallbackImage: getCategoryFallbackImage("kids", 2),
   },
   {
@@ -64,7 +64,7 @@ const FALLBACK_CATEGORIES = [
     slug: "accessories",
     description: "Handcrafted leather belts, canvas totes, structured caps, and everyday accents.",
     tag: "Accessories Edit",
-    image: "/hero/cat-accessories.webp",
+    image: "/hero/cat-accessories-centered.webp",
     fallbackImage: getCategoryFallbackImage("accessories", 3),
   },
 ];
@@ -106,7 +106,7 @@ function CategoryCard({ cat }) {
             unoptimized={isRemoteOrData}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 50vw"
             onError={() => setFailedSrc(cat.image)}
-            className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-110"
+            className="object-cover object-[50%_18%] transition-transform duration-500 ease-out group-hover:scale-110"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent transition-opacity duration-300" />
         </div>
@@ -206,6 +206,7 @@ export function FeaturedCategories({ categories }) {
             height={460}
             gap={12}
             radius={20}
+            parallax={0.18}
             overlayColor="#1F1B18"
             trigger="hover"
             showLabels
