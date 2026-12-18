@@ -421,11 +421,11 @@ export function OutfitShowcase() {
         isHoveredOrFocused.current = false;
       }}
       style={{ height: `${(outfits.length + 1) * 80}vh` }}
-      className="relative w-full border-b border-[#E8A89B]/50 bg-[#FFF8F2] text-ink"
+      className="relative w-full border-b border-line bg-page text-ink"
     >
       <div
         ref={stageRef}
-        className="sticky top-[72px] h-[calc(100svh-72px)] w-full overflow-hidden bg-[#FFF8F2]"
+        className="sticky top-[72px] h-[calc(100svh-72px)] w-full overflow-hidden bg-page"
       >
         {/* Two large very faded side garments drifting slowly (transform only) */}
         <div
@@ -460,42 +460,80 @@ export function OutfitShowcase() {
           className="relative z-10 mx-auto grid h-full max-w-7xl items-center gap-8 px-8 py-5"
         >
           {/* Left column: Refined Atelier Sidebar Panel */}
-          <div className="relative isolate flex h-full max-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden rounded-[40px] border border-[#E8A89B] bg-[#FFF8F2] p-5 shadow-[0_22px_54px_-28px_rgba(115,34,24,0.22)] xl:p-7">
-            <span
+          <div className="relative isolate flex h-full max-h-[calc(100svh-96px)] flex-col justify-between overflow-hidden rounded-[40px] border border-[#B91C1C]/35 bg-[#FFF8F2] p-5 shadow-[0_24px_60px_-28px_rgba(185,28,28,0.18)] xl:p-6">
+            {/* Top-right layered red corner swoosh */}
+            <svg
               aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-[#B91C1C]/10 blur-2xl"
-            />
-            <span
+              viewBox="0 0 220 180"
+              className="pointer-events-none absolute -top-2 -right-2 z-0 h-32 w-40"
+            >
+              <path
+                d="M65,0 C95,55 155,85 220,95 L220,0 Z"
+                fill="#B91C1C"
+                fillOpacity="0.14"
+              />
+              <path
+                d="M115,0 C135,45 175,75 220,82 L220,0 Z"
+                fill="#B91C1C"
+                fillOpacity="0.22"
+              />
+              <path
+                d="M165,0 C178,28 198,48 220,54 L220,0 Z"
+                fill="#B91C1C"
+                fillOpacity="0.88"
+              />
+            </svg>
+            {/* Bottom-left layered red corner swoosh */}
+            <svg
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-16 -left-12 size-44 rounded-full bg-[#B91C1C]/10 blur-2xl"
-            />
+              viewBox="0 0 200 160"
+              className="pointer-events-none absolute -bottom-2 -left-2 z-0 h-28 w-36"
+            >
+              <path
+                d="M0,45 C48,68 82,112 105,160 L0,160 Z"
+                fill="#B91C1C"
+                fillOpacity="0.15"
+              />
+              <path
+                d="M0,78 C36,96 62,126 78,160 L0,160 Z"
+                fill="#B91C1C"
+                fillOpacity="0.88"
+              />
+            </svg>
+
             {/* Top header & segmented category tabs */}
-            <div className="relative z-10 space-y-3">
+            <div className="relative z-10 space-y-2.5">
               <div className="flex items-center justify-between gap-3">
-                <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] text-[#B91C1C] uppercase">
+                <p className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-[#B91C1C] uppercase">
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-[#B91C1C]" />
                   Modular Wardrobe
                 </p>
-                <span className="rounded-full border border-[#E8A89B]/70 bg-[#FFF3EA] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.14em] text-[#3A2924] tabular-nums">
+                <span className="rounded-full border border-[#B91C1C]/20 bg-white/95 px-3 py-1 text-[11px] font-bold tracking-[0.12em] text-[#231f1c] shadow-2xs tabular-nums">
                   {String(activeIndex + 1).padStart(2, "0")}{" "}
-                  <span className="font-normal text-muted">
+                  <span className="font-normal text-[#766861]">
                     / {String(outfits.length).padStart(2, "0")}
                   </span>
                 </span>
               </div>
 
-              <h2 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink xl:text-[2.1rem]">
+              <h2 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink xl:text-[2rem]">
                 One model, {outfits.length} pieces.
               </h2>
 
               <div className="pt-0.5">{renderTabs()}</div>
             </div>
 
-            {/* Interactive garment selector list with cutout thumbnails & prices */}
-            <div className="relative z-10 my-3 min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#665751] uppercase">
-                  Scroll or select a piece
+            {/* Interactive garment selector list with circular cutout thumbnails & prices */}
+            <div className="relative z-10 my-2 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="mb-1.5 flex items-center justify-between px-1">
+                <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.18em] text-[#665751] uppercase">
+                  <span>Scroll or select a piece</span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-3.5 items-center justify-center rounded-full border border-[#D4C5BD] text-[8px] font-bold text-[#8A7C75]"
+                  >
+                    i
+                  </span>
                 </p>
                 <span className="text-[10px] font-medium text-[#766861]">Click to preview</span>
               </div>
@@ -508,16 +546,16 @@ export function OutfitShowcase() {
                       <button
                         type="button"
                         onClick={() => jumpToOutfit(idx)}
-                        className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-[22px] border px-3 py-2 text-left transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`group relative flex w-full cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border px-3 py-1.5 text-left transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           selected
-                            ? "border-[#D98270] bg-[#FCE8E2] shadow-xs"
-                            : "border-transparent bg-[#FFF3EA] hover:border-[#E8A89B]/70 hover:bg-white"
+                            ? "border-[#B91C1C]/45 bg-[#FDF1EF] shadow-xs"
+                            : "border-transparent bg-[#FAF2EA]/90 hover:border-[#B91C1C]/25 hover:bg-white"
                         }`}
                       >
                         {selected ? (
                           <span
                             aria-hidden="true"
-                            className="absolute top-1/2 left-0 h-7 w-1 -translate-y-1/2 rounded-r-full bg-[#B91C1C]"
+                            className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-[#B91C1C]"
                           />
                         ) : null}
 
@@ -530,17 +568,17 @@ export function OutfitShowcase() {
                         </span>
 
                         <span
-                          className={`relative size-10 shrink-0 overflow-hidden rounded-xl border transition-transform duration-300 ${
+                          className={`relative size-9 shrink-0 overflow-hidden rounded-full bg-white ring-1 transition-transform duration-300 ${
                             selected
-                              ? "scale-105 border-[#E8A89B] bg-white shadow-2xs"
-                              : "border-[#E8A89B]/50 bg-white/80 group-hover:scale-105"
+                              ? "scale-105 ring-[#B91C1C]/25 shadow-2xs"
+                              : "ring-black/5 group-hover:scale-105"
                           }`}
                         >
                           <Image
                             src={outfit.frontSrc}
                             alt=""
                             fill
-                            sizes="40px"
+                            sizes="36px"
                             className="object-contain p-1"
                           />
                         </span>
@@ -550,25 +588,23 @@ export function OutfitShowcase() {
                             className={`block truncate font-display text-sm tracking-tight transition-colors xl:text-[15px] ${
                               selected
                                 ? "font-bold text-ink"
-                                : "font-medium text-ink/80 group-hover:text-ink"
+                                : "font-medium text-ink/85 group-hover:text-ink"
                             }`}
                           >
                             {outfit.name}
                           </span>
                         </span>
 
-                        <span
-                          className={`shrink-0 text-xs font-semibold tabular-nums transition-colors ${"text-[#B91C1C]"}`}
-                        >
+                        <span className="shrink-0 text-xs font-bold text-[#B91C1C] tabular-nums">
                           {outfit.price}
                         </span>
 
                         <ArrowRight
                           aria-hidden="true"
-                          className={`size-3.5 shrink-0 transition-all duration-200 ${
+                          className={`size-3.5 shrink-0 text-[#B91C1C] transition-all duration-200 ${
                             selected
-                              ? "translate-x-0 text-[#B91C1C] opacity-100"
-                              : "-translate-x-1 text-[#B91C1C] opacity-0 group-hover:translate-x-0 group-hover:opacity-70"
+                              ? "translate-x-0 opacity-100"
+                              : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-70"
                           }`}
                         />
                       </button>
@@ -579,7 +615,7 @@ export function OutfitShowcase() {
             </div>
 
             {/* Active Piece Highlight Footer Dock */}
-            <div className="relative z-10 border-t border-[#E8A89B]/60 pt-3.5">
+            <div className="relative z-10 border-t border-[#E8A89B]/50 pt-3">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${activeTabId}-${currentOutfit.id}`}
@@ -587,7 +623,7 @@ export function OutfitShowcase() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex items-center justify-between gap-4"
+                  className="flex items-center justify-between gap-4 pl-2"
                 >
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold tracking-[0.18em] text-[#665751] uppercase">
@@ -604,7 +640,7 @@ export function OutfitShowcase() {
                     href={currentOutfit.href}
                     variant="primary"
                     size="md"
-                    className="shrink-0 bg-[#B91C1C] text-white shadow-md hover:bg-[#991B1B]"
+                    className="shrink-0 rounded-full bg-[#B91C1C] px-6 text-white shadow-md hover:bg-[#991B1B]"
                   >
                     <span>View piece</span>
                     <ArrowRight aria-hidden="true" className="size-4" />
