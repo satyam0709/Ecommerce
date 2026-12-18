@@ -184,11 +184,11 @@ export default function OrderDetailPage() {
   }
   const canCancel = !NON_CANCELLABLE.includes(order.status);
   return (
-    <div className="bg-page py-10 lg:py-14">
-      <Container>
+    <div className="bg-page py-6 lg:py-10">
+      <div className="w-full">
         <nav
           aria-label="Breadcrumb"
-          className="mb-6 flex flex-wrap items-center gap-2 text-body-sm text-muted"
+          className="mb-5 flex flex-wrap items-center gap-2 text-body-sm text-muted sm:mb-6"
         >
           <Link href="/account" className="hover:text-accent">
             Account
@@ -494,7 +494,7 @@ export default function OrderDetailPage() {
             ) : null}
           </div>
         </Modal>
-      </Container>
+      </div>
     </div>
   );
 }

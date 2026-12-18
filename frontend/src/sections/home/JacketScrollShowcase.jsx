@@ -91,11 +91,17 @@ export function JacketScrollShowcase() {
       const img = getDrawableFrame(frameIndex);
       if (!img) return;
 
-      const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+      const isPortraitMobile = width < 768 && height > width;
+      const baseScale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+      const mobileScale = Math.min(
+        baseScale * 1.38,
+        (height * 0.68) / img.naturalHeight,
+      );
+      const scale = isPortraitMobile ? Math.max(baseScale, mobileScale) : baseScale;
       const drawW = img.naturalWidth * scale;
       const drawH = img.naturalHeight * scale;
       const offsetX = (width - drawW) / 2;
-      const offsetY = (height - drawH) / 2;
+      const offsetY = isPortraitMobile ? (height - drawH) * 0.36 : (height - drawH) / 2;
 
       ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
     },
@@ -369,12 +375,12 @@ export function JacketScrollShowcase() {
         {/* Beat 1: 0-15% */}
         <div
           ref={beat1Ref}
-          className="pointer-events-none absolute inset-x-0 bottom-14 mx-auto flex max-w-4xl flex-col items-center px-6 text-center opacity-100 sm:bottom-16 lg:bottom-20"
+          className="pointer-events-none absolute inset-x-0 bottom-10 mx-auto flex max-w-4xl flex-col items-center px-5 text-center opacity-100 sm:bottom-16 sm:px-6 lg:bottom-20"
         >
-          <h2 className="font-display text-[clamp(2.25rem,5.5vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.04em] text-cream drop-shadow-md">
+          <h2 className="font-display text-[clamp(1.85rem,7vw,4.5rem)] leading-[1.02] font-bold tracking-[-0.04em] text-cream drop-shadow-md">
             {brandName}. Engineered to be worn.
           </h2>
-          <div className="mt-6 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-sand/85 uppercase">
+          <div className="mt-4 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-sand/85 uppercase sm:mt-6">
             <span>Scroll to explore</span>
             <ArrowDown aria-hidden="true" className="size-3.5 animate-bounce" />
           </div>
@@ -383,9 +389,9 @@ export function JacketScrollShowcase() {
         {/* Beat 2: 20-40% */}
         <div
           ref={beat2Ref}
-          className="pointer-events-none absolute inset-x-0 bottom-14 mx-auto flex max-w-4xl flex-col items-center px-6 text-center opacity-0 sm:bottom-16 lg:bottom-20"
+          className="pointer-events-none absolute inset-x-0 bottom-12 mx-auto flex max-w-4xl flex-col items-center px-5 text-center opacity-0 sm:bottom-16 sm:px-6 lg:bottom-20"
         >
-          <h2 className="font-display text-[clamp(2rem,5vw,4rem)] leading-[1.02] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
+          <h2 className="font-display text-[clamp(1.75rem,6.5vw,4rem)] leading-[1.04] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
             Weather-ready outer shell.
           </h2>
         </div>
@@ -393,9 +399,9 @@ export function JacketScrollShowcase() {
         {/* Beat 3: 45-65% */}
         <div
           ref={beat3Ref}
-          className="pointer-events-none absolute inset-x-0 bottom-14 mx-auto flex max-w-4xl flex-col items-center px-6 text-center opacity-0 sm:bottom-16 lg:bottom-20"
+          className="pointer-events-none absolute inset-x-0 bottom-12 mx-auto flex max-w-4xl flex-col items-center px-5 text-center opacity-0 sm:bottom-16 sm:px-6 lg:bottom-20"
         >
-          <h2 className="font-display text-[clamp(2rem,5vw,4rem)] leading-[1.02] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
+          <h2 className="font-display text-[clamp(1.75rem,6.5vw,4rem)] leading-[1.04] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
             Warmth, layer by layer.
           </h2>
         </div>
@@ -403,9 +409,9 @@ export function JacketScrollShowcase() {
         {/* Beat 4: 70-85% */}
         <div
           ref={beat4Ref}
-          className="pointer-events-none absolute inset-x-0 bottom-14 mx-auto flex max-w-4xl flex-col items-center px-6 text-center opacity-0 sm:bottom-16 lg:bottom-20"
+          className="pointer-events-none absolute inset-x-0 bottom-12 mx-auto flex max-w-4xl flex-col items-center px-5 text-center opacity-0 sm:bottom-16 sm:px-6 lg:bottom-20"
         >
-          <h2 className="font-display text-[clamp(2rem,5vw,4rem)] leading-[1.02] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
+          <h2 className="font-display text-[clamp(1.75rem,6.5vw,4rem)] leading-[1.04] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
             Every stitch with a purpose.
           </h2>
         </div>
@@ -413,12 +419,12 @@ export function JacketScrollShowcase() {
         {/* Beat 5: 90-100% */}
         <div
           ref={beat5Ref}
-          className="pointer-events-none absolute inset-x-0 bottom-14 mx-auto flex max-w-4xl flex-col items-center px-6 text-center opacity-0 sm:bottom-16 lg:bottom-20"
+          className="pointer-events-none absolute inset-x-0 bottom-10 mx-auto flex max-w-4xl flex-col items-center px-5 text-center opacity-0 sm:bottom-16 sm:px-6 lg:bottom-20"
         >
-          <h2 className="font-display text-[clamp(2rem,5vw,4rem)] leading-[1.02] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
+          <h2 className="font-display text-[clamp(1.75rem,6.5vw,4rem)] leading-[1.04] font-bold tracking-[-0.035em] text-cream drop-shadow-md">
             Assembled for you.
           </h2>
-          <div className="mt-6">
+          <div className="mt-5 sm:mt-6">
             <ButtonLink href="/shop" variant="primary" size="lg">
               <span>Shop Now</span>
               <ArrowRight aria-hidden="true" className="size-4" />

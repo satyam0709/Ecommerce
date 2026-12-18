@@ -497,12 +497,12 @@ export function Header() {
 
         {/* Expandable Search Bar Overlay */}
         {searchOpen ? (
-          <div className="absolute inset-0 z-50 flex items-center bg-page px-4 sm:px-6 lg:px-10">
+          <div className="absolute inset-0 z-50 flex items-center bg-page px-3 sm:px-6 lg:px-10">
             <div className="relative w-full">
               <form
                 onSubmit={handleSearchSubmit}
                 role="search"
-                className="flex h-12 w-full items-center gap-2 rounded-full border border-line-strong bg-surface px-4 shadow-sm transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/10"
+                className="flex h-11 w-full items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 shadow-sm transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/10 sm:h-12 sm:gap-2 sm:px-4"
               >
                 <Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
                 <input
@@ -512,13 +512,13 @@ export function Header() {
                   autoComplete="off"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search dresses, overshirts, trousers, denim..."
+                  placeholder="Search pieces, denim, coats..."
                   aria-label="Search products"
-                  className="h-full min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-subtle focus:outline-none"
+                  className="h-full min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-subtle focus:outline-none sm:text-body"
                 />
                 <button
                   type="submit"
-                  className="shrink-0 rounded-full bg-inverse px-3.5 py-1.5 text-label-sm font-medium text-on-inverse transition-colors hover:bg-accent"
+                  className="shrink-0 rounded-full bg-inverse px-2.5 py-1 text-xs font-medium text-on-inverse transition-colors hover:bg-accent sm:px-3.5 sm:py-1.5 sm:text-label-sm"
                 >
                   Search
                 </button>

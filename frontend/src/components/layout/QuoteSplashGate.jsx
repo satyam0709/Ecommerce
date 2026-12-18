@@ -1,5 +1,7 @@
 "use client";
 
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
@@ -121,7 +123,13 @@ export function QuoteSplashGate({ children }) {
   }, [phase, prefersReducedMotion, dismiss]);
 
   useEffect(() => {
-    if (phase === "done") return undefined;
+    if (phase === "done") {
+      gsap.registerPlugin(ScrollTrigger);
+      const raf = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
 
     const root = document.documentElement;
     const prevOverflow = root.style.overflow;
@@ -163,10 +171,10 @@ export function QuoteSplashGate({ children }) {
         className={
           isSplashMounted
             ? [
-                "transition-[opacity,filter,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,filter,transform]",
+                "transition-[opacity,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,filter]",
                 isBackgroundHidden
-                  ? "pointer-events-none select-none opacity-0 blur-2xl scale-[0.985]"
-                  : "opacity-100 blur-0 scale-100",
+                  ? "pointer-events-none select-none opacity-0 blur-2xl"
+                  : "opacity-100 blur-0",
               ].join(" ")
             : undefined
         }

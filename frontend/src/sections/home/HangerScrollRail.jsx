@@ -317,50 +317,62 @@ export function HangerScrollRail() {
   ).padStart(2, "0")}`;
 
   const renderDetails = () => (
-    <div className="space-y-4 lg:space-y-5">
+    <div className="space-y-2.5 sm:space-y-4 lg:space-y-5">
       <div className="flex items-center gap-3">
         <span
           data-hanger-counter="true"
-          className="text-label-md font-bold tracking-[0.18em] text-accent tabular-nums"
+          className="text-xs font-bold tracking-[0.18em] text-accent tabular-nums sm:text-label-md"
         >
           {counterLabel}
         </span>
-        <span className="h-[1px] w-8 bg-charcoal/25" />
-        <span className="text-label-sm font-medium tracking-wider text-charcoal/70 uppercase">
+        <span className="h-[1px] w-6 bg-charcoal/25 sm:w-8" />
+        <span className="text-[11px] font-medium tracking-wider text-charcoal/70 uppercase sm:text-label-sm">
           Curated Rail
         </span>
       </div>
 
-      <h2 className="font-serif text-3xl leading-[1.06] font-semibold tracking-tight text-charcoal sm:text-4xl lg:text-[46px]">
+      <h2 className="font-serif text-2xl leading-[1.06] font-semibold tracking-tight text-charcoal sm:text-4xl lg:text-[46px]">
         {product.name}{" "}
         <span className="font-normal text-charcoal/80">
           in <em className="italic">{product.color}</em>
         </span>
       </h2>
 
-      <p className="max-w-md text-body text-charcoal/80 sm:text-body-lg">{product.description}</p>
+      <p className="line-clamp-2 max-w-md text-body-sm text-charcoal/80 sm:line-clamp-none sm:text-body-lg">
+        {product.description}
+      </p>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-charcoal/15 py-3.5 text-body-sm lg:py-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-y border-charcoal/15 py-2.5 text-body-sm sm:gap-x-6 sm:gap-y-3 sm:py-3.5 lg:py-4">
         <div>
-          <dt className="font-semibold tracking-wider text-charcoal/60 uppercase">Material</dt>
-          <dd className="mt-1 font-medium text-charcoal">{product.material}</dd>
+          <dt className="text-[10px] font-semibold tracking-wider text-charcoal/60 uppercase sm:text-xs">
+            Material
+          </dt>
+          <dd className="mt-0.5 truncate font-medium text-charcoal sm:mt-1">{product.material}</dd>
         </div>
         <div>
-          <dt className="font-semibold tracking-wider text-charcoal/60 uppercase">Fit</dt>
-          <dd className="mt-1 font-medium text-charcoal">{product.fit}</dd>
+          <dt className="text-[10px] font-semibold tracking-wider text-charcoal/60 uppercase sm:text-xs">
+            Fit
+          </dt>
+          <dd className="mt-0.5 truncate font-medium text-charcoal sm:mt-1">{product.fit}</dd>
         </div>
         <div>
-          <dt className="font-semibold tracking-wider text-charcoal/60 uppercase">Sizes</dt>
-          <dd className="mt-1 font-medium text-charcoal">{product.sizes}</dd>
+          <dt className="text-[10px] font-semibold tracking-wider text-charcoal/60 uppercase sm:text-xs">
+            Sizes
+          </dt>
+          <dd className="mt-0.5 font-medium text-charcoal sm:mt-1">{product.sizes}</dd>
         </div>
         <div>
-          <dt className="font-semibold tracking-wider text-charcoal/60 uppercase">Price</dt>
-          <dd className="mt-1 text-label-lg font-bold text-charcoal">{product.price}</dd>
+          <dt className="text-[10px] font-semibold tracking-wider text-charcoal/60 uppercase sm:text-xs">
+            Price
+          </dt>
+          <dd className="mt-0.5 text-base font-bold text-charcoal sm:mt-1 sm:text-label-lg">
+            {product.price}
+          </dd>
         </div>
       </dl>
 
-      <div className="flex flex-wrap items-center gap-4 pt-1">
-        <ButtonLink href={product.href} variant="primary" size="md">
+      <div className="flex flex-wrap items-center gap-3 pt-0.5 sm:gap-4 sm:pt-1">
+        <ButtonLink href={product.href} variant="primary" size="sm" className="sm:h-11 sm:px-6 sm:text-label-md">
           <span>View details</span>
           <ArrowRight aria-hidden="true" className="size-4" />
         </ButtonLink>
@@ -427,16 +439,12 @@ export function HangerScrollRail() {
       >
         <div
           ref={canvasWrapRef}
-          style={{
-            maskImage: "linear-gradient(to right, black 82%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to right, black 82%, transparent 100%)",
-          }}
-          className="relative h-[42svh] min-h-[240px] w-full shrink-0 lg:h-full lg:w-[60%]"
+          className="relative h-[38svh] min-h-[190px] w-full shrink-0 [mask-image:linear-gradient(to_bottom,black_82%,transparent_100%)] sm:h-[42svh] lg:h-full lg:w-[60%] lg:[mask-image:linear-gradient(to_right,black_82%,transparent_100%)]"
         >
           <canvas ref={canvasRef} aria-hidden="true" className="block size-full" />
         </div>
 
-        <div className="relative z-10 w-full px-5 pb-8 sm:px-8 lg:w-[40%] lg:py-12 lg:pr-12 lg:pl-4">
+        <div className="relative z-10 w-full px-5 pt-2 pb-5 sm:px-8 sm:pb-8 lg:w-[40%] lg:py-12 lg:pr-12 lg:pl-4">
           {renderDetails()}
         </div>
       </div>

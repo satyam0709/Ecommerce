@@ -230,6 +230,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     font-family: var(--font-sans);
+    overflow-x: clip;
   }
 
   body {
@@ -239,6 +240,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
 
   button,

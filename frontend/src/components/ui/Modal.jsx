@@ -64,7 +64,7 @@ export function Modal({ open, onClose, title, description, size = "md", children
           {children}
         </div>
         {footer ? (
-          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-surface px-5 py-4 sm:px-6">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surface px-5 py-4 sm:gap-3 sm:px-6">
             {footer}
           </div>
         ) : null}

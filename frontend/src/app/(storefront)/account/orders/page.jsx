@@ -81,24 +81,26 @@ export default function OrdersPage() {
     );
   if (!user) return null;
   return (
-    <div className="bg-page py-10 lg:py-14">
-      <Container>
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="bg-page py-6 lg:py-10">
+      <div className="w-full">
+        <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
           <div>
             <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
               Purchase history
             </p>
-            <h1 className="mt-2 text-h1 font-medium tracking-tight">Your orders</h1>
+            <h1 className="mt-1.5 text-h2 font-medium tracking-tight sm:mt-2 sm:text-h1">
+              Your orders
+            </h1>
           </div>
           <div className="flex items-center gap-3">
-            <label htmlFor="order-status" className="text-body-sm text-muted">
+            <label htmlFor="order-status" className="shrink-0 text-body-sm text-muted">
               Status
             </label>
             <Select
               id="order-status"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
-              className="w-48"
+              className="w-full sm:w-48"
             >
               <option value="all">All orders</option>
               {ORDER_STATUSES.map((item) => (
@@ -196,7 +198,7 @@ export default function OrdersPage() {
             action={<ButtonLink href="/shop">Start shopping</ButtonLink>}
           />
         )}
-      </Container>
+      </div>
     </div>
   );
 }

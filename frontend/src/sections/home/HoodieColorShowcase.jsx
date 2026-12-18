@@ -149,7 +149,7 @@ export function HoodieColorShowcase({ products = [] }) {
     <section
       aria-label="Hoodie colour showcase"
       style={{ backgroundColor: activeColor.bgTint }}
-      className="relative border-b border-line py-16 text-ink transition-colors duration-700 ease-out md:py-24"
+      className="relative border-b border-line py-10 text-ink transition-colors duration-700 ease-out sm:py-16 md:py-24"
     >
       <style>{`
         @keyframes hoodieDiagonalWipe {
@@ -174,12 +174,12 @@ export function HoodieColorShowcase({ products = [] }) {
       `}</style>
 
       <Container>
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+        <div className="grid grid-cols-1 items-center gap-6 sm:gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
           {/* Left (top on phones): Aligned hoodie cut-out with 700ms diagonal wipe */}
           <Link
             href="/product/heavyweight-fleece-hoodie"
             aria-label={`View ${PRODUCT_NAME} in ${activeColor.label}`}
-            className="group relative mx-auto block h-[340px] w-full max-w-[640px] sm:h-[440px] lg:h-[520px]"
+            className="group relative mx-auto block h-[240px] w-full max-w-[640px] sm:h-[400px] lg:h-[520px]"
           >
             <Image
               src={baseColor.src}
@@ -187,7 +187,7 @@ export function HoodieColorShowcase({ products = [] }) {
               fill
               sizes="(min-width: 1024px) 52vw, 100vw"
               priority
-              className="object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
+              className="scale-[1.28] object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:scale-100 sm:group-hover:scale-[1.02]"
             />
 
             {wipeColor ? (
@@ -200,19 +200,19 @@ export function HoodieColorShowcase({ products = [] }) {
                   alt=""
                   fill
                   sizes="(min-width: 1024px) 52vw, 100vw"
-                  className="object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)]"
+                  className="scale-[1.28] object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)] sm:scale-100"
                 />
               </div>
             ) : null}
           </Link>
 
           {/* Right (below on phones): Name, price, 4 colour dots, sizes, Add to Cart */}
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <div>
               <p className="text-label-sm font-semibold tracking-[0.2em] text-accent uppercase">
                 Signature Fleece
               </p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:mt-2 sm:text-4xl">
                 <Link
                   href="/product/heavyweight-fleece-hoodie"
                   className="transition-colors hover:text-accent"
@@ -220,7 +220,9 @@ export function HoodieColorShowcase({ products = [] }) {
                   {PRODUCT_NAME}
                 </Link>
               </h2>
-              <p className="mt-2 text-2xl font-bold text-ink">{PRODUCT_PRICE}</p>
+              <p className="mt-1.5 text-xl font-bold text-ink sm:mt-2 sm:text-2xl">
+                {PRODUCT_PRICE}
+              </p>
             </div>
 
             {/* Colour Dots */}

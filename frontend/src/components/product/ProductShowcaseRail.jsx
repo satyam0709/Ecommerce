@@ -114,9 +114,10 @@ export function ProductShowcaseRail({
             });
           }
         } else {
+          const isNarrow = typeof window !== "undefined" && window.innerWidth < 640;
           const scale = 0.9 - (slot - 1) * 0.04;
           const brightness = 0.92 - (slot - 1) * 0.04;
-          const xOffset = slot * 34;
+          const xOffset = slot * (isNarrow ? 18 : 34);
           if (animate && !reducedMotion) {
             gsap.to(card, {
               x: xOffset,
@@ -145,8 +146,12 @@ export function ProductShowcaseRail({
           }
         }
       });
+      const stageW =
+        typeof window !== "undefined" ? Math.min(window.innerWidth - 48, 520) : 460;
+      const stepOffset = stageW < 380 ? 20 : 34;
       const remainingStack = Math.max(0, count - 1 - targetIndex);
-      const railWidth = 460 + remainingStack * 34;
+      const baseRailW = Math.min(460, Math.max(240, stageW * 0.86));
+      const railWidth = Math.min(stageW, baseRailW + remainingStack * stepOffset);
       if (railLineRef.current) {
         if (animate && !reducedMotion) {
           gsap.to(railLineRef.current, {
@@ -364,8 +369,8 @@ export function ProductShowcaseRail({
               {/* Rail Line */}
               <div
                 ref={railLineRef}
-                className="absolute top-12 left-4 h-1 rounded-full bg-charcoal shadow-xs transition-all lg:left-8"
-                style={{ width: "520px" }}
+                className="absolute top-12 left-4 max-w-[calc(100%-2rem)] h-1 rounded-full bg-charcoal shadow-xs transition-all lg:left-8"
+                style={{ width: "min(520px, calc(100% - 2rem))" }}
               >
                 <span className="absolute -left-1.5 -top-1 size-3 rounded-full bg-charcoal/90 ring-2 ring-page" />
               </div>

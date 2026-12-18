@@ -134,24 +134,26 @@ function SpendingMiniChart({ orders }) {
   const maxSpent = Math.max(1000, ...series.map((b) => b.spent));
 
   return (
-    <div className="grid grid-cols-6 items-end gap-3 pt-4">
+    <div className="grid grid-cols-6 items-end gap-1.5 pt-4 sm:gap-3">
       {series.map((bucket) => {
         const heightPct = Math.round((bucket.spent / maxSpent) * 100);
         return (
-          <div key={bucket.key} className="flex flex-col items-center gap-2">
-            <span className="text-[11px] font-medium text-muted tabular-nums">
+          <div key={bucket.key} className="flex min-w-0 flex-col items-center gap-1.5 sm:gap-2">
+            <span className="truncate text-[9px] font-medium text-muted tabular-nums sm:text-[11px]">
               {bucket.spent > 0 ? `₹${Math.round(bucket.spent / 100) / 10}k` : "₹0"}
             </span>
-            <div className="flex h-28 w-full items-end justify-center rounded-xl bg-page p-1.5">
+            <div className="flex h-24 w-full items-end justify-center rounded-lg bg-page p-1 sm:h-28 sm:rounded-xl sm:p-1.5">
               <div
                 style={{ height: `${bucket.spent > 0 ? Math.max(14, heightPct) : 6}%` }}
                 className={cn(
-                  "w-full rounded-lg transition-all",
+                  "w-full rounded-md transition-all sm:rounded-lg",
                   bucket.spent > 0 ? "bg-gradient-to-t from-accent to-[#8da07b]" : "bg-border",
                 )}
               />
             </div>
-            <span className="text-[11px] font-semibold text-subtle">{bucket.label}</span>
+            <span className="text-[10px] font-semibold text-subtle sm:text-[11px]">
+              {bucket.label}
+            </span>
           </div>
         );
       })}

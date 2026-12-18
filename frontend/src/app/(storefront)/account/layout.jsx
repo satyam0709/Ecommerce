@@ -55,15 +55,30 @@ export default function AccountLayout({ children }) {
     <div className="bg-page py-6 lg:py-10">
       <Container>
         <div className="grid gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-          <aside className="h-fit rounded-2xl border border-line bg-surface p-3 shadow-xs lg:sticky lg:top-24">
+          <aside className="h-fit min-w-0 rounded-2xl border border-line bg-surface p-2.5 shadow-xs sm:p-3 lg:sticky lg:top-24">
             {user ? (
-              <div className="mb-3 border-b border-line px-3 pt-1 pb-3">
-                <p className="truncate text-label-md font-semibold text-ink">{user.name}</p>
-                <p className="truncate text-[12px] text-muted">{user.email}</p>
+              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-line px-2.5 pt-1 pb-2.5 lg:mb-3 lg:block lg:px-3 lg:pb-3">
+                <div className="min-w-0">
+                  <p className="truncate text-label-md font-semibold text-ink">{user.name}</p>
+                  <p className="truncate text-[12px] text-muted">{user.email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void logout().then(() => window.location.replace("/"));
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 lg:hidden"
+                >
+                  <LogOut aria-hidden="true" className="size-3.5" />
+                  <span>Sign out</span>
+                </button>
               </div>
             ) : null}
 
-            <nav aria-label="Account navigation" className="space-y-1">
+            <nav
+              aria-label="Account navigation"
+              className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] lg:block lg:space-y-1 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden"
+            >
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = item.exact
@@ -75,14 +90,14 @@ export default function AccountLayout({ children }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-xl px-3 py-2.5 text-body-sm font-medium transition-colors",
+                      "flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-body-sm font-medium whitespace-nowrap transition-colors lg:gap-3 lg:py-2.5",
                       active
                         ? "bg-accent text-on-accent shadow-xs"
                         : "text-ink/80 hover:bg-page hover:text-ink",
                     )}
                   >
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
-                    <span className="flex-1 truncate">{item.label}</span>
+                    <span className="truncate lg:flex-1">{item.label}</span>
                     {item.badge ? (
                       <span
                         className={cn(
@@ -100,7 +115,7 @@ export default function AccountLayout({ children }) {
               {isAdmin ? (
                 <Link
                   href="/admin/dashboard"
-                  className="mt-2 flex items-center gap-3 rounded-xl border border-line bg-page px-3 py-2.5 text-body-sm font-semibold text-accent transition-colors hover:border-accent"
+                  className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-page px-3 py-2 text-body-sm font-semibold whitespace-nowrap text-accent transition-colors hover:border-accent lg:mt-2 lg:gap-3 lg:py-2.5"
                 >
                   <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
                   <span>Admin Panel</span>
@@ -109,7 +124,7 @@ export default function AccountLayout({ children }) {
             </nav>
 
             {user ? (
-              <div className="mt-3 border-t border-line pt-2">
+              <div className="mt-3 hidden border-t border-line pt-2 lg:block">
                 <button
                   type="button"
                   onClick={() => {

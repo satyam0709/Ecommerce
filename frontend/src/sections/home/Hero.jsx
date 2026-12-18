@@ -180,17 +180,21 @@ export function Hero() {
       }
 
       const offsetIdx = idx - 1;
+      const jacketW = Math.min(355, Math.max(132, w * 0.37));
+      const initialStep = Math.min(w * 0.24, jacketW * 0.68);
+      const rowStep = Math.min(w * 0.3, (w - jacketW - 20) * 0.5);
+      const initialY = Math.min(h * 0.24, Math.max(115, h * 0.21));
       const initial = {
-        x: offsetIdx * Math.min(w * 0.19, 74),
-        y: h * 0.16 + (idx === 1 ? -10 : 12),
-        rotation: 0,
+        x: offsetIdx * initialStep,
+        y: initialY + (idx === 1 ? -8 : 10),
+        rotation: offsetIdx * 2.5,
         scale: idx === 1 ? 1.04 : 0.92,
       };
       const row = {
-        x: offsetIdx * Math.min(w * 0.29, 118),
+        x: offsetIdx * Math.max(initialStep, rowStep),
         y: 0,
         rotation: 0,
-        scale: 1,
+        scale: Math.min(1.06, Math.max(0.92, (w * 0.3) / jacketW)),
       };
       return { initial, row, exitY: -h * 0.36 };
     };
@@ -213,7 +217,7 @@ export function Hero() {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: "top 72px",
+          start: () => `top ${Math.round(section.offsetTop)}px`,
           end: "bottom bottom",
           scrub: 0.6,
           invalidateOnRefresh: true,
@@ -229,17 +233,33 @@ export function Hero() {
       });
 
       if (headlineRef.current) {
-        tl.to(headlineRef.current, { opacity: 0, y: -36, duration: 0.25, ease: "power2.in" }, 0);
+        tl.fromTo(
+          headlineRef.current,
+          { opacity: 1, y: 0 },
+          { opacity: 0, y: -36, duration: 0.25, ease: "power2.in", immediateRender: false },
+          0,
+        );
       }
 
       if (floaters.length > 0) {
-        tl.to(floaters, { opacity: 0, y: -24, duration: 0.22, ease: "power2.in" }, 0);
+        tl.fromTo(
+          floaters,
+          { opacity: 1, y: 0 },
+          { opacity: 0, y: -24, duration: 0.22, ease: "power2.in", immediateRender: false },
+          0,
+        );
       }
 
       // Phase 1 (0 -> 0.42): Spread upright overlapping jackets into an evenly spaced centered row
       jackets.forEach((el, idx) => {
-        tl.to(
+        tl.fromTo(
           el,
+          {
+            x: () => getLayout(idx).initial.x,
+            y: () => getLayout(idx).initial.y,
+            rotation: () => getLayout(idx).initial.rotation,
+            scale: () => getLayout(idx).initial.scale,
+          },
           {
             x: () => getLayout(idx).row.x,
             y: () => getLayout(idx).row.y,
@@ -247,6 +267,7 @@ export function Hero() {
             scale: () => getLayout(idx).row.scale,
             duration: 0.42,
             ease: "power2.out",
+            immediateRender: false,
           },
           0,
         );
@@ -256,8 +277,14 @@ export function Hero() {
       HERO_EXTRAS.forEach((item, idx) => {
         const el = extras[idx];
         if (!el) return;
-        tl.to(
+        tl.fromTo(
           el,
+          {
+            x: () => getExtraLayout(item.side).start.x,
+            y: () => getExtraLayout(item.side).start.y,
+            scale: () => getExtraLayout(item.side).start.scale,
+            opacity: () => getExtraLayout(item.side).start.opacity,
+          },
           {
             x: () => getExtraLayout(item.side).row.x,
             y: () => getExtraLayout(item.side).row.y,
@@ -265,6 +292,7 @@ export function Hero() {
             opacity: () => getExtraLayout(item.side).row.opacity,
             duration: 0.36,
             ease: "power2.out",
+            immediateRender: false,
           },
           0.06,
         );
@@ -350,22 +378,22 @@ export function Hero() {
         ref={stageRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="sticky top-[72px] flex h-[calc(100svh-72px)] w-full items-center overflow-hidden bg-page"
+        className="sticky top-[72px] flex h-[calc(100svh-72px)] min-h-[540px] w-full items-start overflow-hidden bg-page md:min-h-0 md:items-center"
       >
         {/* Left copy & Shop CTA */}
-        <div className="relative z-30 mx-auto w-full max-w-7xl px-5 sm:px-8">
-          <div ref={headlineRef} className="max-w-md pt-4 md:max-w-lg md:pt-0">
-            <p className="text-label-sm font-semibold tracking-[0.22em] text-accent uppercase">
+        <div className="relative z-30 mx-auto w-full max-w-7xl px-5 pt-6 sm:px-8 sm:pt-8 md:pt-0">
+          <div ref={headlineRef} className="max-w-md md:max-w-lg">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-accent uppercase sm:text-label-sm sm:tracking-[0.22em]">
               Atelier Autumn / Winter
             </p>
-            <h1 className="mt-3 font-display text-[clamp(2.5rem,6vw,5.25rem)] leading-[0.94] font-bold tracking-[-0.04em] text-ink">
+            <h1 className="mt-2.5 font-display text-[clamp(2.15rem,8vw,5.25rem)] leading-[0.95] font-bold tracking-[-0.04em] text-ink sm:mt-3">
               Tailored for every day
             </h1>
-            <p className="mt-4 max-w-sm text-body text-muted sm:text-body-lg">
+            <p className="mt-3 max-w-sm text-body text-muted sm:mt-4 sm:text-body-lg">
               Effortless outerwear and natural-fibre essentials cut to layer, move, and last.
             </p>
-            <div className="mt-6">
-              <ButtonLink href="/shop" variant="primary" size="lg">
+            <div className="mt-5 sm:mt-6">
+              <ButtonLink href="/shop" variant="primary" size="md" className="sm:h-14 sm:px-8 sm:text-label-lg">
                 <span>Explore Collection</span>
                 <ArrowRight aria-hidden="true" className="size-4" />
               </ButtonLink>
@@ -425,15 +453,14 @@ export function Hero() {
                 <Link
                   href={jacket.href}
                   aria-label={jacket.title}
-                  style={{ width: "clamp(210px, 26vw, 355px)" }}
-                  className="pointer-events-auto group flex flex-col items-center"
+                  className="pointer-events-auto group flex w-[clamp(132px,37vw,220px)] flex-col items-center md:w-[clamp(210px,26vw,355px)]"
                 >
                   <div className="relative aspect-[4/5] w-full overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={jacket.frontSrc}
                       alt={jacket.title}
-                      className="size-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                      className="size-full object-contain object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                     />
                   </div>
                 </Link>

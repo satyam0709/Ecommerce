@@ -305,7 +305,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
 
         {/* Single Top-Left Badge */}
         {topBadgeLabel ? (
-          <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full bg-accent px-3.5 py-1 text-xs font-bold tracking-wider text-white uppercase shadow-sm">
+          <span className="pointer-events-none absolute top-2 left-2 z-10 rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm sm:top-2.5 sm:left-2.5 sm:px-3.5 sm:py-1 sm:text-xs">
             {topBadgeLabel}
           </span>
         ) : null}
@@ -321,7 +321,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
           animate={{ scale: 1 }}
           whileTap={reducedMotion ? undefined : { scale: 0.85 }}
           transition={{ type: "spring", stiffness: 450, damping: 20 }}
-          className="absolute top-2.5 right-2.5 z-20 flex size-8 items-center justify-center rounded-full bg-white/80 text-ink shadow-xs backdrop-blur-md transition-colors duration-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="absolute top-2 right-2 z-20 flex size-7.5 items-center justify-center rounded-full bg-white/80 text-ink shadow-xs backdrop-blur-md transition-colors duration-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:top-2.5 sm:right-2.5 sm:size-8"
         >
           <Heart
             aria-hidden="true"

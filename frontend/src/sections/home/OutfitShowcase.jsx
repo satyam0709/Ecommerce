@@ -273,7 +273,11 @@ export function OutfitShowcase() {
   };
 
   const renderTabs = () => (
-    <div role="tablist" aria-label="Collection categories" className="flex flex-wrap gap-2">
+    <div
+      role="tablist"
+      aria-label="Collection categories"
+      className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface/90 p-1 shadow-2xs backdrop-blur-xs"
+    >
       {OUTFIT_TABS.map((tab) => {
         const selected = tab.id === activeTabId;
         return (
@@ -283,10 +287,10 @@ export function OutfitShowcase() {
             role="tab"
             aria-selected={selected}
             onClick={() => handleTabChange(tab.id)}
-            className={`rounded-full px-4 py-1.5 text-label-sm font-semibold transition-colors ${
+            className={`cursor-pointer rounded-full px-4 py-1.5 text-label-sm font-semibold transition-all duration-200 ${
               selected
-                ? "bg-charcoal text-cream"
-                : "border border-line-strong bg-surface text-ink hover:border-accent hover:text-accent"
+                ? "bg-charcoal text-cream shadow-xs"
+                : "text-muted hover:bg-page hover:text-ink"
             }`}
           >
             {tab.label}
@@ -309,21 +313,21 @@ export function OutfitShowcase() {
         onMouseLeave={() => {
           isHoveredOrFocused.current = false;
         }}
-        className="relative w-full border-b border-line bg-page py-10 text-ink sm:py-14"
+        className="relative w-full border-b border-line bg-page py-8 text-ink sm:py-14"
       >
-        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 sm:px-8">
-          <div className="space-y-4">
+        <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 sm:gap-6 sm:px-8">
+          <div className="space-y-3 sm:space-y-4">
             {renderTabs()}
-            <h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl">
               One model, {outfits.length} pieces.
             </h2>
           </div>
 
-          {/* 60svh swipeable model frame */}
+          {/* Responsive swipeable model frame */}
           <div
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
-            className="relative h-[60svh] w-full touch-pan-y select-none overflow-hidden"
+            className="relative h-[46svh] max-h-[460px] min-h-[260px] w-full touch-pan-y select-none overflow-hidden sm:h-[58svh] sm:max-h-none"
           >
             <Image
               src={currentTab.base}
@@ -437,55 +441,114 @@ export function OutfitShowcase() {
 
         <div
           style={{ gridTemplateColumns: "0.95fr 1.05fr" }}
-          className="relative z-10 mx-auto grid h-full max-w-7xl items-center gap-6 px-8 py-6"
+          className="relative z-10 mx-auto grid h-full max-w-7xl items-center gap-8 px-8 py-5"
         >
-          {/* Left column: Heading + Tabs top-left, Piece index in the middle, Outfit Details bottom-left */}
-          <div className="flex h-full flex-col justify-between py-2">
-            <div className="space-y-4">
-              <p className="text-label-sm font-semibold tracking-[0.2em] text-accent uppercase">
-                Modular Wardrobe
-              </p>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-ink xl:text-4xl">
+          {/* Left column: Refined Atelier Sidebar Panel */}
+          <div className="flex h-full max-h-[calc(100svh-104px)] flex-col justify-between rounded-3xl border border-line/90 bg-surface/82 p-6 shadow-[0_22px_54px_-28px_rgba(35,31,28,0.18)] backdrop-blur-md xl:p-7">
+            {/* Top header & segmented category tabs */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] text-accent uppercase">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                  Modular Wardrobe
+                </p>
+                <span className="rounded-full border border-line bg-page px-2.5 py-0.5 text-[11px] font-bold tracking-[0.14em] text-charcoal tabular-nums">
+                  {String(activeIndex + 1).padStart(2, "0")}{" "}
+                  <span className="font-normal text-muted">
+                    / {String(outfits.length).padStart(2, "0")}
+                  </span>
+                </span>
+              </div>
+
+              <h2 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink xl:text-[2.1rem]">
                 One model, {outfits.length} pieces.
               </h2>
-              {renderTabs()}
+
+              <div className="pt-0.5">{renderTabs()}</div>
             </div>
 
-            {/* Interactive piece index filling the empty middle-left area */}
-            <div className="my-auto max-w-[360px] py-6">
-              <p className="mb-3 text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-                Scroll or select a piece
-              </p>
-              <ol className="relative space-y-1 border-l border-line-strong pl-5">
+            {/* Interactive garment selector list with cutout thumbnails & prices */}
+            <div className="my-3 min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-[10px] font-semibold tracking-[0.2em] text-muted uppercase">
+                  Scroll or select a piece
+                </p>
+                <span className="text-[10px] font-medium text-subtle">Click to preview</span>
+              </div>
+
+              <ol className="space-y-1.5">
                 {outfits.map((outfit, idx) => {
                   const selected = idx === activeIndex;
                   return (
-                    <li key={outfit.id} className="relative">
-                      {selected && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-1/2 -left-[21px] h-5 w-[3px] -translate-y-1/2 rounded-full bg-accent"
-                        />
-                      )}
+                    <li key={outfit.id}>
                       <button
                         type="button"
                         onClick={() => jumpToOutfit(idx)}
-                        className={`flex w-full items-baseline gap-3 py-1.5 text-left transition-colors ${
+                        className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2 text-left transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           selected
-                            ? "font-semibold text-ink"
-                            : "text-muted hover:text-ink"
+                            ? "border-accent/45 bg-gradient-to-r from-accent-soft/80 via-surface to-surface shadow-xs"
+                            : "border-transparent bg-page/55 hover:border-line hover:bg-surface"
                         }`}
                       >
+                        {selected ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
+                          />
+                        ) : null}
+
                         <span
-                          className={`text-xs font-semibold tabular-nums ${
-                            selected ? "text-accent" : "opacity-60"
+                          className={`w-5 shrink-0 text-[11px] font-bold tabular-nums transition-colors ${
+                            selected ? "text-accent" : "text-subtle group-hover:text-ink"
                           }`}
                         >
                           {String(idx + 1).padStart(2, "0")}
                         </span>
-                        <span className="font-display text-base tracking-tight xl:text-lg">
-                          {outfit.name}
+
+                        <span
+                          className={`relative size-10 shrink-0 overflow-hidden rounded-xl border transition-transform duration-300 ${
+                            selected
+                              ? "scale-105 border-accent/30 bg-surface shadow-2xs"
+                              : "border-line/70 bg-surface/80 group-hover:scale-105"
+                          }`}
+                        >
+                          <Image
+                            src={outfit.frontSrc}
+                            alt=""
+                            fill
+                            sizes="40px"
+                            className="object-contain p-1"
+                          />
                         </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block truncate font-display text-sm tracking-tight transition-colors xl:text-[15px] ${
+                              selected
+                                ? "font-bold text-ink"
+                                : "font-medium text-ink/80 group-hover:text-ink"
+                            }`}
+                          >
+                            {outfit.name}
+                          </span>
+                        </span>
+
+                        <span
+                          className={`shrink-0 text-xs font-semibold tabular-nums transition-colors ${
+                            selected ? "text-accent" : "text-muted group-hover:text-ink"
+                          }`}
+                        >
+                          {outfit.price}
+                        </span>
+
+                        <ArrowRight
+                          aria-hidden="true"
+                          className={`size-3.5 shrink-0 transition-all duration-200 ${
+                            selected
+                              ? "translate-x-0 text-accent opacity-100"
+                              : "-translate-x-1 text-muted opacity-0 group-hover:translate-x-0 group-hover:opacity-70"
+                          }`}
+                        />
                       </button>
                     </li>
                   );
@@ -493,26 +556,37 @@ export function OutfitShowcase() {
               </ol>
             </div>
 
-            <div className="min-h-[140px]">
+            {/* Active Piece Highlight Footer Dock */}
+            <div className="border-t border-line pt-3.5">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${activeTabId}-${currentOutfit.id}`}
-                  initial={{ opacity: 0, y: 14 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-3"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex items-center justify-between gap-4"
                 >
-                  <h3 className="font-display text-2xl font-bold tracking-tight text-ink xl:text-3xl">
-                    {currentOutfit.name}
-                  </h3>
-                  <p className="text-label-lg font-semibold text-muted">{currentOutfit.price}</p>
-                  <div className="pt-1">
-                    <ButtonLink href={currentOutfit.href} variant="primary" size="md">
-                      <span>View piece</span>
-                      <ArrowRight aria-hidden="true" className="size-4" />
-                    </ButtonLink>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">
+                      Active Piece · {currentTab.label}
+                    </p>
+                    <h3 className="mt-0.5 truncate font-display text-lg font-bold tracking-tight text-ink xl:text-xl">
+                      {currentOutfit.name}
+                    </h3>
+                    <p className="text-sm font-bold text-accent tabular-nums">
+                      {currentOutfit.price}
+                    </p>
                   </div>
+                  <ButtonLink
+                    href={currentOutfit.href}
+                    variant="primary"
+                    size="md"
+                    className="shrink-0 shadow-xs"
+                  >
+                    <span>View piece</span>
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </ButtonLink>
                 </motion.div>
               </AnimatePresence>
             </div>

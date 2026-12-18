@@ -91,11 +91,11 @@ export function TrendingProducts({ products = [], loading = false }) {
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
             <div
               role="tablist"
               aria-label="Filter collection by category"
-              className="flex flex-wrap items-center gap-2"
+              className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
             >
               {CATEGORY_TABS.map((tab) => {
                 const selected = activeTab === tab;
@@ -107,7 +107,7 @@ export function TrendingProducts({ products = [], loading = false }) {
                     aria-selected={selected}
                     onClick={() => setActiveTab(tab)}
                     className={cn(
-                      "cursor-pointer rounded-full px-4 py-1.5 text-label-sm font-semibold transition-colors duration-200",
+                      "shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-label-sm font-semibold transition-colors duration-200 sm:px-4",
                       selected
                         ? "bg-charcoal text-cream shadow-xs"
                         : "border border-line-strong bg-page text-muted hover:border-charcoal hover:text-ink",

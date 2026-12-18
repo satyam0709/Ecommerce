@@ -117,9 +117,9 @@ export default function CartPage() {
                 return (
                   <li
                     key={item.id}
-                    className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_8rem_9rem_3rem] md:items-center md:px-6"
+                    className="grid gap-3.5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_8rem_9rem_3rem] md:items-center md:gap-4 md:px-6"
                   >
-                    <div className="flex min-w-0 items-center gap-4">
+                    <div className="flex min-w-0 items-start gap-3.5 sm:items-center sm:gap-4">
                       <div className="relative size-20 shrink-0 overflow-hidden rounded-md border border-line bg-section">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -134,7 +134,7 @@ export default function CartPage() {
                           className="size-full object-cover object-[50%_20%]"
                         />
                       </div>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <Link
                           href={`/shop?search=${encodeURIComponent(item.name)}`}
                           className="line-clamp-2 text-label-md font-medium text-ink hover:text-accent"
@@ -145,7 +145,7 @@ export default function CartPage() {
                           {[item.size, item.color].filter(Boolean).join(" / ") || "Standard"}
                         </p>
                         {(variantsByProduct[item.productId]?.length ?? 0) > 0 ? (
-                          <label className="mt-2 block max-w-56">
+                          <label className="mt-2 block w-full max-w-56">
                             <span className="sr-only">Change size or colour for {item.name}</span>
                             <Select
                               value={item.variantSku}
@@ -168,7 +168,7 @@ export default function CartPage() {
                                   ),
                                 );
                               }}
-                              className="h-10 px-2 text-body-sm"
+                              className="h-9 px-2 text-body-sm sm:h-10"
                             >
                               {variantsByProduct[item.productId]?.map((variant) => (
                                 <option key={variant.sku} value={variant.sku}>
@@ -188,51 +188,55 @@ export default function CartPage() {
                       </div>
                     </div>
 
-                    <p className="text-label-md font-medium text-ink md:text-right">
-                      {money(item.unitPrice)}
-                    </p>
+                    <div className="flex items-center justify-between gap-3 border-t border-line/60 pt-3 md:contents md:border-0 md:pt-0">
+                      <p className="text-label-md font-semibold text-ink tabular-nums md:text-right md:font-medium">
+                        {money(item.unitPrice)}
+                      </p>
 
-                    <div className="inline-flex w-fit items-center rounded-full border border-line bg-page">
-                      <button
-                        type="button"
-                        aria-label={`Decrease quantity of ${item.name}`}
-                        disabled={lineBusy || item.quantity <= 1}
-                        onClick={() =>
-                          void runItemAction(item.id, () =>
-                            updateQuantity(item.id, item.quantity - 1),
-                          )
-                        }
-                        className="inline-flex size-9 items-center justify-center rounded-full text-ink disabled:opacity-40"
-                      >
-                        <Minus aria-hidden="true" className="size-3.5" />
-                      </button>
-                      <span className="w-8 text-center text-label-sm tabular-nums">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Increase quantity of ${item.name}`}
-                        disabled={lineBusy || (item.stock > 0 && item.quantity >= item.stock)}
-                        onClick={() =>
-                          void runItemAction(item.id, () =>
-                            updateQuantity(item.id, item.quantity + 1),
-                          )
-                        }
-                        className="inline-flex size-9 items-center justify-center rounded-full text-ink disabled:opacity-40"
-                      >
-                        <Plus aria-hidden="true" className="size-3.5" />
-                      </button>
+                      <div className="flex items-center gap-2 md:contents">
+                        <div className="inline-flex w-fit items-center rounded-full border border-line bg-page">
+                          <button
+                            type="button"
+                            aria-label={`Decrease quantity of ${item.name}`}
+                            disabled={lineBusy || item.quantity <= 1}
+                            onClick={() =>
+                              void runItemAction(item.id, () =>
+                                updateQuantity(item.id, item.quantity - 1),
+                              )
+                            }
+                            className="inline-flex size-9 items-center justify-center rounded-full text-ink disabled:opacity-40"
+                          >
+                            <Minus aria-hidden="true" className="size-3.5" />
+                          </button>
+                          <span className="w-8 text-center text-label-sm tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Increase quantity of ${item.name}`}
+                            disabled={lineBusy || (item.stock > 0 && item.quantity >= item.stock)}
+                            onClick={() =>
+                              void runItemAction(item.id, () =>
+                                updateQuantity(item.id, item.quantity + 1),
+                              )
+                            }
+                            className="inline-flex size-9 items-center justify-center rounded-full text-ink disabled:opacity-40"
+                          >
+                            <Plus aria-hidden="true" className="size-3.5" />
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          aria-label={`Remove ${item.name} from cart`}
+                          disabled={lineBusy}
+                          onClick={() => void runItemAction(item.id, () => removeFromCart(item.id))}
+                          className="inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-40"
+                        >
+                          <Trash2 aria-hidden="true" className="size-4" />
+                        </button>
+                      </div>
                     </div>
-
-                    <button
-                      type="button"
-                      aria-label={`Remove ${item.name} from cart`}
-                      disabled={lineBusy}
-                      onClick={() => void runItemAction(item.id, () => removeFromCart(item.id))}
-                      className="inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-40"
-                    >
-                      <Trash2 aria-hidden="true" className="size-4" />
-                    </button>
                   </li>
                 );
               })}

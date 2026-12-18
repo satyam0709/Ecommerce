@@ -107,14 +107,16 @@ export default function AddressesPage() {
     }
   };
   return (
-    <div className="bg-page py-10 lg:py-14">
-      <Container>
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="bg-page py-6 lg:py-10">
+      <div className="w-full">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
           <div>
             <p className="text-label-sm tracking-[0.18em] text-subtle uppercase">
               Delivery details
             </p>
-            <h1 className="mt-2 text-h1 font-medium tracking-tight">Saved addresses</h1>
+            <h1 className="mt-1.5 text-h2 font-medium tracking-tight sm:mt-2 sm:text-h1">
+              Saved addresses
+            </h1>
           </div>
           <Button onClick={openCreate}>
             <Plus aria-hidden="true" className="size-4" />
@@ -291,7 +293,7 @@ export default function AddressesPage() {
             />
           </form>
         </Modal>
-      </Container>
+      </div>
     </div>
   );
 }

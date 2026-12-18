@@ -164,7 +164,7 @@ export function SiteFooter() {
             </div>
           </motion.div>
 
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-8 lg:grid-cols-4">
             {columns.map((column) => (
               <motion.div key={column.title} variants={riseItem} className="space-y-4">
                 <h2 className="text-label-sm font-semibold tracking-[0.14em] text-on-inverse/60 uppercase">
@@ -255,7 +255,7 @@ export function SiteFooter() {
             backgroundClip: "text",
             color: "transparent",
           }}
-          className="mt-10 select-none text-center text-[clamp(3.2rem,12.5vw,11rem)] leading-[0.92] font-extrabold tracking-tight uppercase transition-[background-position] duration-300 ease-out"
+          className="mt-10 select-none text-center text-[clamp(2.1rem,10.5vw,11rem)] leading-[0.94] font-extrabold tracking-tight uppercase transition-[background-position] duration-300 ease-out"
         >
           {site.name || "Loom & Line"}
         </motion.div>

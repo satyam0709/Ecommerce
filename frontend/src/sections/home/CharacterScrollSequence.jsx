@@ -8,49 +8,160 @@ import { ButtonLink } from "@/components/ui/Button";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 const FRAME_COUNT = 192;
+const KEY_WIDTH = 512;
+const KEY_HEIGHT = 288;
 
 const getFrameSrc = (index) =>
   `/multi_frame_char/ezgif-frame-${String(index + 1).padStart(3, "0")}.jpg`;
 
 /**
- * Converts the near-white frame matte (and its soft grey halo) into true transparency.
- * alpha = (0.945 - luminance) / 0.085, clamped. Only the model + clothing stay opaque.
+ * Removes 100% of the studio grey/white backdrop (including dark edge vignettes and the
+ * bottom-right corner watermark) via a fast 2D flood-fill + 3x3 soft edge feather, while
+ * preserving internal white tees, cream hoodies, and shoes inside the character silhouette.
  */
-function MatteKeyFilter() {
-  return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      width="0"
-      height="0"
-      className="pointer-events-none absolute size-0"
-    >
-      <defs>
-        <filter
-          id="character-matte-key"
-          colorInterpolationFilters="sRGB"
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-        >
-          <feColorMatrix
-            type="matrix"
-            result="keyed"
-            values="1 0 0 0 0
-                    0 1 0 0 0
-                    0 0 1 0 0
-                    -2.501 -8.414 -0.849 0 11.118"
-          />
-          {/* Never add opacity where the canvas is empty (letterbox areas stay transparent) */}
-          <feComposite in="keyed" in2="SourceAlpha" operator="in" />
-        </filter>
-      </defs>
-    </svg>
-  );
-}
+function buildTransparentFrameCanvas(img) {
+  const srcW = img.naturalWidth;
+  const srcH = img.naturalHeight;
+  if (!srcW || !srcH || typeof document === "undefined") return img;
 
-const MATTE_STYLE = { filter: "url(#character-matte-key)" };
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = KEY_WIDTH;
+  maskCanvas.height = KEY_HEIGHT;
+  const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+  if (!maskCtx) return img;
+
+  maskCtx.drawImage(img, 0, 0, KEY_WIDTH, KEY_HEIGHT);
+  const maskImgData = maskCtx.getImageData(0, 0, KEY_WIDTH, KEY_HEIGHT);
+  const px = maskImgData.data;
+  const total = KEY_WIDTH * KEY_HEIGHT;
+  const isBg = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+
+  const seed = (x, y) => {
+    const idx = y * KEY_WIDTH + x;
+    if (isBg[idx]) return;
+    const p = idx * 4;
+    const r = px[p];
+    const g = px[p + 1];
+    const b = px[p + 2];
+    const lum = (r + g + b) / 3;
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    if (lum > 175 && sat < 14) {
+      isBg[idx] = 1;
+      queue[tail] = idx;
+      tail += 1;
+    }
+  };
+
+  for (let x = 0; x < KEY_WIDTH; x += 1) {
+    if (x < KEY_WIDTH * 0.34 || x > KEY_WIDTH * 0.66) {
+      seed(x, 0);
+      seed(x, KEY_HEIGHT - 1);
+    }
+  }
+  for (let y = 0; y < KEY_HEIGHT; y += 1) {
+    seed(0, y);
+    seed(KEY_WIDTH - 1, y);
+  }
+
+  while (head < tail) {
+    const curr = queue[head];
+    head += 1;
+    const cx = curr % KEY_WIDTH;
+    const cy = (curr / KEY_WIDTH) | 0;
+    const cp = curr * 4;
+    const cr = px[cp];
+    const cg = px[cp + 1];
+    const cb = px[cp + 2];
+
+    for (let dir = 0; dir < 4; dir += 1) {
+      const nx = dir === 0 ? cx + 1 : dir === 1 ? cx - 1 : cx;
+      const ny = dir === 2 ? cy + 1 : dir === 3 ? cy - 1 : cy;
+      if (nx < 0 || nx >= KEY_WIDTH || ny < 0 || ny >= KEY_HEIGHT) continue;
+      const nIdx = ny * KEY_WIDTH + nx;
+      if (isBg[nIdx]) continue;
+
+      const np = nIdx * 4;
+      const nr = px[np];
+      const ng = px[np + 1];
+      const nb = px[np + 2];
+      const lum = (nr + ng + nb) / 3;
+      const sat = Math.max(nr, ng, nb) - Math.min(nr, ng, nb);
+      const diff = Math.abs(nr - cr) + Math.abs(ng - cg) + Math.abs(nb - cb);
+      // Protect white sneakers at the bottom floor while eating the entire studio backdrop
+      const inShoeZone = ny > KEY_HEIGHT * 0.87 && nx > KEY_WIDTH * 0.32 && nx < KEY_WIDTH * 0.66;
+      const maxDiff = inShoeZone ? 5 : 9;
+
+      if (lum > 180 && sat < 11 && diff <= maxDiff) {
+        isBg[nIdx] = 1;
+        queue[tail] = nIdx;
+        tail += 1;
+      }
+    }
+  }
+
+  // Also clear the faint 4-point star watermark in the bottom-right studio corner
+  const wmStartX = Math.floor(KEY_WIDTH * 0.86);
+  const wmStartY = Math.floor(KEY_HEIGHT * 0.78);
+  for (let y = wmStartY; y < KEY_HEIGHT; y += 1) {
+    for (let x = wmStartX; x < KEY_WIDTH; x += 1) {
+      const idx = y * KEY_WIDTH + x;
+      const p = idx * 4;
+      const sat = Math.max(px[p], px[p + 1], px[p + 2]) - Math.min(px[p], px[p + 1], px[p + 2]);
+      if (sat < 14 && (px[p] + px[p + 1] + px[p + 2]) / 3 > 180) {
+        isBg[idx] = 1;
+      }
+    }
+  }
+
+  // Write smooth 3x3 feathered alpha mask onto maskCanvas
+  for (let y = 0; y < KEY_HEIGHT; y += 1) {
+    const y0 = Math.max(0, y - 1);
+    const y1 = Math.min(KEY_HEIGHT - 1, y + 1);
+    for (let x = 0; x < KEY_WIDTH; x += 1) {
+      const x0 = Math.max(0, x - 1);
+      const x1 = Math.min(KEY_WIDTH - 1, x + 1);
+      let fgCount = 0;
+      let count = 0;
+      for (let sy = y0; sy <= y1; sy += 1) {
+        const rowOff = sy * KEY_WIDTH;
+        for (let sx = x0; sx <= x1; sx += 1) {
+          count += 1;
+          if (!isBg[rowOff + sx]) fgCount += 1;
+        }
+      }
+      const p = (y * KEY_WIDTH + x) * 4;
+      const alpha = isBg[y * KEY_WIDTH + x]
+        ? fgCount >= 5
+          ? Math.round((fgCount / count) * 150)
+          : 0
+        : Math.round((fgCount / count) * 255);
+      px[p] = 255;
+      px[p + 1] = 255;
+      px[p + 2] = 255;
+      px[p + 3] = alpha;
+    }
+  }
+  maskCtx.putImageData(maskImgData, 0, 0);
+
+  // Composite full-resolution sharp character against the feathered alpha mask
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = srcW;
+  outCanvas.height = srcH;
+  const outCtx = outCanvas.getContext("2d");
+  if (!outCtx) return img;
+
+  outCtx.imageSmoothingEnabled = true;
+  outCtx.imageSmoothingQuality = "high";
+  outCtx.drawImage(img, 0, 0, srcW, srcH);
+  outCtx.globalCompositeOperation = "destination-in";
+  outCtx.drawImage(maskCanvas, 0, 0, srcW, srcH);
+  outCtx.globalCompositeOperation = "source-over";
+
+  return outCanvas;
+}
 
 const CHAPTERS = [
   { id: "drape", label: "Drape", value: "Structured yet fluid" },
@@ -114,17 +225,22 @@ function SequenceCopy({ chapter }) {
       {/* Mobile / tablet: compact caption */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-5 top-5 z-10 lg:hidden"
+        className="pointer-events-none absolute inset-x-5 top-4 z-10 sm:top-5 lg:hidden"
       >
-        <h2 className="font-display text-3xl leading-[0.95] font-bold tracking-[-0.03em] text-ink">
+        <p className="text-[10px] font-semibold tracking-[0.22em] text-accent uppercase sm:text-[11px]">
+          Motion Study
+        </p>
+        <h2 className="mt-1 font-display text-3xl leading-[0.95] font-bold tracking-[-0.03em] text-ink sm:text-4xl">
           Tailored to move.
         </h2>
-        <p className="mt-3 text-[11px] font-semibold tracking-[0.2em] text-accent uppercase">
-          {CHAPTERS[Math.max(chapter, 0)].label}
-        </p>
-        <p className="mt-0.5 text-sm font-medium text-ink">
-          {CHAPTERS[Math.max(chapter, 0)].value}
-        </p>
+        <div className="mt-2.5 flex items-center gap-2">
+          <span className="rounded-full bg-accent/12 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.18em] text-accent uppercase">
+            {CHAPTERS[Math.max(chapter, 0)].label}
+          </span>
+          <span className="text-xs font-medium text-ink sm:text-sm">
+            {CHAPTERS[Math.max(chapter, 0)].value}
+          </span>
+        </div>
       </div>
     </>
   );
@@ -136,11 +252,11 @@ function BackdropWord({ wordRef }) {
     <div
       ref={wordRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-[3%] z-0 flex justify-center select-none"
+      className="pointer-events-none absolute inset-x-0 bottom-[5%] z-0 flex justify-center select-none sm:bottom-[3%]"
     >
       <span
         style={{ color: "transparent", WebkitTextStroke: "1.5px rgba(34, 30, 28, 0.14)" }}
-        className="font-display text-[16vw] leading-[0.8] font-bold tracking-[-0.05em] whitespace-nowrap"
+        className="font-display text-[17.5vw] leading-[0.8] font-bold tracking-[-0.05em] whitespace-nowrap sm:text-[16vw]"
       >
         COUTURE
       </span>
@@ -160,6 +276,7 @@ export function CharacterScrollSequence() {
   const chapterRef = useRef(0);
   const [chapter, setChapter] = useState(0);
 
+  const keyedFramesRef = useRef(new Array(FRAME_COUNT));
   const imagesRef = useRef(new Array(FRAME_COUNT));
   const currentFrameRef = useRef(0);
   const canvasMetricsRef = useRef({ width: 0, height: 0, dpr: 1 });
@@ -167,44 +284,60 @@ export function CharacterScrollSequence() {
   const [loadedCount, setLoadedCount] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  const getDrawableFrame = useCallback((targetIndex) => {
-    const images = imagesRef.current;
-    const clamped = Math.max(0, Math.min(FRAME_COUNT - 1, targetIndex));
-    const exact = images[clamped];
-    if (exact && exact.complete && exact.naturalWidth > 0) {
-      return exact;
+  const getProcessedFrame = useCallback((idx) => {
+    const cached = keyedFramesRef.current[idx];
+    if (cached) return cached;
+    const raw = imagesRef.current[idx];
+    if (raw && raw.complete && raw.naturalWidth > 0) {
+      const processed = buildTransparentFrameCanvas(raw);
+      keyedFramesRef.current[idx] = processed;
+      return processed;
     }
-
-    for (let offset = 1; offset < FRAME_COUNT; offset += 1) {
-      const prev = clamped - offset;
-      if (prev >= 0) {
-        const candidate = images[prev];
-        if (candidate && candidate.complete && candidate.naturalWidth > 0) {
-          return candidate;
-        }
-      }
-      const next = clamped + offset;
-      if (next < FRAME_COUNT) {
-        const candidate = images[next];
-        if (candidate && candidate.complete && candidate.naturalWidth > 0) {
-          return candidate;
-        }
-      }
-    }
-
     return null;
   }, []);
 
-  const drawContainImage = useCallback((ctx, img, width, height, alpha = 1) => {
-    if (!img || !img.naturalWidth || !img.naturalHeight) return;
-    const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
-    const drawW = img.naturalWidth * scale;
-    const drawH = img.naturalHeight * scale;
+  const getDrawableFrame = useCallback(
+    (targetIndex) => {
+      const clamped = Math.max(0, Math.min(FRAME_COUNT - 1, targetIndex));
+      const exact = getProcessedFrame(clamped);
+      if (exact) {
+        return exact;
+      }
+
+      for (let offset = 1; offset < FRAME_COUNT; offset += 1) {
+        const prev = clamped - offset;
+        if (prev >= 0) {
+          const candidate = getProcessedFrame(prev);
+          if (candidate) return candidate;
+        }
+        const next = clamped + offset;
+        if (next < FRAME_COUNT) {
+          const candidate = getProcessedFrame(next);
+          if (candidate) return candidate;
+        }
+      }
+
+      return null;
+    },
+    [getProcessedFrame],
+  );
+
+  const drawContainImage = useCallback((ctx, source, width, height, alpha = 1) => {
+    const srcW = source?.naturalWidth || source?.width || 0;
+    const srcH = source?.naturalHeight || source?.height || 0;
+    if (!source || !srcW || !srcH) return;
+    const isPortraitMobile = width < 768 && height > width;
+    const baseScale = Math.min(width / srcW, height / srcH);
+    // Boost portrait scale on phones because 16:9 frames have wide empty sidebars
+    const mobileScale = Math.min(baseScale * 1.65, (height * 0.72) / srcH);
+    const scale = isPortraitMobile ? Math.max(baseScale, mobileScale) : baseScale;
+    const drawW = srcW * scale;
+    const drawH = srcH * scale;
     const offsetX = (width - drawW) * 0.5;
-    const offsetY = (height - drawH) * 0.5;
+    const offsetY = isPortraitMobile ? (height - drawH) * 0.58 : (height - drawH) * 0.5;
 
     ctx.globalAlpha = alpha;
-    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
   }, []);
 
   const drawFrame = useCallback(
@@ -239,7 +372,6 @@ export function CharacterScrollSequence() {
       const nextIdx = Math.min(FRAME_COUNT - 1, baseIdx + 1);
       const alpha = clamped - baseIdx;
 
-      ctx.filter = "brightness(1.1) contrast(1.06)";
       const baseImg = getDrawableFrame(baseIdx);
       if (baseImg) {
         drawContainImage(ctx, baseImg, width, height, 1);
@@ -252,7 +384,6 @@ export function CharacterScrollSequence() {
         }
       }
 
-      ctx.filter = "none";
       ctx.globalAlpha = 1;
     },
     [drawContainImage, getDrawableFrame],
@@ -434,12 +565,10 @@ export function CharacterScrollSequence() {
           ref={stageRef}
           className="relative h-[calc(100svh-72px)] min-h-[480px] w-full overflow-hidden bg-page"
         >
-          <MatteKeyFilter />
           <BackdropWord />
           <canvas
             ref={canvasRef}
             aria-hidden="true"
-            style={MATTE_STYLE}
             className="relative z-[1] block size-full"
           />
 
@@ -466,12 +595,10 @@ export function CharacterScrollSequence() {
         ref={stageRef}
         className="sticky top-[72px] z-0 h-[calc(100svh-72px)] w-full overflow-hidden bg-page"
       >
-        <MatteKeyFilter />
         <BackdropWord wordRef={wordRef} />
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          style={MATTE_STYLE}
           className="relative z-[1] block size-full"
         />
 

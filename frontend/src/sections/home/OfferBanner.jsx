@@ -59,12 +59,12 @@ export function OfferBanner({ title, description } = {}) {
             </h2>
             <p className="mt-3 max-w-xl text-body-lg text-on-accent/90">{bodyText}</p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:gap-4">
+            <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <button
                 type="button"
                 onClick={handleCopy}
                 aria-label={`Copy promo code ${PROMO_CODE}`}
-                className="group inline-flex items-center gap-2.5 rounded-full border border-dashed border-white/60 bg-white/12 px-5 py-3 text-label-md font-bold tracking-[0.14em] text-on-accent uppercase backdrop-blur-xs transition-all duration-300 hover:bg-white/20"
+                className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-dashed border-white/60 bg-white/12 px-5 py-3 text-label-md font-bold tracking-[0.14em] text-on-accent uppercase backdrop-blur-xs transition-all duration-300 hover:bg-white/20"
               >
                 <span>{PROMO_CODE}</span>
                 {copied ? (
@@ -76,7 +76,7 @@ export function OfferBanner({ title, description } = {}) {
 
               <Link
                 href="/shop?discounted=true"
-                className="group inline-flex items-center gap-2 rounded-full bg-highlight-surface px-7 py-3.5 text-label-md font-bold text-charcoal shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:brightness-105"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-highlight-surface px-7 py-3.5 text-label-md font-bold text-charcoal shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:brightness-105"
               >
                 <span>Claim 30% Off</span>
                 <ArrowRight

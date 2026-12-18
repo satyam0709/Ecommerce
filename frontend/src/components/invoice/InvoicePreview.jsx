@@ -93,7 +93,7 @@ export function InvoicePreview({ endpoint, downloadEndpoint, backHref, fileName 
             title="Invoice preview"
             srcDoc={html}
             sandbox=""
-            className="h-[calc(100vh-10rem)] min-h-[760px] w-full rounded-xl border border-line bg-[#f0ede5] shadow-sm"
+            className="h-[calc(100svh-12rem)] min-h-[480px] w-full rounded-xl border border-line bg-[#f0ede5] shadow-sm sm:min-h-[760px]"
           />
         )}
       </Container>

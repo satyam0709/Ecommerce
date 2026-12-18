@@ -96,7 +96,7 @@ function CategoryCard({ cat }) {
     <motion.div variants={cardReveal} className="h-full">
       <Link
         href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-        className="group relative flex min-h-[320px] h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/80 bg-surface p-5 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-xl sm:min-h-[360px] sm:p-6 lg:min-h-[400px]"
+        className="group relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-2xl border border-line/80 bg-surface p-3.5 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-xl sm:min-h-[340px] sm:p-6 lg:min-h-[400px]"
       >
         <div className="absolute inset-0">
           <Image
@@ -104,32 +104,34 @@ function CategoryCard({ cat }) {
             alt={cat.name}
             fill
             unoptimized={isRemoteOrData}
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 50vw"
             onError={() => setFailedSrc(cat.image)}
             className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-110"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent transition-opacity duration-300" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent transition-opacity duration-300" />
         </div>
 
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <span className="rounded-full border border-white/25 bg-black/30 px-3 py-1 text-[10px] font-semibold tracking-[0.08em] text-white uppercase backdrop-blur-md">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
+          <span className="truncate rounded-full border border-white/25 bg-black/35 px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-white uppercase backdrop-blur-md sm:px-3 sm:py-1 sm:text-[10px]">
             {cat.tag}
           </span>
-          <span className="rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
+          <span className="hidden rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs sm:inline-flex">
             {cat.countLabel}
           </span>
         </div>
 
-        <div className="relative z-10 pt-10">
-          <h3 className="text-xl leading-snug font-bold tracking-tight text-white break-words sm:text-2xl">
+        <div className="relative z-10 pt-8 sm:pt-10">
+          <h3 className="text-lg leading-snug font-bold tracking-tight text-white break-words sm:text-2xl">
             {cat.name}
           </h3>
-          <p className="mt-1.5 line-clamp-2 text-body-sm text-white/85">{cat.description}</p>
-          <span className="mt-3 inline-flex items-center gap-1.5 text-label-sm font-semibold text-highlight-surface transition-colors group-hover:text-white">
+          <p className="mt-1 line-clamp-2 text-xs text-white/85 sm:mt-1.5 sm:text-body-sm">
+            {cat.description}
+          </p>
+          <span className="mt-2.5 inline-flex items-center gap-1.5 text-label-sm font-semibold text-highlight-surface transition-colors group-hover:text-white sm:mt-3">
             <span>Shop now</span>
             <ArrowRight
               aria-hidden="true"
-              className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+              className="size-3.5 transition-transform duration-300 group-hover:translate-x-1 sm:size-4"
             />
           </span>
         </div>

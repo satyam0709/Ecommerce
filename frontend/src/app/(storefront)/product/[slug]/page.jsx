@@ -594,11 +594,12 @@ export default function ProductDetailPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
               <Button
                 size="lg"
                 disabled={maxStock <= 0 || adding}
-                onClick={() => void handleAddToCart()}
+                onClick={(event) => void handleAddToCart(event)}
+                className="col-span-2 w-full sm:w-auto"
               >
                 <ShoppingBag aria-hidden="true" className="size-4" />
                 {adding ? "Adding…" : "Add to cart"}
@@ -608,6 +609,7 @@ export default function ProductDetailPage() {
                 size="lg"
                 disabled={maxStock <= 0 || adding}
                 onClick={() => void handleBuyNow()}
+                className="w-full sm:w-auto"
               >
                 Buy now
               </Button>
@@ -620,20 +622,21 @@ export default function ProductDetailPage() {
                     ? void removeFromWishlist(product._id)
                     : void addToWishlist(product._id)
                 }
+                className="w-full sm:w-auto"
               >
                 <Heart
                   aria-hidden="true"
                   className={cn("size-4", inWishlist && "fill-current text-danger")}
                 />
-                {inWishlist ? "Saved" : "Save for later"}
+                {inWishlist ? "Saved" : "Save"}
               </Button>
             </div>
           </div>
         </div>
 
-        <div className="mt-16 border-t border-line pt-8">
+        <div className="mt-12 border-t border-line pt-8 sm:mt-16">
           <div
-            className="flex flex-wrap gap-2 border-b border-line"
+            className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] sm:flex-wrap sm:gap-2 [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="Product information"
           >
@@ -649,7 +652,7 @@ export default function ProductDetailPage() {
                 aria-selected={tab === value}
                 onClick={() => setTab(value)}
                 className={cn(
-                  "border-b-2 px-4 py-3 text-label-md transition-colors",
+                  "shrink-0 border-b-2 px-2.5 py-2.5 text-label-sm font-medium whitespace-nowrap transition-colors sm:px-4 sm:py-3 sm:text-label-md",
                   tab === value
                     ? "border-accent text-accent"
                     : "border-transparent text-muted hover:text-ink",
@@ -697,15 +700,15 @@ export default function ProductDetailPage() {
                     key={label}
                     className="flex justify-between gap-4 border-b border-line pb-2 text-body"
                   >
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="text-right text-ink">{value}</dd>
+                    <dt className="shrink-0 text-muted">{label}</dt>
+                    <dd className="min-w-0 truncate text-right text-ink">{value}</dd>
                   </div>
                 ))}
               </dl>
             ) : null}
 
             {tab === "reviews" ? (
-              <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,22rem)]">
+              <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:gap-10">
                 <div className="space-y-4">
                   {reviews.length ? (
                     reviews.map((review) => (
