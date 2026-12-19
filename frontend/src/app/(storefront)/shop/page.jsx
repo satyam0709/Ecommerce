@@ -7,7 +7,7 @@ import { ProductFilters } from "@/components/product/ProductFilters";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { FALLBACK_CATEGORIES, filterFallbackProducts } from "@/data/catalog";
+import { FALLBACK_CATEGORIES, RAW_GALLERY_BY_SLUG, filterFallbackProducts } from "@/data/catalog";
 import { apiList } from "@/lib/api";
 import { cn } from "@/lib/utils/cn";
 function findCategory(nodes, slug, depth = 0) {
@@ -97,8 +97,40 @@ function ShopContent() {
         try {
           const result = await apiList(`/products?${params.toString()}`);
           if (cancelled) return;
-          setProducts(result.items);
-          setPagination({ page: result.page, total: result.total, totalPages: result.totalPages });
+          if (result.items?.length) {
+            const hydrated = result.items.map((item) => ({
+              ...item,
+              images: RAW_GALLERY_BY_SLUG[item.slug] ?? item.images,
+            }));
+            setProducts(hydrated);
+            setPagination({ page: result.page, total: result.total, totalPages: result.totalPages });
+          } else {
+            const fallbackCategorySlug =
+              searchParams.get("category") ||
+              findCategorySlug(
+                categories.length ? categories : FALLBACK_CATEGORIES,
+                searchParams.get("categoryId") ?? searchParams.get("subcategoryId"),
+              );
+            const fallback = filterFallbackProducts({
+              category: fallbackCategorySlug,
+              search: searchParams.get("q") ?? searchParams.get("search"),
+              sort: searchParams.get("sort"),
+              discounted: searchParams.get("discounted"),
+              minPrice: searchParams.get("minPrice"),
+              maxPrice: searchParams.get("maxPrice"),
+              size: searchParams.get("size"),
+              color: searchParams.get("color"),
+              availability: searchParams.get("availability"),
+              page: Number(searchParams.get("page") ?? 1),
+              limit: 12,
+            });
+            setProducts(fallback.items);
+            setPagination({
+              page: fallback.page,
+              total: fallback.total,
+              totalPages: fallback.totalPages,
+            });
+          }
         } catch {
           if (cancelled) return;
           const fallbackCategorySlug =

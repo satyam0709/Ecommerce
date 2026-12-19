@@ -10,6 +10,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { RAW_GALLERY_BY_SLUG, filterFallbackProducts } from "@/data/catalog";
 import { apiGet } from "@/lib/api";
 function SearchContent() {
   const router = useRouter();
@@ -50,9 +51,24 @@ function SearchContent() {
         setLoading(true);
         try {
           const result = await apiGet(`/search?q=${encodeURIComponent(query)}`);
-          if (!cancelled) setData(result);
+          if (cancelled) return;
+          if (result.products?.length) {
+            setData({
+              ...result,
+              products: result.products.map((item) => ({
+                ...item,
+                images: RAW_GALLERY_BY_SLUG[item.slug] ?? item.images,
+              })),
+            });
+          } else {
+            const fallback = filterFallbackProducts({ search: query, limit: 24 });
+            setData({ ...result, products: fallback.items });
+          }
         } catch {
-          if (!cancelled) setData({});
+          if (!cancelled) {
+            const fallback = filterFallbackProducts({ search: query, limit: 24 });
+            setData({ products: fallback.items });
+          }
         } finally {
           if (!cancelled) setLoading(false);
         }

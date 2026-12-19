@@ -7,8 +7,7 @@ import { useMemo, useState } from "react";
 import BlurText from "@/components/BlurText";
 import { ProductCard, ProductCardSkeleton } from "@/components/product/ProductCard";
 import { Container } from "@/components/ui/Container";
-import { RAW_STUDIO_PRODUCTS } from "@/data/catalog";
-import { MOCK_TRENDING_PRODUCTS } from "@/data/homeShowcase";
+import { RAW_GALLERY_BY_SLUG, RAW_STUDIO_PRODUCTS } from "@/data/catalog";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 
@@ -40,11 +39,14 @@ export function TrendingProducts({ products = [], loading = false }) {
   const mergedProducts = useMemo(() => {
     const seen = new Set();
     const list = [];
-    for (const item of [...products, ...RAW_STUDIO_PRODUCTS, ...MOCK_TRENDING_PRODUCTS]) {
+    for (const item of [...products, ...RAW_STUDIO_PRODUCTS]) {
       const key = item?.slug || item?._id;
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      list.push(item);
+      list.push({
+        ...item,
+        images: RAW_GALLERY_BY_SLUG[item.slug] ?? item.images,
+      });
     }
     return list;
   }, [products]);

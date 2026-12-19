@@ -15,473 +15,745 @@ const CATEGORY_TREE = {
   Accessories: ["Bags", "Belts", "Caps", "Other Accessories"],
 };
 const PRODUCTS = [
-  // MEN'S COLLECTION
   {
-    name: "Indigo Oxford Button-Down Shirt",
-    sku: "MN-SH-001",
-    price: 1699,
-    discounted: 1299,
-    category: "Shirts",
-    brand: "Loom & Line",
-    images: ["/images/products/men/1024x904-Men-OxfordShirt-Indigo-251020_800x720.webp"],
-    shortDescription: "Tailored indigo oxford shirt crafted from breathable 100% cotton.",
-    description:
-      "<p>Our Indigo Oxford Button-Down Shirt combines classic tailoring with all-day comfort. Woven from heavyweight combed cotton with a soft garment wash, it pairs effortlessly with chinos or denim.</p>",
-  },
-  {
-    name: "Army Double-Cloth Short Sleeve Shirt",
-    sku: "MN-SH-002",
-    price: 1599,
-    discounted: 1199,
-    category: "Shirts",
-    brand: "MCS",
-    images: [
-      "/images/products/men/corridor-nyc-designer-Army-Double-Cloth-Short-Sleeve-Shirt.webp",
+    "name": "Sandstone Fleece Hoodie",
+    "slug": "sandstone-fleece-hoodie",
+    "sku": "LL-ME-02",
+    "price": 3799,
+    "discounted": 3199,
+    "category": "Men",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/men/Beige_hoodie_wear.png",
+      "/raw/men/Beige_hoodie_front.png",
+      "/raw/men/Beige_hoodie_back.png"
     ],
-    shortDescription:
-      "Textured army-green double-cloth short sleeve shirt for warm-weather layering.",
-    description:
-      "<p>Designed with a relaxed camp-inspired silhouette, this double-cloth short sleeve shirt offers rich texture and breathable comfort for casual weekends.</p>",
-  },
-  {
-    name: "Classic White Crewneck T-Shirt",
-    sku: "MN-TS-003",
-    price: 799,
-    discounted: 549,
-    category: "T-Shirts",
-    brand: "Loom & Line",
-    images: [
-      "/images/products/men/simple-white-t-shirt-on-soft-blue-background-ai-generative-free-photo.jpg",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
     ],
-    shortDescription: "Essential heavyweight organic cotton crewneck tee in crisp white.",
-    description:
-      "<p>A wardrobe staple cut from 220 GSM organic cotton jersey. Pre-shrunk with a reinforced ribbed collar that holds its shape wash after wash.</p>",
+    "color": "Sandstone",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Men",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Sandstone Fleece Hoodie from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Men Modular Wardrobe series, the Sandstone Fleece Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Minimalist Everyday Men's Tee",
-    sku: "MN-TS-004",
-    price: 749,
-    discounted: 499,
-    category: "T-Shirts",
-    brand: "Loom & Line",
-    images: ["/images/products/men/tshirt.webp"],
-    shortDescription: "Soft-touch everyday cotton t-shirt with a clean modern fit.",
-    description:
-      "<p>Crafted for effortless daily wear, this breathable cotton tee features a tailored shoulder seam and smooth finish.</p>",
+    "name": "Oatmeal Linen Shirt",
+    "slug": "oatmeal-linen-shirt",
+    "sku": "LL-ME-01",
+    "price": 2999,
+    "discounted": 2499,
+    "category": "Men",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/men/Beigeshirt_wear.png",
+      "/raw/men/Beigeshirt_front.png",
+      "/raw/men/Beigeshirt_back.png"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "color": "Oatmeal",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Men",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Oatmeal Linen Shirt from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Men Modular Wardrobe series, the Oatmeal Linen Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Essential Pullover Hoodie",
-    sku: "MN-JK-005",
-    price: 1999,
-    discounted: 1499,
-    category: "Jackets",
-    brand: "Modella",
-    images: ["/images/products/men/white-hoodie-mockup-on-a-hanger-photo.jpg"],
-    shortDescription: "Cozy brushed-fleece white hoodie with structured hood and kangaroo pocket.",
-    description:
-      "<p>Made from ultra-soft cotton-blend fleece, this minimalist white hoodie delivers warmth without bulk. Ideal for layering across seasons.</p>",
+    "name": "Signature Black Bomber",
+    "slug": "signature-black-bomber",
+    "sku": "LL-MN-BB02",
+    "price": 5999,
+    "discounted": 4999,
+    "category": "Men",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/men/black_jacket_wear.png",
+      "/raw/men/black_jacket_front.png",
+      "/raw/men/black_jacket_back.png"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "color": "Black",
+    "isFeatured": true,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Hero Edit",
+      "Bomber",
+      "Signature"
+    ],
+    "shortDescription": "Streamlined matte-black bomber jacket with weather-resistant shell and structured rib trims.",
+    "description": "<p>Our Signature Black Bomber refines the classic flight silhouette with a clean minimalist front, smooth two-way metal zip, and a subtly cropped waist that layers cleanly over tees and knitwear.</p><p>Water-repellent recycled matte shell lined with quilted breathable satin.</p>"
   },
   {
-    name: "Structured Men's Utility Jacket",
-    sku: "MN-JK-006",
-    price: 2899,
-    discounted: 2199,
-    category: "Jackets",
-    brand: "MCS",
-    images: ["/images/products/men/jacket.webp"],
-    shortDescription: "Weather-ready structured utility jacket with clean front placket.",
-    description:
-      "<p>Built for transitional weather, this men's utility jacket features durable woven cotton twill, reinforced stitching, and deep functional pockets.</p>",
+    "name": "Olive Utility Jacket",
+    "slug": "olive-utility-jacket",
+    "sku": "LL-MN-OU01",
+    "price": 5499,
+    "discounted": 4499,
+    "category": "Men",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/men/olive_jacket_wear.png",
+      "/raw/men/olive_jacket_front.png",
+      "/raw/men/olive_jacket_back.png"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "color": "Olive",
+    "isFeatured": true,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Hero Edit",
+      "Outerwear",
+      "Cotton Twill"
+    ],
+    "shortDescription": "Structured olive cotton-twill utility jacket engineered for transitional weather and daily movement.",
+    "description": "<p>Cut from heavyweight garment-dyed organic cotton twill, the Olive Utility Jacket balances rugged field-jacket utility with refined tailored lines.</p><p>Features concealed storm placket, four gusseted utility pockets, adjustable button cuffs, and breathable cotton poplin lining.</p>"
   },
   {
-    name: "Slim Fit Men's Denim Jeans",
-    sku: "MN-JN-007",
-    price: 1899,
-    discounted: 1399,
-    category: "Jeans",
-    brand: "Denim Co",
-    images: ["/images/products/men/jeans.webp"],
-    shortDescription: "Classic slim-fit stretch denim jeans with subtle vintage wash.",
-    description:
-      "<p>Cut with a modern tapered leg and a hint of elastane for unrestricted movement. Finished with sturdy brass hardware.</p>",
+    "name": "Tailored Wool Overcoat",
+    "slug": "tailored-wool-overcoat",
+    "sku": "LL-ME-05",
+    "price": 9599,
+    "discounted": 7999,
+    "category": "Men",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/men/Overcoat_wear.png",
+      "/raw/men/Overcoat_front.png",
+      "/raw/men/Overcoat_back.png"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "color": "Natural",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Men",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Tailored Wool Overcoat from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Men Modular Wardrobe series, the Tailored Wool Overcoat is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Tailored Men's Chino Trousers",
-    sku: "MN-TR-008",
-    price: 1799,
-    discounted: 1299,
-    category: "Trousers",
-    brand: "MCS",
-    images: ["/images/products/men/pant.webp"],
-    shortDescription: "Versatile slim-tapered chino trousers in breathable stretch twill.",
-    description:
-      "<p>From office hours to evening plans, these tailored chinos offer a sharp silhouette and comfortable stretch cotton-twill construction.</p>",
+    "name": "Slate Blue Knit",
+    "slug": "slate-blue-knit",
+    "sku": "LL-ME-06",
+    "price": 4199,
+    "discounted": 3499,
+    "category": "Men",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/men/sweater_blue_wear.png",
+      "/raw/men/sweater_blue_front.png",
+      "/raw/men/sweater_blue_back.png"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "color": "Blue",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Men",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Slate Blue Knit from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Men Modular Wardrobe series, the Slate Blue Knit is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Heritage Casual Men's Shirt",
-    sku: "MN-SH-009",
-    price: 1399,
-    discounted: 999,
-    category: "Shirts",
-    brand: "Loom & Line",
-    images: ["/images/products/men/2-8.jpg"],
-    shortDescription: "Relaxed-fit casual button-up shirt in soft washed cotton.",
-    description:
-      "<p>Effortlessly styled for everyday wear, this heritage casual shirt features a neat collar and breathable weave.</p>",
+    "name": "Sculpted Studio Shirt",
+    "slug": "sculpted-studio-shirt",
+    "sku": "LL-WO-01",
+    "price": 2999,
+    "discounted": 2499,
+    "category": "Women",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/women/back_ghost_women_wear.png",
+      "/raw/women/back_ghost_women_front.png",
+      "/raw/women/back_ghost_women_back.png"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L"
+    ],
+    "color": "Natural",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Women",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Sculpted Studio Shirt from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Women Modular Wardrobe series, the Sculpted Studio Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Urban Streetwear Men's Top",
-    sku: "MN-TS-010",
-    price: 999,
-    discounted: 749,
-    category: "T-Shirts",
-    brand: "Monarch",
-    images: ["/images/products/men/51rkKPruYvL.jpg"],
-    shortDescription: "Contemporary men's casual top with a relaxed everyday drape.",
-    description:
-      "<p>Designed for modern street style, this piece pairs a comfortable cut with durable, easy-care cotton fabric.</p>",
+    "name": "Warm Sand Knit",
+    "slug": "warm-sand-knit",
+    "sku": "LL-WO-02",
+    "price": 3199,
+    "discounted": 2699,
+    "category": "Women",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/women/beige_swet_wear.png",
+      "/raw/women/beige_swet_front.png",
+      "/raw/women/beigt_swet_back.png"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L"
+    ],
+    "color": "Sand",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Women",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Warm Sand Knit from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Women Modular Wardrobe series, the Warm Sand Knit is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Smart Casual Men's Polo & Tee",
-    sku: "MN-TS-011",
-    price: 1199,
-    discounted: 899,
-    category: "T-Shirts",
-    brand: "MCS",
-    images: ["/images/products/men/download.webp"],
-    shortDescription: "Refined smart-casual men's top suitable for work or weekend.",
-    description:
-      "<p>A versatile addition to any rotation, offering a clean neckline and breathable knit construction.</p>",
+    "name": "Structured Blazer",
+    "slug": "structured-blazer",
+    "sku": "LL-WM-BZ04",
+    "price": 5299,
+    "discounted": 4299,
+    "category": "Women",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/women/Blazer_wear.png",
+      "/raw/women/Blazer_front.png",
+      "/raw/women/Blazer_back.png"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L"
+    ],
+    "color": "Charcoal",
+    "isFeatured": true,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Hero Edit",
+      "Tailoring",
+      "Women"
+    ],
+    "shortDescription": "Tailored single-breasted blazer with soft shoulder architecture and breathable studio drape.",
+    "description": "<p>Cut for sharp proportion without stiffness, the Structured Blazer transitions effortlessly from studio workdays to evening outings.</p><p>Woven in a crease-resistant wool-cotton blend with clean notch lapels and internal welt pocket.</p>"
   },
   {
-    name: "Classic Men's Everyday Shirt",
-    sku: "MN-SH-012",
-    price: 1499,
-    discounted: 1099,
-    category: "Shirts",
-    brand: "Loom & Line",
-    images: ["/images/products/men/download-1.webp"],
-    shortDescription: "Crisp everyday men's shirt with tailored cuffs and hem.",
-    description:
-      "<p>Woven for breathability and structure, this classic shirt transitions seamlessly from desk to dinner.</p>",
+    "name": "Atelier Long Coat",
+    "slug": "atelier-long-coat",
+    "sku": "OUTFIT-WOMEN-LONG-COAT",
+    "price": 6599,
+    "discounted": 5499,
+    "category": "Women",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/women/coat_wear_women.png",
+      "/raw/women/Coat_front_women.png",
+      "/raw/women/coat_back_women.png"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L"
+    ],
+    "color": "Natural",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Women",
+      "Everyday Essentials"
+    ],
+    "shortDescription": "Atelier Long Coat tailored in breathable natural fibres for effortless everyday rotation.",
+    "description": "<p>Atelier Long Coat blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>"
   },
   {
-    name: "Relaxed Fit Men's Loungewear",
-    sku: "MN-TS-013",
-    price: 1099,
-    discounted: 799,
-    category: "T-Shirts",
-    brand: "Modella",
-    images: ["/images/products/men/download-2.webp"],
-    shortDescription: "Ultra-comfortable relaxed-fit men's top for off-duty days.",
-    description:
-      "<p>Soft-washed jersey meets a roomy silhouette for maximum comfort at home or on the move.</p>",
+    "name": "Relaxed Crew Tee",
+    "slug": "relaxed-crew-tee",
+    "sku": "LL-WO-05",
+    "price": 1799,
+    "discounted": 1499,
+    "category": "Women",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/women/Half_tshirt_wear.png",
+      "/raw/women/Half_tshirt_front.png",
+      "/raw/women/Half_thsirt_back.png"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L"
+    ],
+    "color": "Natural",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Women",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Relaxed Crew Tee from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Women Modular Wardrobe series, the Relaxed Crew Tee is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Tailored Men's Formal Shirt",
-    sku: "MN-SH-014",
-    price: 1699,
-    discounted: 1249,
-    category: "Shirts",
-    brand: "Monarch",
-    images: ["/images/products/men/istockphoto-934211686-612x612.jpg"],
-    shortDescription: "Sharp tailored men's shirt with a smooth, wrinkle-resistant finish.",
-    description:
-      "<p>Crafted for polished occasions, featuring a structured collar and clean button placket.</p>",
+    "name": "Crisp Poplin Shirt",
+    "slug": "crisp-poplin-shirt",
+    "sku": "LL-WO-06",
+    "price": 2799,
+    "discounted": 2299,
+    "category": "Women",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/women/shirt_wear.png",
+      "/raw/women/Shirt_front.png",
+      "/raw/women/Shirt_back.png"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L"
+    ],
+    "color": "Natural",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Women",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Crisp Poplin Shirt from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Women Modular Wardrobe series, the Crisp Poplin Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Modern Men's Casual Layer",
-    sku: "MN-JK-015",
-    price: 2199,
-    discounted: 1699,
-    category: "Jackets",
-    brand: "Denim Co",
-    images: ["/images/products/men/OIP.webp"],
-    shortDescription: "Lightweight men's casual outer layer for year-round styling.",
-    description:
-      "<p>Easy to throw over any tee or shirt, this modern layer adds instant structure to casual outfits.</p>",
+    "name": "Indigo Denim Jacket",
+    "slug": "indigo-denim-jacket",
+    "sku": "LL-BY-DJ05",
+    "price": 2399,
+    "discounted": 1899,
+    "category": "Boys",
+    "brand": "Denim Co",
+    "images": [
+      "/raw/boy/Denim_jacket_wear.png",
+      "/raw/boy/Denim_jacket_front.png",
+      "/raw/boy/Denim_jacket_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Indigo",
+    "isFeatured": true,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Hero Edit",
+      "Denim",
+      "Boys"
+    ],
+    "shortDescription": "Classic indigo washed denim jacket built with stretch comfort and antique brass hardware.",
+    "description": "<p>A timeless layering staple for active days, washed for immediate softness while keeping crisp seam structure and twin flap chest pockets.</p><p>Crafted in mid-weight cotton stretch denim for unrestricted movement.</p>"
   },
   {
-    name: "Signature Men's Knit Top",
-    sku: "MN-TS-016",
-    price: 1299,
-    discounted: 949,
-    category: "T-Shirts",
-    brand: "Loom & Line",
-    images: ["/images/products/men/th.webp"],
-    shortDescription: "Fine-knit men's top with a soft handfeel and clean silhouette.",
-    description:
-      "<p>Breathable knitwear designed for effortless layering under jackets or wearing solo.</p>",
-  },
-
-  // WOMEN'S COLLECTION
-  {
-    name: "Editorial Draped Women's Dress",
-    sku: "WM-DR-017",
-    price: 2299,
-    discounted: 1799,
-    category: "Dresses",
-    brand: "Modella",
-    images: ["/images/products/women/pexels-arina-dmitrieva-66352626-14440412.jpg"],
-    shortDescription: "Flowing editorial women's dress with an effortless, flattering drape.",
-    description:
-      "<p>Designed to move gracefully, this women's dress features a refined silhouette crafted from lightweight, breathable fabric.</p>",
-  },
-  {
-    name: "Minimalist Women's Poplin Shirt",
-    sku: "WM-TP-018",
-    price: 1499,
-    discounted: 1099,
-    category: "Tops",
-    brand: "Loom & Line",
-    images: ["/images/products/women/pexels-izafi-18600910.jpg"],
-    shortDescription: "Crisp modern women's top with clean lines and relaxed tailoring.",
-    description:
-      "<p>A versatile wardrobe foundation that pairs effortlessly with high-waisted trousers, denim, or skirts.</p>",
+    "name": "Forest Bomber Jacket",
+    "slug": "forest-bomber-jacket",
+    "sku": "OUTFIT-BOYS-GREEN-BOMBER",
+    "price": 2399,
+    "discounted": 1999,
+    "category": "Boys",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/boy/Green_bomber_jacket_wear.png",
+      "/raw/boy/Green_bomber_jacket_front.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Forest",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Boys",
+      "Everyday Essentials"
+    ],
+    "shortDescription": "Forest Bomber Jacket tailored in breathable natural fibres for effortless everyday rotation.",
+    "description": "<p>Forest Bomber Jacket blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>"
   },
   {
-    name: "Artisanal Women's Kurti",
-    sku: "WM-KT-019",
-    price: 1599,
-    discounted: 1199,
-    category: "Kurtis",
-    brand: "Ram Swaroop",
-    images: ["/images/products/women/pexels-maghfira-deandra-44055986-7417471.jpg"],
-    shortDescription: "Graceful women's kurti crafted from soft, breathable cotton.",
-    description:
-      "<p>Blending traditional elegance with modern comfort, this kurti is ideal for both everyday wear and festive gatherings.</p>",
+    "name": "Heather Grey Hoodie",
+    "slug": "heather-grey-hoodie",
+    "sku": "LL-BO-03",
+    "price": 1799,
+    "discounted": 1499,
+    "category": "Boys",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/boy/grey_hoodie_wear.png",
+      "/raw/boy/grey_hoodie_front.png",
+      "/raw/boy/grey_hoodie_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Grey",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Boys",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Heather Grey Hoodie from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Boys Modular Wardrobe series, the Heather Grey Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Contemporary Women's Midi Dress",
-    sku: "WM-DR-020",
-    price: 2499,
-    discounted: 1899,
-    category: "Dresses",
-    brand: "Monarch",
-    images: ["/images/products/women/pexels-mart-production-9558711.jpg"],
-    shortDescription: "Chic contemporary midi dress with a tailored waist and fluid hem.",
-    description:
-      "<p>Elevated yet effortless, this midi dress transitions smoothly from daytime meetings to evening dinners.</p>",
+    "name": "Mustard Fleece Pullover",
+    "slug": "mustard-fleece-pullover",
+    "sku": "LL-BO-04",
+    "price": 1899,
+    "discounted": 1599,
+    "category": "Boys",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/boy/mustard_wear.png",
+      "/raw/boy/mustard_front.png",
+      "/raw/boy/mustard_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Mustard",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Boys",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Mustard Fleece Pullover from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Boys Modular Wardrobe series, the Mustard Fleece Pullover is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Tailored Women's Studio Top",
-    sku: "WM-TP-021",
-    price: 1399,
-    discounted: 999,
-    category: "Tops",
-    brand: "Modella",
-    images: ["/images/products/women/pexels-nguyendesigner-17293344.jpg"],
-    shortDescription: "Refined women's studio top with a soft drape and modern neckline.",
-    description:
-      "<p>Crafted from smooth, breathable fabric for a polished look that stays comfortable all day.</p>",
+    "name": "Navy Crew Sweatshirt",
+    "slug": "navy-crew-sweatshirt",
+    "sku": "LL-BO-05",
+    "price": 1699,
+    "discounted": 1399,
+    "category": "Boys",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/boy/navy_sweatshirt_wear.png",
+      "/raw/boy/navy_sweatshirt_front.png",
+      "/raw/boy/navy_sweatshirt_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Navy",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Boys",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Navy Crew Sweatshirt from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Boys Modular Wardrobe series, the Navy Crew Sweatshirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Women's Classic Tailored Jacket",
-    sku: "WM-JK-022",
-    price: 2799,
-    discounted: 2149,
-    category: "Tops",
-    brand: "Monarch",
-    images: ["/images/products/women/jacket.webp"],
-    shortDescription: "Structured women's jacket designed for effortless layering.",
-    description:
-      "<p>A timeless outerwear piece with clean lapels and a tailored fit that sharpens any outfit.</p>",
+    "name": "Ochre Parka Jacket",
+    "slug": "ochre-parka-jacket",
+    "sku": "LL-BO-06",
+    "price": 2599,
+    "discounted": 2199,
+    "category": "Boys",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/boy/yellow_jacket_wear.png",
+      "/raw/boy/yellow_jacket_front.png",
+      "/raw/boy/yellow_jacket_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Ochre",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Boys",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Ochre Parka Jacket from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Boys Modular Wardrobe series, the Ochre Parka Jacket is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Women's High-Rise Denim Jeans",
-    sku: "WM-JN-023",
-    price: 1999,
-    discounted: 1499,
-    category: "Jeans",
-    brand: "Denim Co",
-    images: ["/images/products/women/jeans.webp"],
-    shortDescription: "Flattering high-rise women's jeans in comfortable stretch denim.",
-    description:
-      "<p>Designed to hold their shape while offering all-day flexibility, these high-rise jeans are an everyday essential.</p>",
+    "name": "Cream Bomber Jacket",
+    "slug": "cream-bomber-jacket",
+    "sku": "LL-GR-CB03",
+    "price": 2499,
+    "discounted": 1999,
+    "category": "Girls",
+    "brand": "Modella",
+    "images": [
+      "/raw/girl/Cream_bomber_jacket_wear.png",
+      "/raw/girl/Cream_bomber_jacket_front.png",
+      "/raw/girl/Cream_bomber_jacket_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Cream",
+    "isFeatured": true,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Hero Edit",
+      "Girls",
+      "Outerwear"
+    ],
+    "shortDescription": "Soft cream padded bomber crafted for lightweight warmth, easy movement, and crisp everyday style.",
+    "description": "<p>Designed in warm ivory cream with tonal ribbed collar and cuffs, this cozy girls' bomber layers effortlessly over dresses, sweaters, and tees.</p><p>Soft brushed cotton inner lining and durable snag-free zip closure.</p>"
   },
   {
-    name: "Women's Crisp Button-Up Shirt",
-    sku: "WM-TP-024",
-    price: 1499,
-    discounted: 1149,
-    category: "Tops",
-    brand: "Loom & Line",
-    images: ["/images/products/women/shirt.webp"],
-    shortDescription: "Classic women's button-up shirt in breathable woven cotton.",
-    description:
-      "<p>Crisp, versatile, and endlessly wearable—tuck it into tailored trousers or wear it relaxed over denim.</p>",
+    "name": "Sage Quilted Gilet",
+    "slug": "sage-quilted-gilet",
+    "sku": "LL-GI-02",
+    "price": 1999,
+    "discounted": 1699,
+    "category": "Girls",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/girl/green_halfjacket_wear.png",
+      "/raw/girl/green_halfjacket_front.png",
+      "/raw/girl/green_halfjacket_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Sage",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Girls",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Sage Quilted Gilet from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Girls Modular Wardrobe series, the Sage Quilted Gilet is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Women's Relaxed Linen-Blend Shirt",
-    sku: "WM-TP-025",
-    price: 1599,
-    discounted: 1199,
-    category: "Tops",
-    brand: "Loom & Line",
-    images: ["/images/products/women/shirt-2.webp"],
-    shortDescription: "Breezy relaxed-fit women's shirt for warm-weather sophistication.",
-    description:
-      "<p>Lightweight and airy, this relaxed shirt brings effortless polish to your everyday wardrobe.</p>",
+    "name": "Rose Fleece Hoodie",
+    "slug": "rose-fleece-hoodie",
+    "sku": "LL-GI-03",
+    "price": 1799,
+    "discounted": 1499,
+    "category": "Girls",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/girl/pink_hoodie_wear.png",
+      "/raw/girl/pink_hoodie_front.png",
+      "/raw/girl/pink_hoodie_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Rose",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Girls",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Rose Fleece Hoodie from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Girls Modular Wardrobe series, the Rose Fleece Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Women's Signature Evening Top",
-    sku: "WM-TP-026",
-    price: 1699,
-    discounted: 1249,
-    category: "Tops",
-    brand: "Modella",
-    images: ["/images/products/women/top-2.webp"],
-    shortDescription: "Elegant women's top with a refined silhouette for day-to-night wear.",
-    description:
-      "<p>Thoughtfully cut for a flattering fit, this signature top pairs beautifully with statement accessories.</p>",
-  },
-
-  // GIRLS' COLLECTION (Kids -> Girls)
-  {
-    name: "Girls' Floral Party Frock",
-    sku: "GR-FR-027",
-    price: 1199,
-    discounted: 899,
-    category: "Girls",
-    brand: "Modella",
-    images: ["/images/products/girl/frock.webp"],
-    shortDescription: "Charming girls' frock with a comfortable cotton lining and flared skirt.",
-    description:
-      "<p>Made for twirling and celebrations, this girls' frock combines soft, skin-friendly cotton with a playful silhouette.</p>",
-  },
-  {
-    name: "Girls' Everyday Half-Sleeve T-Shirt",
-    sku: "GR-HT-028",
-    price: 599,
-    discounted: 429,
-    category: "Girls",
-    brand: "Loom & Line",
-    images: ["/images/products/girl/half-tshirt.webp"],
-    shortDescription: "Soft cotton half-sleeve t-shirt for girls, built for active play.",
-    description:
-      "<p>Breathable, gentle on skin, and easy to wash—this everyday half-sleeve tee keeps up with every adventure.</p>",
+    "name": "Blush Ribbed Sweater",
+    "slug": "blush-ribbed-sweater",
+    "sku": "LL-GI-04",
+    "price": 1899,
+    "discounted": 1599,
+    "category": "Girls",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/girl/Pink_swet_wear.png",
+      "/raw/girl/Pink_swet_front.png",
+      "/raw/girl/Pink_swet_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Blush",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": false,
+    "tags": [
+      "Modular Wardrobe",
+      "Girls",
+      "Studio Tailoring"
+    ],
+    "shortDescription": "Blush Ribbed Sweater from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
+    "description": "<p>Part of the Girls Modular Wardrobe series, the Blush Ribbed Sweater is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
   },
   {
-    name: "Girls' Cozy Hooded Jacket",
-    sku: "GR-JK-029",
-    price: 1499,
-    discounted: 1099,
-    category: "Girls",
-    brand: "Modella",
-    images: ["/images/products/girl/jacket.webp"],
-    shortDescription: "Warm and lightweight girls' jacket for breezy days.",
-    description:
-      "<p>Designed with a soft inner lining and smooth zipper closure to keep her cozy and comfortable outdoors.</p>",
+    "name": "Sunbeam Longline Coat",
+    "slug": "sunbeam-longline-coat",
+    "sku": "OUTFIT-GIRLS-YELLOW-LONGJACKET",
+    "price": 2799,
+    "discounted": 2299,
+    "category": "Girls",
+    "brand": "Loom & Line",
+    "images": [
+      "/raw/girl/yellow_longjacket_wear.png",
+      "/raw/girl/yellow_longjacket_front.png",
+      "/raw/girl/yellow_longjacket_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Sunbeam",
+    "isFeatured": false,
+    "isNewArrival": false,
+    "isBestSeller": true,
+    "tags": [
+      "Girls",
+      "Everyday Essentials"
+    ],
+    "shortDescription": "Sunbeam Longline Coat tailored in breathable natural fibres for effortless everyday rotation.",
+    "description": "<p>Sunbeam Longline Coat blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>"
   },
   {
-    name: "Girls' Quilted Winter Jacket",
-    sku: "GR-JK-030",
-    price: 1699,
-    discounted: 1249,
-    category: "Girls",
-    brand: "Monarch",
-    images: ["/images/products/girl/jacket-2.webp"],
-    shortDescription: "Stylish quilted girls' jacket offering warmth without heavy bulk.",
-    description:
-      "<p>Padded for extra warmth with a neat, comfortable fit that layers easily over sweaters and tees.</p>",
-  },
-  {
-    name: "Girls' Stretch Denim Jeans",
-    sku: "GR-JN-031",
-    price: 1099,
-    discounted: 799,
-    category: "Girls",
-    brand: "Denim Co",
-    images: ["/images/products/girl/jeans.webp"],
-    shortDescription: "Durable stretch-denim jeans for girls with an adjustable waistband.",
-    description: "<p>Crafted from soft, flexible denim so she can move freely all day long.</p>",
-  },
-  {
-    name: "Girls' Classic Cotton T-Shirt",
-    sku: "GR-TS-032",
-    price: 549,
-    discounted: 399,
-    category: "Girls",
-    brand: "Loom & Line",
-    images: ["/images/products/girl/tshirt.webp"],
-    shortDescription: "Breathable 100% cotton girls' t-shirt in a comfortable regular fit.",
-    description:
-      "<p>An essential everyday tee for girls, made from combed cotton for lasting softness.</p>",
-  },
-
-  // BOYS' / KIDS' COLLECTION (Kids -> Boys)
-  {
-    name: "Boys' All-Weather Bomber Jacket",
-    sku: "KD-JK-033",
-    price: 1499,
-    discounted: 1099,
-    category: "Boys",
-    brand: "MCS",
-    images: ["/images/products/kid/jacket.webp"],
-    shortDescription: "Durable boys' bomber jacket with ribbed cuffs and warm lining.",
-    description:
-      "<p>Built for school days and weekend outings, this boys' jacket offers wind resistance and easy-zip comfort.</p>",
-  },
-  {
-    name: "Boys' Puffer Layering Jacket",
-    sku: "KD-JK-034",
-    price: 1699,
-    discounted: 1249,
-    category: "Boys",
-    brand: "Monarch",
-    images: ["/images/products/kid/jacket-2.webp"],
-    shortDescription: "Insulated boys' puffer jacket for crisp mornings and chilly evenings.",
-    description:
-      "<p>Lightweight insulation keeps him warm without restricting movement during play.</p>",
-  },
-  {
-    name: "Boys' Rugged Denim Jeans",
-    sku: "KD-JN-035",
-    price: 1099,
-    discounted: 799,
-    category: "Boys",
-    brand: "Denim Co",
-    images: ["/images/products/kid/jeans.avif"],
-    shortDescription: "Sturdy boys' denim jeans with reinforced knees and stretch comfort.",
-    description:
-      "<p>Made to handle active days, these boys' jeans pair classic five-pocket styling with soft stretch denim.</p>",
-  },
-  {
-    name: "Boys' Smart Casual Shirt",
-    sku: "KD-SH-036",
-    price: 999,
-    discounted: 749,
-    category: "Boys",
-    brand: "Loom & Line",
-    images: ["/images/products/kid/shirt.webp"],
-    shortDescription: "Crisp cotton button-down shirt for boys, ideal for family occasions.",
-    description:
-      "<p>Soft-washed cotton keeps him comfortable while looking sharp for parties, school events, and outings.</p>",
-  },
-  {
-    name: "Boys' Everyday Crewneck T-Shirt",
-    sku: "KD-TS-037",
-    price: 499,
-    discounted: 349,
-    category: "Boys",
-    brand: "Loom & Line",
-    images: ["/images/products/kid/tshirt.webp"],
-    shortDescription: "Soft, breathable cotton t-shirt for boys in a classic crewneck cut.",
-    description:
-      "<p>Lightweight jersey knit that stays soft and comfortable from morning to bedtime.</p>",
-  },
-  {
-    name: "Boys' Weekend Casual Outfit Set",
-    sku: "KD-ST-038",
-    price: 1299,
-    discounted: 949,
-    category: "Boys",
-    brand: "Modella",
-    images: ["/images/products/kid/shirt.webp", "/images/products/kid/jacket.webp"],
-    shortDescription: "Coordinated boys' casual outfit crafted from soft cotton-blend fabric.",
-    description:
-      "<p>Easy to wear and built for play, this boys' weekend set delivers effortless style and all-day comfort.</p>",
-  },
+    "name": "Girls' Vintage Denim Jacket",
+    "slug": "girls-vintage-denim-jacket",
+    "sku": "LL-GR-DJ06",
+    "price": 2399,
+    "discounted": 1899,
+    "category": "Girls",
+    "brand": "Denim Co",
+    "images": [
+      "/raw/girl/Denim_jacket_front.png",
+      "/raw/girl/Denim_jacket_back.png"
+    ],
+    "sizes": [
+      "4Y",
+      "6Y",
+      "8Y",
+      "10Y"
+    ],
+    "color": "Indigo",
+    "isFeatured": false,
+    "isNewArrival": true,
+    "isBestSeller": true,
+    "tags": [
+      "Modular Wardrobe",
+      "Girls",
+      "Denim"
+    ],
+    "shortDescription": "Enzyme-washed indigo cotton denim jacket tailored with contrast topstitching and soft comfort.",
+    "description": "<p>Cut from breathable mid-weight cotton denim with a subtle stretch finish, this girls' jacket layers effortlessly over floral dresses and knitwear.</p><p>Detailed with brushed metal shank buttons, twin chest flap pockets, and reinforced bar-tack seams.</p>"
+  }
 ];
 export async function seedDemoData(adminEmail, adminPassword) {
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
@@ -604,51 +876,51 @@ export async function seedDemoData(adminEmail, adminPassword) {
     brandIds.set(brandName, String(brand._id));
   }
   for (const [index, item] of PRODUCTS.entries()) {
-    const slug = slugify(item.name);
+    const slug = item.slug || slugify(item.name);
     const categoryId = categoryIds.get(item.category);
     const parentName = Object.entries(CATEGORY_TREE).find(([, children]) =>
       children.includes(item.category),
     )?.[0];
-    const subcategoryId = parentName ? categoryIds.get(parentName) : undefined;
-    const variants = ["S", "M", "L", "XL"].flatMap((size) =>
-      ["Black", "White"].map((color) => ({
-        size,
-        color,
-        sku: `${item.sku}-${size}-${color[0]}`,
-        stock: 10 + ((size.charCodeAt(0) + color.length + index) % 15),
-        price: item.discounted,
-        images: [],
-        isEnabled: true,
-      })),
-    );
+    const subcategoryId = parentName ? categoryIds.get(parentName) : categoryId;
+    const sizeList = item.sizes?.length ? item.sizes : ["S", "M", "L", "XL"];
+    const color = item.color || "Natural";
+    const variants = sizeList.map((size) => ({
+      size,
+      color,
+      sku: `${item.sku}-${size}`,
+      stock: 10 + ((size.charCodeAt(0) + color.length + index) % 15),
+      price: item.discounted,
+      images: [],
+      isEnabled: true,
+    }));
     await Product.updateOne(
       { slug },
       {
         $set: {
-          images: item.images ?? [],
-          shortDescription: item.shortDescription ?? `${item.name} — premium quality clothing.`,
-          description:
-            item.description ??
-            `<p>${item.name} is crafted from breathable fabric for all-day comfort. A versatile addition to your wardrobe.</p>`,
-          isFeatured: index % 4 === 0,
-          isNewArrival: index % 2 === 0,
-          isBestSeller: index % 3 === 0,
-        },
-        $setOnInsert: {
           name: item.name,
-          slug,
-          sku: item.sku,
           categoryId,
           subcategoryId,
           brandId: brandIds.get(item.brand),
           regularPrice: item.price,
           discountedPrice: item.discounted,
-          tags: ["featured", "new", "clothing"],
+          images: item.images ?? [],
+          shortDescription: item.shortDescription ?? `${item.name} — premium quality clothing.`,
+          description:
+            item.description ??
+            `<p>${item.name} is crafted from breathable fabric for all-day comfort. A versatile addition to your wardrobe.</p>`,
+          tags: item.tags?.length ? item.tags : ["featured", "new", "clothing"],
+          isFeatured: Boolean(item.isFeatured),
+          isNewArrival: Boolean(item.isNewArrival),
+          isBestSeller: Boolean(item.isBestSeller),
           isActive: true,
           status: "published",
-          hasVariants: true,
           variants,
           stock: variants.reduce((sum, variant) => sum + variant.stock, 0),
+        },
+        $setOnInsert: {
+          slug,
+          sku: item.sku,
+          hasVariants: true,
           hsnCode: "6109",
           lowStockThreshold: 5,
         },
@@ -656,6 +928,11 @@ export async function seedDemoData(adminEmail, adminPassword) {
       { upsert: true },
     );
   }
+  const activeSlugs = PRODUCTS.map((item) => item.slug || slugify(item.name));
+  await Product.updateMany(
+    { slug: { $nin: activeSlugs }, isActive: true },
+    { $set: { isActive: false } },
+  );
   const banners = [
     {
       title: "The Everyday Edit",

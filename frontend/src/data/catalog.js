@@ -853,11 +853,11 @@ for (const item of [
   }
 }
 
-export const ALL_FALLBACK_PRODUCTS = [...productBySlug.values()];
-
 export const RAW_STUDIO_PRODUCTS = Object.keys(RAW_GALLERY_BY_SLUG)
   .map((slug) => productBySlug.get(slug))
   .filter(Boolean);
+
+export const ALL_FALLBACK_PRODUCTS = RAW_STUDIO_PRODUCTS;
 
 const NEW_ARRIVAL_SLUGS = [
   "atelier-long-coat",
@@ -870,8 +870,8 @@ const NEW_ARRIVAL_SLUGS = [
   "ochre-parka-jacket",
   "sunbeam-longline-coat",
   "forest-bomber-jacket",
-  "bone-cotton-overshirt",
-  "artisan-leather-canvas-tote",
+  "sandstone-fleece-hoodie",
+  "cream-bomber-jacket",
 ];
 
 export const NEW_ARRIVAL_FALLBACK_PRODUCTS = NEW_ARRIVAL_SLUGS.map((slug) =>
