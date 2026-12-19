@@ -16,744 +16,573 @@ const CATEGORY_TREE = {
 };
 const PRODUCTS = [
   {
-    "name": "Sandstone Fleece Hoodie",
-    "slug": "sandstone-fleece-hoodie",
-    "sku": "LL-ME-02",
-    "price": 3799,
-    "discounted": 3199,
-    "category": "Men",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Sandstone Fleece Hoodie",
+    slug: "sandstone-fleece-hoodie",
+    sku: "LL-ME-02",
+    price: 3799,
+    discounted: 3199,
+    category: "Men",
+    brand: "Loom & Line",
+    images: [
       "/raw/men/Beige_hoodie_wear.png",
       "/raw/men/Beige_hoodie_front.png",
-      "/raw/men/Beige_hoodie_back.png"
+      "/raw/men/Beige_hoodie_back.png",
     ],
-    "sizes": [
-      "S",
-      "M",
-      "L",
-      "XL"
-    ],
-    "color": "Sandstone",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Men",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Sandstone Fleece Hoodie from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Men Modular Wardrobe series, the Sandstone Fleece Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["S", "M", "L", "XL"],
+    color: "Sandstone",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Men", "Studio Tailoring"],
+    shortDescription:
+      "Sandstone Fleece Hoodie from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Men Modular Wardrobe series, the Sandstone Fleece Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Oatmeal Linen Shirt",
-    "slug": "oatmeal-linen-shirt",
-    "sku": "LL-ME-01",
-    "price": 2999,
-    "discounted": 2499,
-    "category": "Men",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Oatmeal Linen Shirt",
+    slug: "oatmeal-linen-shirt",
+    sku: "LL-ME-01",
+    price: 2999,
+    discounted: 2499,
+    category: "Men",
+    brand: "Loom & Line",
+    images: [
       "/raw/men/Beigeshirt_wear.png",
       "/raw/men/Beigeshirt_front.png",
-      "/raw/men/Beigeshirt_back.png"
+      "/raw/men/Beigeshirt_back.png",
     ],
-    "sizes": [
-      "S",
-      "M",
-      "L",
-      "XL"
-    ],
-    "color": "Oatmeal",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Men",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Oatmeal Linen Shirt from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Men Modular Wardrobe series, the Oatmeal Linen Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["S", "M", "L", "XL"],
+    color: "Oatmeal",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Men", "Studio Tailoring"],
+    shortDescription:
+      "Oatmeal Linen Shirt from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Men Modular Wardrobe series, the Oatmeal Linen Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Signature Black Bomber",
-    "slug": "signature-black-bomber",
-    "sku": "LL-MN-BB02",
-    "price": 5999,
-    "discounted": 4999,
-    "category": "Men",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Signature Black Bomber",
+    slug: "signature-black-bomber",
+    sku: "LL-MN-BB02",
+    price: 5999,
+    discounted: 4999,
+    category: "Men",
+    brand: "Loom & Line",
+    images: [
       "/raw/men/black_jacket_wear.png",
       "/raw/men/black_jacket_front.png",
-      "/raw/men/black_jacket_back.png"
+      "/raw/men/black_jacket_back.png",
     ],
-    "sizes": [
-      "S",
-      "M",
-      "L",
-      "XL"
-    ],
-    "color": "Black",
-    "isFeatured": true,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Hero Edit",
-      "Bomber",
-      "Signature"
-    ],
-    "shortDescription": "Streamlined matte-black bomber jacket with weather-resistant shell and structured rib trims.",
-    "description": "<p>Our Signature Black Bomber refines the classic flight silhouette with a clean minimalist front, smooth two-way metal zip, and a subtly cropped waist that layers cleanly over tees and knitwear.</p><p>Water-repellent recycled matte shell lined with quilted breathable satin.</p>"
+    sizes: ["S", "M", "L", "XL"],
+    color: "Black",
+    isFeatured: true,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Hero Edit", "Bomber", "Signature"],
+    shortDescription:
+      "Streamlined matte-black bomber jacket with weather-resistant shell and structured rib trims.",
+    description:
+      "<p>Our Signature Black Bomber refines the classic flight silhouette with a clean minimalist front, smooth two-way metal zip, and a subtly cropped waist that layers cleanly over tees and knitwear.</p><p>Water-repellent recycled matte shell lined with quilted breathable satin.</p>",
   },
   {
-    "name": "Olive Utility Jacket",
-    "slug": "olive-utility-jacket",
-    "sku": "LL-MN-OU01",
-    "price": 5499,
-    "discounted": 4499,
-    "category": "Men",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Olive Utility Jacket",
+    slug: "olive-utility-jacket",
+    sku: "LL-MN-OU01",
+    price: 5499,
+    discounted: 4499,
+    category: "Men",
+    brand: "Loom & Line",
+    images: [
       "/raw/men/olive_jacket_wear.png",
       "/raw/men/olive_jacket_front.png",
-      "/raw/men/olive_jacket_back.png"
+      "/raw/men/olive_jacket_back.png",
     ],
-    "sizes": [
-      "S",
-      "M",
-      "L",
-      "XL"
-    ],
-    "color": "Olive",
-    "isFeatured": true,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Hero Edit",
-      "Outerwear",
-      "Cotton Twill"
-    ],
-    "shortDescription": "Structured olive cotton-twill utility jacket engineered for transitional weather and daily movement.",
-    "description": "<p>Cut from heavyweight garment-dyed organic cotton twill, the Olive Utility Jacket balances rugged field-jacket utility with refined tailored lines.</p><p>Features concealed storm placket, four gusseted utility pockets, adjustable button cuffs, and breathable cotton poplin lining.</p>"
+    sizes: ["S", "M", "L", "XL"],
+    color: "Olive",
+    isFeatured: true,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Hero Edit", "Outerwear", "Cotton Twill"],
+    shortDescription:
+      "Structured olive cotton-twill utility jacket engineered for transitional weather and daily movement.",
+    description:
+      "<p>Cut from heavyweight garment-dyed organic cotton twill, the Olive Utility Jacket balances rugged field-jacket utility with refined tailored lines.</p><p>Features concealed storm placket, four gusseted utility pockets, adjustable button cuffs, and breathable cotton poplin lining.</p>",
   },
   {
-    "name": "Tailored Wool Overcoat",
-    "slug": "tailored-wool-overcoat",
-    "sku": "LL-ME-05",
-    "price": 9599,
-    "discounted": 7999,
-    "category": "Men",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Tailored Wool Overcoat",
+    slug: "tailored-wool-overcoat",
+    sku: "LL-ME-05",
+    price: 9599,
+    discounted: 7999,
+    category: "Men",
+    brand: "Loom & Line",
+    images: [
       "/raw/men/Overcoat_wear.png",
       "/raw/men/Overcoat_front.png",
-      "/raw/men/Overcoat_back.png"
+      "/raw/men/Overcoat_back.png",
     ],
-    "sizes": [
-      "S",
-      "M",
-      "L",
-      "XL"
-    ],
-    "color": "Natural",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Men",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Tailored Wool Overcoat from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Men Modular Wardrobe series, the Tailored Wool Overcoat is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["S", "M", "L", "XL"],
+    color: "Natural",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Men", "Studio Tailoring"],
+    shortDescription:
+      "Tailored Wool Overcoat from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Men Modular Wardrobe series, the Tailored Wool Overcoat is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Slate Blue Knit",
-    "slug": "slate-blue-knit",
-    "sku": "LL-ME-06",
-    "price": 4199,
-    "discounted": 3499,
-    "category": "Men",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Slate Blue Knit",
+    slug: "slate-blue-knit",
+    sku: "LL-ME-06",
+    price: 4199,
+    discounted: 3499,
+    category: "Men",
+    brand: "Loom & Line",
+    images: [
       "/raw/men/sweater_blue_wear.png",
       "/raw/men/sweater_blue_front.png",
-      "/raw/men/sweater_blue_back.png"
+      "/raw/men/sweater_blue_back.png",
     ],
-    "sizes": [
-      "S",
-      "M",
-      "L",
-      "XL"
-    ],
-    "color": "Blue",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Men",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Slate Blue Knit from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Men Modular Wardrobe series, the Slate Blue Knit is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["S", "M", "L", "XL"],
+    color: "Blue",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Men", "Studio Tailoring"],
+    shortDescription:
+      "Slate Blue Knit from our Men modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Men Modular Wardrobe series, the Slate Blue Knit is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Sculpted Studio Shirt",
-    "slug": "sculpted-studio-shirt",
-    "sku": "LL-WO-01",
-    "price": 2999,
-    "discounted": 2499,
-    "category": "Women",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Sculpted Studio Shirt",
+    slug: "sculpted-studio-shirt",
+    sku: "LL-WO-01",
+    price: 2999,
+    discounted: 2499,
+    category: "Women",
+    brand: "Loom & Line",
+    images: [
       "/raw/women/back_ghost_women_wear.png",
       "/raw/women/back_ghost_women_front.png",
-      "/raw/women/back_ghost_women_back.png"
+      "/raw/women/back_ghost_women_back.png",
     ],
-    "sizes": [
-      "XS",
-      "S",
-      "M",
-      "L"
-    ],
-    "color": "Natural",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Women",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Sculpted Studio Shirt from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Women Modular Wardrobe series, the Sculpted Studio Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["XS", "S", "M", "L"],
+    color: "Natural",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Women", "Studio Tailoring"],
+    shortDescription:
+      "Sculpted Studio Shirt from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Women Modular Wardrobe series, the Sculpted Studio Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Warm Sand Knit",
-    "slug": "warm-sand-knit",
-    "sku": "LL-WO-02",
-    "price": 3199,
-    "discounted": 2699,
-    "category": "Women",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Warm Sand Knit",
+    slug: "warm-sand-knit",
+    sku: "LL-WO-02",
+    price: 3199,
+    discounted: 2699,
+    category: "Women",
+    brand: "Loom & Line",
+    images: [
       "/raw/women/beige_swet_wear.png",
       "/raw/women/beige_swet_front.png",
-      "/raw/women/beigt_swet_back.png"
+      "/raw/women/beigt_swet_back.png",
     ],
-    "sizes": [
-      "XS",
-      "S",
-      "M",
-      "L"
-    ],
-    "color": "Sand",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Women",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Warm Sand Knit from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Women Modular Wardrobe series, the Warm Sand Knit is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["XS", "S", "M", "L"],
+    color: "Sand",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Women", "Studio Tailoring"],
+    shortDescription:
+      "Warm Sand Knit from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Women Modular Wardrobe series, the Warm Sand Knit is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Structured Blazer",
-    "slug": "structured-blazer",
-    "sku": "LL-WM-BZ04",
-    "price": 5299,
-    "discounted": 4299,
-    "category": "Women",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Structured Blazer",
+    slug: "structured-blazer",
+    sku: "LL-WM-BZ04",
+    price: 5299,
+    discounted: 4299,
+    category: "Women",
+    brand: "Loom & Line",
+    images: [
       "/raw/women/Blazer_wear.png",
       "/raw/women/Blazer_front.png",
-      "/raw/women/Blazer_back.png"
+      "/raw/women/Blazer_back.png",
     ],
-    "sizes": [
-      "XS",
-      "S",
-      "M",
-      "L"
-    ],
-    "color": "Charcoal",
-    "isFeatured": true,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Hero Edit",
-      "Tailoring",
-      "Women"
-    ],
-    "shortDescription": "Tailored single-breasted blazer with soft shoulder architecture and breathable studio drape.",
-    "description": "<p>Cut for sharp proportion without stiffness, the Structured Blazer transitions effortlessly from studio workdays to evening outings.</p><p>Woven in a crease-resistant wool-cotton blend with clean notch lapels and internal welt pocket.</p>"
+    sizes: ["XS", "S", "M", "L"],
+    color: "Charcoal",
+    isFeatured: true,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Hero Edit", "Tailoring", "Women"],
+    shortDescription:
+      "Tailored single-breasted blazer with soft shoulder architecture and breathable studio drape.",
+    description:
+      "<p>Cut for sharp proportion without stiffness, the Structured Blazer transitions effortlessly from studio workdays to evening outings.</p><p>Woven in a crease-resistant wool-cotton blend with clean notch lapels and internal welt pocket.</p>",
   },
   {
-    "name": "Atelier Long Coat",
-    "slug": "atelier-long-coat",
-    "sku": "OUTFIT-WOMEN-LONG-COAT",
-    "price": 6599,
-    "discounted": 5499,
-    "category": "Women",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Atelier Long Coat",
+    slug: "atelier-long-coat",
+    sku: "OUTFIT-WOMEN-LONG-COAT",
+    price: 6599,
+    discounted: 5499,
+    category: "Women",
+    brand: "Loom & Line",
+    images: [
       "/raw/women/coat_wear_women.png",
       "/raw/women/Coat_front_women.png",
-      "/raw/women/coat_back_women.png"
+      "/raw/women/coat_back_women.png",
     ],
-    "sizes": [
-      "XS",
-      "S",
-      "M",
-      "L"
-    ],
-    "color": "Natural",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Women",
-      "Everyday Essentials"
-    ],
-    "shortDescription": "Atelier Long Coat tailored in breathable natural fibres for effortless everyday rotation.",
-    "description": "<p>Atelier Long Coat blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>"
+    sizes: ["XS", "S", "M", "L"],
+    color: "Natural",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Women", "Everyday Essentials"],
+    shortDescription:
+      "Atelier Long Coat tailored in breathable natural fibres for effortless everyday rotation.",
+    description:
+      "<p>Atelier Long Coat blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>",
   },
   {
-    "name": "Relaxed Crew Tee",
-    "slug": "relaxed-crew-tee",
-    "sku": "LL-WO-05",
-    "price": 1799,
-    "discounted": 1499,
-    "category": "Women",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Relaxed Crew Tee",
+    slug: "relaxed-crew-tee",
+    sku: "LL-WO-05",
+    price: 1799,
+    discounted: 1499,
+    category: "Women",
+    brand: "Loom & Line",
+    images: [
       "/raw/women/Half_tshirt_wear.png",
       "/raw/women/Half_tshirt_front.png",
-      "/raw/women/Half_thsirt_back.png"
+      "/raw/women/Half_thsirt_back.png",
     ],
-    "sizes": [
-      "XS",
-      "S",
-      "M",
-      "L"
-    ],
-    "color": "Natural",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Women",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Relaxed Crew Tee from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Women Modular Wardrobe series, the Relaxed Crew Tee is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["XS", "S", "M", "L"],
+    color: "Natural",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Women", "Studio Tailoring"],
+    shortDescription:
+      "Relaxed Crew Tee from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Women Modular Wardrobe series, the Relaxed Crew Tee is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Crisp Poplin Shirt",
-    "slug": "crisp-poplin-shirt",
-    "sku": "LL-WO-06",
-    "price": 2799,
-    "discounted": 2299,
-    "category": "Women",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Crisp Poplin Shirt",
+    slug: "crisp-poplin-shirt",
+    sku: "LL-WO-06",
+    price: 2799,
+    discounted: 2299,
+    category: "Women",
+    brand: "Loom & Line",
+    images: [
       "/raw/women/shirt_wear.png",
       "/raw/women/Shirt_front.png",
-      "/raw/women/Shirt_back.png"
+      "/raw/women/Shirt_back.png",
     ],
-    "sizes": [
-      "XS",
-      "S",
-      "M",
-      "L"
-    ],
-    "color": "Natural",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Women",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Crisp Poplin Shirt from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Women Modular Wardrobe series, the Crisp Poplin Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["XS", "S", "M", "L"],
+    color: "Natural",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Women", "Studio Tailoring"],
+    shortDescription:
+      "Crisp Poplin Shirt from our Women modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Women Modular Wardrobe series, the Crisp Poplin Shirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Indigo Denim Jacket",
-    "slug": "indigo-denim-jacket",
-    "sku": "LL-BY-DJ05",
-    "price": 2399,
-    "discounted": 1899,
-    "category": "Boys",
-    "brand": "Denim Co",
-    "images": [
+    name: "Indigo Denim Jacket",
+    slug: "indigo-denim-jacket",
+    sku: "LL-BY-DJ05",
+    price: 2399,
+    discounted: 1899,
+    category: "Boys",
+    brand: "Denim Co",
+    images: [
       "/raw/boy/Denim_jacket_wear.png",
       "/raw/boy/Denim_jacket_front.png",
-      "/raw/boy/Denim_jacket_back.png"
+      "/raw/boy/Denim_jacket_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Indigo",
-    "isFeatured": true,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Hero Edit",
-      "Denim",
-      "Boys"
-    ],
-    "shortDescription": "Classic indigo washed denim jacket built with stretch comfort and antique brass hardware.",
-    "description": "<p>A timeless layering staple for active days, washed for immediate softness while keeping crisp seam structure and twin flap chest pockets.</p><p>Crafted in mid-weight cotton stretch denim for unrestricted movement.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Indigo",
+    isFeatured: true,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Hero Edit", "Denim", "Boys"],
+    shortDescription:
+      "Classic indigo washed denim jacket built with stretch comfort and antique brass hardware.",
+    description:
+      "<p>A timeless layering staple for active days, washed for immediate softness while keeping crisp seam structure and twin flap chest pockets.</p><p>Crafted in mid-weight cotton stretch denim for unrestricted movement.</p>",
   },
   {
-    "name": "Forest Bomber Jacket",
-    "slug": "forest-bomber-jacket",
-    "sku": "OUTFIT-BOYS-GREEN-BOMBER",
-    "price": 2399,
-    "discounted": 1999,
-    "category": "Boys",
-    "brand": "Loom & Line",
-    "images": [
-      "/raw/boy/Green_bomber_jacket_wear.png",
-      "/raw/boy/Green_bomber_jacket_front.png"
-    ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Forest",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Boys",
-      "Everyday Essentials"
-    ],
-    "shortDescription": "Forest Bomber Jacket tailored in breathable natural fibres for effortless everyday rotation.",
-    "description": "<p>Forest Bomber Jacket blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>"
+    name: "Forest Bomber Jacket",
+    slug: "forest-bomber-jacket",
+    sku: "OUTFIT-BOYS-GREEN-BOMBER",
+    price: 2399,
+    discounted: 1999,
+    category: "Boys",
+    brand: "Loom & Line",
+    images: ["/raw/boy/Green_bomber_jacket_wear.png", "/raw/boy/Green_bomber_jacket_front.png"],
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Forest",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Boys", "Everyday Essentials"],
+    shortDescription:
+      "Forest Bomber Jacket tailored in breathable natural fibres for effortless everyday rotation.",
+    description:
+      "<p>Forest Bomber Jacket blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>",
   },
   {
-    "name": "Heather Grey Hoodie",
-    "slug": "heather-grey-hoodie",
-    "sku": "LL-BO-03",
-    "price": 1799,
-    "discounted": 1499,
-    "category": "Boys",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Heather Grey Hoodie",
+    slug: "heather-grey-hoodie",
+    sku: "LL-BO-03",
+    price: 1799,
+    discounted: 1499,
+    category: "Boys",
+    brand: "Loom & Line",
+    images: [
       "/raw/boy/grey_hoodie_wear.png",
       "/raw/boy/grey_hoodie_front.png",
-      "/raw/boy/grey_hoodie_back.png"
+      "/raw/boy/grey_hoodie_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Grey",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Boys",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Heather Grey Hoodie from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Boys Modular Wardrobe series, the Heather Grey Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Grey",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Boys", "Studio Tailoring"],
+    shortDescription:
+      "Heather Grey Hoodie from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Boys Modular Wardrobe series, the Heather Grey Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Mustard Fleece Pullover",
-    "slug": "mustard-fleece-pullover",
-    "sku": "LL-BO-04",
-    "price": 1899,
-    "discounted": 1599,
-    "category": "Boys",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Mustard Fleece Pullover",
+    slug: "mustard-fleece-pullover",
+    sku: "LL-BO-04",
+    price: 1899,
+    discounted: 1599,
+    category: "Boys",
+    brand: "Loom & Line",
+    images: [
       "/raw/boy/mustard_wear.png",
       "/raw/boy/mustard_front.png",
-      "/raw/boy/mustard_back.png"
+      "/raw/boy/mustard_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Mustard",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Boys",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Mustard Fleece Pullover from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Boys Modular Wardrobe series, the Mustard Fleece Pullover is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Mustard",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Boys", "Studio Tailoring"],
+    shortDescription:
+      "Mustard Fleece Pullover from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Boys Modular Wardrobe series, the Mustard Fleece Pullover is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Navy Crew Sweatshirt",
-    "slug": "navy-crew-sweatshirt",
-    "sku": "LL-BO-05",
-    "price": 1699,
-    "discounted": 1399,
-    "category": "Boys",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Navy Crew Sweatshirt",
+    slug: "navy-crew-sweatshirt",
+    sku: "LL-BO-05",
+    price: 1699,
+    discounted: 1399,
+    category: "Boys",
+    brand: "Loom & Line",
+    images: [
       "/raw/boy/navy_sweatshirt_wear.png",
       "/raw/boy/navy_sweatshirt_front.png",
-      "/raw/boy/navy_sweatshirt_back.png"
+      "/raw/boy/navy_sweatshirt_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Navy",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Boys",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Navy Crew Sweatshirt from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Boys Modular Wardrobe series, the Navy Crew Sweatshirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Navy",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Boys", "Studio Tailoring"],
+    shortDescription:
+      "Navy Crew Sweatshirt from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Boys Modular Wardrobe series, the Navy Crew Sweatshirt is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Ochre Parka Jacket",
-    "slug": "ochre-parka-jacket",
-    "sku": "LL-BO-06",
-    "price": 2599,
-    "discounted": 2199,
-    "category": "Boys",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Ochre Parka Jacket",
+    slug: "ochre-parka-jacket",
+    sku: "LL-BO-06",
+    price: 2599,
+    discounted: 2199,
+    category: "Boys",
+    brand: "Loom & Line",
+    images: [
       "/raw/boy/yellow_jacket_wear.png",
       "/raw/boy/yellow_jacket_front.png",
-      "/raw/boy/yellow_jacket_back.png"
+      "/raw/boy/yellow_jacket_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Ochre",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Boys",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Ochre Parka Jacket from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Boys Modular Wardrobe series, the Ochre Parka Jacket is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Ochre",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Boys", "Studio Tailoring"],
+    shortDescription:
+      "Ochre Parka Jacket from our Boys modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Boys Modular Wardrobe series, the Ochre Parka Jacket is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Cream Bomber Jacket",
-    "slug": "cream-bomber-jacket",
-    "sku": "LL-GR-CB03",
-    "price": 2499,
-    "discounted": 1999,
-    "category": "Girls",
-    "brand": "Modella",
-    "images": [
+    name: "Cream Bomber Jacket",
+    slug: "cream-bomber-jacket",
+    sku: "LL-GR-CB03",
+    price: 2499,
+    discounted: 1999,
+    category: "Girls",
+    brand: "Modella",
+    images: [
       "/raw/girl/Cream_bomber_jacket_wear.png",
       "/raw/girl/Cream_bomber_jacket_front.png",
-      "/raw/girl/Cream_bomber_jacket_back.png"
+      "/raw/girl/Cream_bomber_jacket_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Cream",
-    "isFeatured": true,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Hero Edit",
-      "Girls",
-      "Outerwear"
-    ],
-    "shortDescription": "Soft cream padded bomber crafted for lightweight warmth, easy movement, and crisp everyday style.",
-    "description": "<p>Designed in warm ivory cream with tonal ribbed collar and cuffs, this cozy girls' bomber layers effortlessly over dresses, sweaters, and tees.</p><p>Soft brushed cotton inner lining and durable snag-free zip closure.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Cream",
+    isFeatured: true,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Hero Edit", "Girls", "Outerwear"],
+    shortDescription:
+      "Soft cream padded bomber crafted for lightweight warmth, easy movement, and crisp everyday style.",
+    description:
+      "<p>Designed in warm ivory cream with tonal ribbed collar and cuffs, this cozy girls' bomber layers effortlessly over dresses, sweaters, and tees.</p><p>Soft brushed cotton inner lining and durable snag-free zip closure.</p>",
   },
   {
-    "name": "Sage Quilted Gilet",
-    "slug": "sage-quilted-gilet",
-    "sku": "LL-GI-02",
-    "price": 1999,
-    "discounted": 1699,
-    "category": "Girls",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Sage Quilted Gilet",
+    slug: "sage-quilted-gilet",
+    sku: "LL-GI-02",
+    price: 1999,
+    discounted: 1699,
+    category: "Girls",
+    brand: "Loom & Line",
+    images: [
       "/raw/girl/green_halfjacket_wear.png",
       "/raw/girl/green_halfjacket_front.png",
-      "/raw/girl/green_halfjacket_back.png"
+      "/raw/girl/green_halfjacket_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Sage",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Girls",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Sage Quilted Gilet from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Girls Modular Wardrobe series, the Sage Quilted Gilet is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Sage",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Girls", "Studio Tailoring"],
+    shortDescription:
+      "Sage Quilted Gilet from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Girls Modular Wardrobe series, the Sage Quilted Gilet is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Rose Fleece Hoodie",
-    "slug": "rose-fleece-hoodie",
-    "sku": "LL-GI-03",
-    "price": 1799,
-    "discounted": 1499,
-    "category": "Girls",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Rose Fleece Hoodie",
+    slug: "rose-fleece-hoodie",
+    sku: "LL-GI-03",
+    price: 1799,
+    discounted: 1499,
+    category: "Girls",
+    brand: "Loom & Line",
+    images: [
       "/raw/girl/pink_hoodie_wear.png",
       "/raw/girl/pink_hoodie_front.png",
-      "/raw/girl/pink_hoodie_back.png"
+      "/raw/girl/pink_hoodie_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Rose",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Girls",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Rose Fleece Hoodie from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Girls Modular Wardrobe series, the Rose Fleece Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Rose",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Girls", "Studio Tailoring"],
+    shortDescription:
+      "Rose Fleece Hoodie from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Girls Modular Wardrobe series, the Rose Fleece Hoodie is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Blush Ribbed Sweater",
-    "slug": "blush-ribbed-sweater",
-    "sku": "LL-GI-04",
-    "price": 1899,
-    "discounted": 1599,
-    "category": "Girls",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Blush Ribbed Sweater",
+    slug: "blush-ribbed-sweater",
+    sku: "LL-GI-04",
+    price: 1899,
+    discounted: 1599,
+    category: "Girls",
+    brand: "Loom & Line",
+    images: [
       "/raw/girl/Pink_swet_wear.png",
       "/raw/girl/Pink_swet_front.png",
-      "/raw/girl/Pink_swet_back.png"
+      "/raw/girl/Pink_swet_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Blush",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": false,
-    "tags": [
-      "Modular Wardrobe",
-      "Girls",
-      "Studio Tailoring"
-    ],
-    "shortDescription": "Blush Ribbed Sweater from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
-    "description": "<p>Part of the Girls Modular Wardrobe series, the Blush Ribbed Sweater is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Blush",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    tags: ["Modular Wardrobe", "Girls", "Studio Tailoring"],
+    shortDescription:
+      "Blush Ribbed Sweater from our Girls modular wardrobe collection — cut for natural drape and effortless pairing.",
+    description:
+      "<p>Part of the Girls Modular Wardrobe series, the Blush Ribbed Sweater is tailored from breathable natural-fibre weaves for clean everyday proportion.</p><p>Designed to layer smoothly across the season with reinforced seams and durable tonal finishing.</p>",
   },
   {
-    "name": "Sunbeam Longline Coat",
-    "slug": "sunbeam-longline-coat",
-    "sku": "OUTFIT-GIRLS-YELLOW-LONGJACKET",
-    "price": 2799,
-    "discounted": 2299,
-    "category": "Girls",
-    "brand": "Loom & Line",
-    "images": [
+    name: "Sunbeam Longline Coat",
+    slug: "sunbeam-longline-coat",
+    sku: "OUTFIT-GIRLS-YELLOW-LONGJACKET",
+    price: 2799,
+    discounted: 2299,
+    category: "Girls",
+    brand: "Loom & Line",
+    images: [
       "/raw/girl/yellow_longjacket_wear.png",
       "/raw/girl/yellow_longjacket_front.png",
-      "/raw/girl/yellow_longjacket_back.png"
+      "/raw/girl/yellow_longjacket_back.png",
     ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Sunbeam",
-    "isFeatured": false,
-    "isNewArrival": false,
-    "isBestSeller": true,
-    "tags": [
-      "Girls",
-      "Everyday Essentials"
-    ],
-    "shortDescription": "Sunbeam Longline Coat tailored in breathable natural fibres for effortless everyday rotation.",
-    "description": "<p>Sunbeam Longline Coat blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>"
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Sunbeam",
+    isFeatured: false,
+    isNewArrival: false,
+    isBestSeller: true,
+    tags: ["Girls", "Everyday Essentials"],
+    shortDescription:
+      "Sunbeam Longline Coat tailored in breathable natural fibres for effortless everyday rotation.",
+    description:
+      "<p>Sunbeam Longline Coat blends relaxed everyday tailoring with soft garment-washed fabrics made to stay in rotation.</p><p>Constructed in small studio batches with reinforced seams.</p>",
   },
   {
-    "name": "Girls' Vintage Denim Jacket",
-    "slug": "girls-vintage-denim-jacket",
-    "sku": "LL-GR-DJ06",
-    "price": 2399,
-    "discounted": 1899,
-    "category": "Girls",
-    "brand": "Denim Co",
-    "images": [
-      "/raw/girl/Denim_jacket_front.png",
-      "/raw/girl/Denim_jacket_back.png"
-    ],
-    "sizes": [
-      "4Y",
-      "6Y",
-      "8Y",
-      "10Y"
-    ],
-    "color": "Indigo",
-    "isFeatured": false,
-    "isNewArrival": true,
-    "isBestSeller": true,
-    "tags": [
-      "Modular Wardrobe",
-      "Girls",
-      "Denim"
-    ],
-    "shortDescription": "Enzyme-washed indigo cotton denim jacket tailored with contrast topstitching and soft comfort.",
-    "description": "<p>Cut from breathable mid-weight cotton denim with a subtle stretch finish, this girls' jacket layers effortlessly over floral dresses and knitwear.</p><p>Detailed with brushed metal shank buttons, twin chest flap pockets, and reinforced bar-tack seams.</p>"
-  }
+    name: "Girls' Vintage Denim Jacket",
+    slug: "girls-vintage-denim-jacket",
+    sku: "LL-GR-DJ06",
+    price: 2399,
+    discounted: 1899,
+    category: "Girls",
+    brand: "Denim Co",
+    images: ["/raw/girl/Denim_jacket_front.png", "/raw/girl/Denim_jacket_back.png"],
+    sizes: ["4Y", "6Y", "8Y", "10Y"],
+    color: "Indigo",
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: true,
+    tags: ["Modular Wardrobe", "Girls", "Denim"],
+    shortDescription:
+      "Enzyme-washed indigo cotton denim jacket tailored with contrast topstitching and soft comfort.",
+    description:
+      "<p>Cut from breathable mid-weight cotton denim with a subtle stretch finish, this girls' jacket layers effortlessly over floral dresses and knitwear.</p><p>Detailed with brushed metal shank buttons, twin chest flap pockets, and reinforced bar-tack seams.</p>",
+  },
 ];
 export async function seedDemoData(adminEmail, adminPassword) {
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
