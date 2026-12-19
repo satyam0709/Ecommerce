@@ -56,6 +56,7 @@ export default function ProductDetailPage() {
   const [reviewImages, setReviewImages] = useState([]);
   const [adding, setAdding] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState("50% 50%");
   const [failedSrcs, setFailedSrcs] = useState({});
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   useEffect(() => {
@@ -321,7 +322,7 @@ export default function ProductDetailPage() {
     return (
       <Container className="py-12">
         <div className="grid animate-pulse gap-10 lg:grid-cols-2" aria-busy="true">
-          <div className="aspect-4/5 rounded-lg bg-section" />
+          <div className="aspect-square rounded-2xl bg-section" />
           <div className="space-y-4 py-8">
             <div className="h-8 w-2/3 rounded bg-section" />
             <div className="h-5 w-1/3 rounded bg-section" />
@@ -393,13 +394,31 @@ export default function ProductDetailPage() {
 
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-3">
-            <div className="relative aspect-4/5 overflow-hidden rounded-lg border border-line bg-section">
+            <div className="relative aspect-square max-h-[620px] w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
               {activeImage ? (
                 <button
                   type="button"
                   aria-label={zoomed ? "Close image zoom" : "Zoom image"}
                   aria-pressed={zoomed}
-                  onClick={() => setZoomed((current) => !current)}
+                  onClick={(event) => {
+                    if (!zoomed) {
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      const x = Math.round(((event.clientX - rect.left) / rect.width) * 100);
+                      const y = Math.round(((event.clientY - rect.top) / rect.height) * 100);
+                      setZoomOrigin(`${x}% ${y}%`);
+                    }
+                    setZoomed((current) => !current);
+                  }}
+                  onMouseMove={(event) => {
+                    if (!zoomed) return;
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+                    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+                    setZoomOrigin(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+                  }}
+                  onMouseLeave={() => {
+                    if (zoomed) setZoomOrigin("50% 50%");
+                  }}
                   className={cn(
                     "relative block size-full overflow-hidden",
                     zoomed ? "cursor-zoom-out" : "cursor-zoom-in",
@@ -410,12 +429,13 @@ export default function ProductDetailPage() {
                     src={activeImage}
                     alt={product.name}
                     onError={() => markImageFailed(activeImage)}
+                    style={{ transformOrigin: zoomOrigin }}
                     className={cn(
-                      "size-full object-cover object-[50%_20%] transition-transform duration-300",
-                      zoomed && "scale-150",
+                      "size-full object-contain object-center p-3 transition-transform duration-300 ease-out sm:p-6",
+                      zoomed && "scale-[1.75]",
                     )}
                   />
-                  <span className="absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full bg-surface/90 text-muted shadow-sm">
+                  <span className="absolute right-3 bottom-3 flex size-9 items-center justify-center rounded-full border border-line/60 bg-surface/95 text-muted shadow-sm backdrop-blur-xs">
                     <ZoomIn aria-hidden="true" className="size-4" />
                   </span>
                 </button>
@@ -437,12 +457,17 @@ export default function ProductDetailPage() {
                     <button
                       key={`${image}-${index}`}
                       type="button"
-                      onClick={() => setSelectedImage(image)}
+                      onClick={() => {
+                        setSelectedImage(image);
+                        setZoomed(false);
+                      }}
                       aria-label={`View image ${index + 1}`}
                       aria-pressed={image === selectedImage}
                       className={cn(
-                        "relative size-20 shrink-0 overflow-hidden rounded-md border bg-section",
-                        image === selectedImage ? "border-accent" : "border-line",
+                        "relative size-20 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors",
+                        image === selectedImage
+                          ? "border-accent ring-1 ring-accent/40"
+                          : "border-line hover:border-line-strong",
                       )}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -450,7 +475,7 @@ export default function ProductDetailPage() {
                         src={thumbSrc}
                         alt=""
                         onError={() => markImageFailed(thumbSrc)}
-                        className="size-full object-cover object-[50%_20%]"
+                        className="size-full object-contain object-center p-1"
                       />
                     </button>
                   );

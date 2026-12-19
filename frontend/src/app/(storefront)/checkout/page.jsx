@@ -558,7 +558,7 @@ export default function CheckoutPage() {
                 const image = resolveImage(item.image) || fallbackImage;
                 return (
                   <li key={item.id} className="flex items-center gap-3">
-                    <div className="relative size-14 shrink-0 overflow-hidden rounded-md border border-line bg-section">
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={image}
@@ -569,7 +569,7 @@ export default function CheckoutPage() {
                           img.dataset.fallbackApplied = "1";
                           img.src = fallbackImage;
                         }}
-                        className="size-full object-cover object-[50%_20%]"
+                        className="size-full object-contain object-center p-1"
                       />
                     </div>
                     <div className="min-w-0 flex-1">

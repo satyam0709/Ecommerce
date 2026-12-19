@@ -114,22 +114,25 @@ export function ProductCardSkeleton({ layout = "grid", className }) {
     >
       <div
         className={cn(
-          "animate-pulse rounded-2xl bg-[#F6EFE7]",
-          isList ? "aspect-square w-32 shrink-0 sm:w-44" : "aspect-[3/4] w-full",
+          "animate-pulse bg-section/45",
+          isList
+            ? "aspect-square w-28 shrink-0 rounded-xl sm:w-40"
+            : "aspect-square w-full border-b border-line/50",
         )}
       />
-      <div className="flex flex-1 flex-col justify-between p-3">
-        <div className="space-y-2">
-          <div className="h-4 w-4/5 animate-pulse rounded-md bg-section/80" />
+      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
+        <div className="space-y-2.5">
+          <div className="h-2.5 w-1/3 animate-pulse rounded bg-section/70" />
+          <div className="h-4 w-5/6 animate-pulse rounded-md bg-section/80" />
           <div className="flex items-center gap-2">
             <div className="h-4 w-16 animate-pulse rounded-md bg-section/80" />
             <div className="h-3 w-12 animate-pulse rounded-md bg-section/60" />
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-1.5">
-          <div className="size-3.5 animate-pulse rounded-full bg-section/70" />
-          <div className="size-3.5 animate-pulse rounded-full bg-section/70" />
-          <div className="size-3.5 animate-pulse rounded-full bg-section/70" />
+        <div className="mt-3.5 flex items-center gap-2">
+          <div className="size-4 animate-pulse rounded-full bg-section/70" />
+          <div className="size-4 animate-pulse rounded-full bg-section/70" />
+          <div className="size-4 animate-pulse rounded-full bg-section/70" />
         </div>
       </div>
     </div>
@@ -259,17 +262,20 @@ export function ProductCard({ product, className, layout = "grid" }) {
   return (
     <article
       className={cn(
-        "group relative flex h-full overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:ring-2 focus-within:ring-accent/30",
-        !reducedMotion && "hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(31,27,24,0.22)]",
-        isList ? "flex-row gap-3 p-2.5 sm:gap-5 sm:p-3" : "flex-col",
+        "group relative flex h-full overflow-hidden rounded-2xl border border-line/75 bg-surface shadow-[0_2px_12px_-6px_rgba(35,31,28,0.12)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:ring-2 focus-within:ring-accent/30",
+        !reducedMotion &&
+          "hover:-translate-y-1 hover:border-line-strong hover:shadow-[0_20px_40px_-20px_rgba(35,31,28,0.22)]",
+        isList ? "flex-row gap-3.5 p-2.5 sm:gap-5 sm:p-3.5" : "flex-col",
         className,
       )}
     >
       {/* Image Stage */}
       <div
         className={cn(
-          "relative shrink-0 overflow-hidden rounded-2xl bg-[#F5EFE6] ring-1 ring-inset ring-black/[0.04]",
-          isList ? "aspect-square w-28 sm:w-44" : "aspect-[3/4] w-full",
+          "relative shrink-0 overflow-hidden bg-surface",
+          isList
+            ? "aspect-square w-28 rounded-xl border border-line/60 sm:w-40"
+            : "aspect-square w-full border-b border-line/50",
         )}
       >
         {image ? (
@@ -281,10 +287,10 @@ export function ProductCard({ product, className, layout = "grid" }) {
               onError={() => markFailed(image)}
               loading="lazy"
               className={cn(
-                "size-full object-cover object-top transition-all duration-500 ease-out",
+                "size-full object-contain object-center p-2.5 transition-all duration-500 ease-out sm:p-3.5",
                 secondaryImage
                   ? "group-hover:opacity-0"
-                  : !reducedMotion && "group-hover:scale-105",
+                  : !reducedMotion && "group-hover:scale-[1.03]",
               )}
             />
             {secondaryImage ? (
@@ -295,7 +301,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
                 aria-hidden="true"
                 onError={() => markFailed(secondaryImage)}
                 loading="lazy"
-                className="pointer-events-none absolute inset-0 size-full object-cover object-top opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
+                className="pointer-events-none absolute inset-0 size-full object-contain object-center p-2.5 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100 sm:p-3.5"
               />
             ) : null}
           </>
@@ -305,7 +311,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
 
         {/* Single Top-Left Badge */}
         {topBadgeLabel ? (
-          <span className="pointer-events-none absolute top-2 left-2 z-10 rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm sm:top-2.5 sm:left-2.5 sm:px-3.5 sm:py-1 sm:text-xs">
+          <span className="pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-[11px]">
             {topBadgeLabel}
           </span>
         ) : null}
@@ -321,7 +327,7 @@ export function ProductCard({ product, className, layout = "grid" }) {
           animate={{ scale: 1 }}
           whileTap={reducedMotion ? undefined : { scale: 0.85 }}
           transition={{ type: "spring", stiffness: 450, damping: 20 }}
-          className="absolute top-2 right-2 z-20 flex size-7.5 items-center justify-center rounded-full bg-white/80 text-ink shadow-xs backdrop-blur-md transition-colors duration-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:top-2.5 sm:right-2.5 sm:size-8"
+          className="absolute top-2.5 right-2.5 z-20 flex size-8 items-center justify-center rounded-full border border-line/60 bg-white/90 text-ink shadow-xs backdrop-blur-md transition-colors duration-200 hover:border-accent/40 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:top-3 sm:right-3 sm:size-9"
         >
           <Heart
             aria-hidden="true"
@@ -427,31 +433,31 @@ export function ProductCard({ product, className, layout = "grid" }) {
       </div>
 
       {/* Editorial Info Area */}
-      <div className="flex flex-1 flex-col justify-between p-3.5">
+      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
         <div>
           {product.categoryId?.name ? (
-            <p className="mb-0.5 truncate text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
+            <p className="mb-1 truncate text-[10px] font-semibold tracking-[0.14em] text-subtle uppercase">
               {product.categoryId.name}
             </p>
           ) : null}
           <Link
             href={`/product/${product.slug}`}
-            className="block truncate text-sm font-medium text-ink transition-colors duration-200 group-hover:text-accent"
+            className="line-clamp-2 text-[14px] leading-snug font-semibold text-ink transition-colors duration-200 group-hover:text-accent sm:text-[15px]"
           >
             {product.name}
           </Link>
 
           {/* Price Row */}
-          <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-            <span className="text-sm font-bold text-ink tabular-nums">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-[15px] font-bold text-ink tabular-nums sm:text-base">
               {money(effectivePrice)}
             </span>
             {onSale ? (
               <>
-                <span className="text-xs text-muted line-through tabular-nums">
+                <span className="text-xs text-subtle line-through tabular-nums">
                   {money(regularPrice)}
                 </span>
-                <span className="text-xs font-semibold text-success tabular-nums">
+                <span className="rounded-md bg-success/10 px-1.5 py-0.5 text-[10px] font-semibold text-success tabular-nums sm:text-[11px]">
                   {discountPct}% off
                 </span>
               </>
@@ -460,8 +466,8 @@ export function ProductCard({ product, className, layout = "grid" }) {
         </div>
 
         {/* Swatches & Optional Rating */}
-        {(colors.length > 0 || hasReviews) ? (
-          <div className="mt-2.5 flex items-center justify-between gap-2">
+        {colors.length > 0 || hasReviews ? (
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/45 pt-2.5">
             {colors.length > 0 ? (
               <div className="flex items-center gap-2" aria-label={`${colors.length} colours`}>
                 {colors.slice(0, 4).map((color) => {
@@ -492,10 +498,13 @@ export function ProductCard({ product, className, layout = "grid" }) {
 
             {hasReviews ? (
               <div
-                className="inline-flex items-center gap-1 text-xs text-muted"
+                className="inline-flex items-center gap-1 rounded-full bg-section/60 px-2 py-0.5 text-[11px] text-muted"
                 aria-label={`Rated ${rating.toFixed(1)} out of 5 from ${reviewCount} reviews`}
               >
-                <Star aria-hidden="true" className="size-3.5 fill-highlight-surface text-highlight-surface" />
+                <Star
+                  aria-hidden="true"
+                  className="size-3 fill-highlight-surface text-highlight-surface"
+                />
                 <span className="font-semibold text-ink tabular-nums">{rating.toFixed(1)}</span>
                 <span className="tabular-nums">({reviewCount})</span>
               </div>

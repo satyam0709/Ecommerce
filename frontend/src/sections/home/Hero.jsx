@@ -350,7 +350,7 @@ export function Hero() {
                   <img
                     src={jacket.frontSrc}
                     alt={jacket.title}
-                    className="size-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                    className="size-full object-contain object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                   />
                 </div>
               </Link>
@@ -427,7 +427,7 @@ export function Hero() {
                 <img
                   src={acc.src}
                   alt={acc.label}
-                  className="size-full object-cover object-center"
+                  className="size-full object-contain object-center"
                 />
               </div>
             </div>
@@ -489,7 +489,7 @@ export function Hero() {
                   <img
                     src={item.frontSrc}
                     alt={item.title}
-                    className="size-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                    className="size-full object-contain object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                   />
                 </div>
               </Link>

@@ -156,12 +156,12 @@ export default function ProductMediaPage() {
                 key={`${image.slice(0, 60)}-${index}`}
                 className="overflow-hidden rounded-lg border border-line bg-section"
               >
-                <div className="relative aspect-square bg-elevated">
+                <div className="relative aspect-square bg-surface">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={image}
                     alt={`${product.name} photo ${index + 1}`}
-                    className="size-full object-cover"
+                    className="size-full object-contain object-center p-2"
                   />
                   {index === 0 && (
                     <div className="absolute left-2 top-2">

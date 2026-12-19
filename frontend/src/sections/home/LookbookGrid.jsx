@@ -26,21 +26,27 @@ const LOOKBOOK_SLIDES = LOOKBOOK_IMAGES.map((item, idx) => ({
   title: item.label,
   caption: LOOKBOOK_CAPTIONS[idx] || item.alt,
   href: item.href,
+  fit: item.fit || "cover",
 }));
 
 function LookbookCard({ slide }) {
+  const isContain = slide.fit === "contain";
   return (
     <Link
       href={slide.href}
-      className="group flex w-[68vw] max-w-[340px] shrink-0 flex-col sm:w-[42vw] lg:w-[27vw]"
+      className="group flex w-[74vw] max-w-[380px] shrink-0 flex-col sm:w-[46vw] lg:w-[30vw]"
     >
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-line bg-section">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={slide.image}
           alt={slide.alt}
           loading="lazy"
-          className="size-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+          className={
+            isContain
+              ? "size-full object-contain object-center p-3 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+              : "size-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+          }
         />
         <span className="absolute top-3 left-3 rounded-full bg-charcoal/80 px-2.5 py-1 text-[11px] font-semibold tracking-[0.16em] text-cream backdrop-blur-xs">
           {slide.indexLabel}

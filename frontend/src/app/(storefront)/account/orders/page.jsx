@@ -154,7 +154,7 @@ export default function OrdersPage() {
                       return (
                         <div
                           key={item._id}
-                          className="relative size-14 overflow-hidden rounded-md border border-line bg-section"
+                          className="relative size-14 overflow-hidden rounded-lg border border-line bg-surface"
                           title={item.name}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -167,7 +167,7 @@ export default function OrdersPage() {
                               img.dataset.fallbackApplied = "1";
                               img.src = fallbackImage;
                             }}
-                            className="size-full object-cover object-[50%_20%]"
+                            className="size-full object-contain object-center p-1"
                           />
                         </div>
                       );

@@ -120,7 +120,7 @@ export default function CartPage() {
                     className="grid gap-3.5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_8rem_9rem_3rem] md:items-center md:gap-4 md:px-6"
                   >
                     <div className="flex min-w-0 items-start gap-3.5 sm:items-center sm:gap-4">
-                      <div className="relative size-20 shrink-0 overflow-hidden rounded-md border border-line bg-section">
+                      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={image}
@@ -131,7 +131,7 @@ export default function CartPage() {
                             img.dataset.fallbackApplied = "1";
                             img.src = fallbackImage;
                           }}
-                          className="size-full object-cover object-[50%_20%]"
+                          className="size-full object-contain object-center p-1"
                         />
                       </div>
                       <div className="min-w-0 flex-1">

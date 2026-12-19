@@ -71,17 +71,20 @@ export function NewArrivals({ products: initialProducts }) {
 
         <div className="mt-10">
           {loading ? (
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4" aria-busy="true">
+            <div
+              className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
+              aria-busy="true"
+            >
               {[0, 1, 2, 3].map((index) => (
                 <ProductCardSkeleton key={index} />
               ))}
             </div>
           ) : (
-            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] sm:gap-5 [&::-webkit-scrollbar]:hidden">
               {displayProducts.slice(0, 12).map((product) => (
                 <div
                   key={product._id}
-                  className="w-[72vw] shrink-0 snap-start sm:w-[44vw] md:w-[31vw] lg:w-[270px] xl:w-[290px]"
+                  className="w-[78vw] shrink-0 snap-start sm:w-[46vw] md:w-[36vw] lg:w-[300px] xl:w-[310px]"
                 >
                   <ProductCard product={product} />
                 </div>

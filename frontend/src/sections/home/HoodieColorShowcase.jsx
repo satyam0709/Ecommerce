@@ -179,7 +179,7 @@ export function HoodieColorShowcase({ products = [] }) {
           <Link
             href="/product/heavyweight-fleece-hoodie"
             aria-label={`View ${PRODUCT_NAME} in ${activeColor.label}`}
-            className="group relative mx-auto block h-[240px] w-full max-w-[640px] sm:h-[400px] lg:h-[520px]"
+            className="group relative mx-auto block h-[280px] w-full max-w-[640px] sm:h-[400px] lg:h-[520px]"
           >
             <Image
               src={baseColor.src}
@@ -187,7 +187,7 @@ export function HoodieColorShowcase({ products = [] }) {
               fill
               sizes="(min-width: 1024px) 52vw, 100vw"
               priority
-              className="scale-[1.28] object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:scale-100 sm:group-hover:scale-[1.02]"
+              className="object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:scale-[1.02]"
             />
 
             {wipeColor ? (
@@ -200,7 +200,7 @@ export function HoodieColorShowcase({ products = [] }) {
                   alt=""
                   fill
                   sizes="(min-width: 1024px) 52vw, 100vw"
-                  className="scale-[1.28] object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)] sm:scale-100"
+                  className="object-contain object-center drop-shadow-[0_24px_34px_rgba(35,31,28,0.16)]"
                 />
               </div>
             ) : null}

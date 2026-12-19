@@ -151,6 +151,7 @@ export const LOOKBOOK_IMAGES = [
     alt: "Tailored indigo oxford shirt look",
     label: "Men's Tailoring",
     href: "/product/indigo-melange-oxford-shirt",
+    fit: "contain",
   },
   {
     id: "look-3",
@@ -165,6 +166,7 @@ export const LOOKBOOK_IMAGES = [
     alt: "Kids all-weather denim bomber jacket",
     label: "Kids Essentials",
     href: "/product/kids-all-weather-bomber-jacket",
+    fit: "contain",
   },
   {
     id: "look-5",
@@ -172,6 +174,7 @@ export const LOOKBOOK_IMAGES = [
     alt: "Relaxed double-cloth utility overshirt",
     label: "Weekend Layers",
     href: "/product/army-olive-utility-overshirt",
+    fit: "contain",
   },
   {
     id: "look-6",
@@ -179,5 +182,6 @@ export const LOOKBOOK_IMAGES = [
     alt: "Curated everyday leather and canvas accessories",
     label: "Accessories",
     href: "/product/artisan-leather-canvas-tote",
+    fit: "contain",
   },
 ];

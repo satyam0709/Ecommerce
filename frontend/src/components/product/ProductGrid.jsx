@@ -11,6 +11,7 @@ export function ProductGrid({
   className,
   emptyAction = true,
   view = "grid",
+  columns = "default",
 }) {
   if (!products.length) {
     return (
@@ -28,14 +29,13 @@ export function ProductGrid({
       />
     );
   }
+  const gridCols =
+    columns === "sidebar"
+      ? "grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3"
+      : "grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4";
   return (
     <div
-      className={cn(
-        view === "list"
-          ? "grid grid-cols-1 gap-4 sm:gap-5"
-          : "grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4",
-        className,
-      )}
+      className={cn(view === "list" ? "grid grid-cols-1 gap-4 sm:gap-5" : gridCols, className)}
     >
       {products.map((product) => (
         <ProductCard key={product._id} product={product} layout={view} />

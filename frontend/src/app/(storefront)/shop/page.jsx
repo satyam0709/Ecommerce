@@ -176,7 +176,7 @@ function ShopContent() {
           </p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="grid gap-8 lg:grid-cols-[14.5rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
           <div className="hidden lg:block">{filterPanel}</div>
 
           <div className="min-w-0 space-y-6">
@@ -245,11 +245,11 @@ function ShopContent() {
                 className={cn(
                   view === "list"
                     ? "grid grid-cols-1 gap-4 sm:gap-5"
-                    : "grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4",
+                    : "grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3",
                 )}
                 aria-busy="true"
               >
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
+                {[0, 1, 2, 3, 4, 5].map((index) => (
                   <ProductCardSkeleton key={index} layout={view} />
                 ))}
               </div>
@@ -257,6 +257,7 @@ function ShopContent() {
               <ProductGrid
                 products={products}
                 view={view}
+                columns="sidebar"
                 title="No matching products"
                 description="Try clearing a filter or browsing the full collection."
               />

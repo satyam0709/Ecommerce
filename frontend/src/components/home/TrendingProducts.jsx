@@ -132,7 +132,7 @@ export function TrendingProducts({ products = [], loading = false }) {
           </div>
         </motion.div>
 
-        <div className="mt-8 grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           {loading
             ? [0, 1, 2, 3, 4, 5, 6, 7].map((idx) => <ProductCardSkeleton key={idx} />)
             : filteredProducts.map((product, index) => (
